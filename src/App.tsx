@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
-import { extractLocaleFromPath, stripLocalePrefix, buildLocalizedPath } from './utils/localeUrl';
+import { extractLocaleFromPath, stripLocalePrefix, buildLocalizedPath, stripBasePath } from './utils/localeUrl';
 import { updateHeadMetaData } from './utils/seo';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { AdSlot } from './components/ads/AdSlot';
@@ -176,7 +176,7 @@ const RouteSuspenseFallback: React.FC = () => (
     <div className="relative w-16 h-16 flex items-center justify-center">
       <div className="absolute inset-0 rounded-full border-2 border-[#D4AF37]/30 border-t-[#D4AF37] animate-spin" />
       <img
-        src="/brand/goldpulselive-emblem.svg"
+        src={`${(import.meta as any).env?.BASE_URL || '/'}brand/goldpulselive-emblem.svg`}
         alt="نبض الذهب مباشر"
         width={42}
         height={42}
@@ -1240,9 +1240,10 @@ function AppInner() {
         ? `tag=${encodeURIComponent(newRoute.communityTag)}`
         : '');
     const finalTargetUrl = activeQuery ? `${path}?${activeQuery}` : path;
+    const strippedCurrentPath = stripBasePath(window.location.pathname);
     const currentFullUrl = activeQuery
-      ? `${window.location.pathname}${window.location.search}`
-      : window.location.pathname;
+      ? `${strippedCurrentPath}${window.location.search}`
+      : strippedCurrentPath;
 
     if (currentFullUrl !== finalTargetUrl) {
       window.history.pushState(null, '', finalTargetUrl);
@@ -3096,7 +3097,7 @@ function AppInner() {
               <GoldPriceAiLauncher
                 language={language}
                 onOpenAuth={(mode) => setAuthMode(mode)}
-                currentRoute={typeof window !== 'undefined' ? window.location.pathname : '/'}
+                currentRoute={typeof window !== 'undefined' ? stripBasePath(window.location.pathname) : '/'}
                 hidden={Boolean(
                   activeTab === 'admin' ||
                     isAllSectionsOpen ||

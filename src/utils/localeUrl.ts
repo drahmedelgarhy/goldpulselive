@@ -18,16 +18,49 @@ const splitPath = (input: string) => {
   return { pathname: pathname.startsWith('/') ? pathname : `/${pathname}`, suffix };
 };
 
+/** Returns the normalized app base prefix without trailing slash ('' on root '/', '/goldpulselive' on GH Pages). */
+export function getAppBasePrefix(): string {
+  const raw =
+    typeof import.meta !== 'undefined' && (import.meta as any).env?.BASE_URL
+      ? String((import.meta as any).env.BASE_URL).trim()
+      : '/';
+  const cleaned = raw.replace(/\/+$/, '');
+  return cleaned === '' || cleaned === '/' ? '' : cleaned.startsWith('/') ? cleaned : `/${cleaned}`;
+}
+
+/** Strips the configured Vite BASE_URL prefix from a path when hosted under a subpath. */
+export function stripBasePath(input: string): string {
+  const basePrefix = getAppBasePrefix();
+  const { pathname, suffix } = splitPath(input);
+  if (basePrefix && (pathname === basePrefix || pathname.startsWith(`${basePrefix}/`))) {
+    const rest = pathname.slice(basePrefix.length) || '/';
+    return `${rest.startsWith('/') ? rest : `/${rest}`}${suffix}`;
+  }
+  return `${pathname}${suffix}`;
+}
+
+/** Prefixes a root-relative path with the Vite BASE_URL prefix when hosted under a subpath. */
+export function withBasePath(input: string): string {
+  const basePrefix = getAppBasePrefix();
+  if (!basePrefix || !input.startsWith('/')) return input;
+  const { pathname, suffix } = splitPath(input);
+  if (pathname === basePrefix || pathname.startsWith(`${basePrefix}/`)) {
+    return `${pathname}${suffix}`;
+  }
+  const prefixed = pathname === '/' ? `${basePrefix}/` : `${basePrefix}${pathname}`;
+  return `${prefixed}${suffix}`;
+}
+
 /** Returns the locale found as the first path segment, or null for unprefixed routes. */
 export function extractLocaleFromPath(path: string): Language | null {
-  const { pathname } = splitPath(path);
+  const { pathname } = splitPath(stripBasePath(path));
   const first = pathname.split('/').filter(Boolean)[0];
   return isLocaleCode(first) ? first : null;
 }
 
 /** Removes a leading /{lang} segment. `/en/gold-prices/egypt` -> `/gold-prices/egypt`; `/en` -> `/`. */
 export function stripLocalePrefix(path: string): string {
-  const { pathname, suffix } = splitPath(path);
+  const { pathname, suffix } = splitPath(stripBasePath(path));
   const segments = pathname.split('/').filter(Boolean);
   if (segments.length > 0 && isLocaleCode(segments[0])) segments.shift();
   const stripped = '/' + segments.join('/');

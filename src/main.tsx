@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import { installCapacitorRuntimeBridge } from './services/capacitorRuntimeBridge';
+import { installGithubPreviewBridge } from './services/githubPreviewBridge';
 import { applyNativeLanguagePreferenceBeforeRender } from './services/appLanguageBoot';
 import { clientDiagnosticsService } from './services/clientDiagnosticsService';
 import App from './App.tsx';
@@ -12,6 +13,8 @@ clientDiagnosticsService.installGlobalListeners();
 
 // Install native API/deep-link/external-browser bridge before React mounts (no-op on web)
 installCapacitorRuntimeBridge();
+// Install interactive GitHub Pages preview bridge when hosted on *.github.io (no-op on production)
+installGithubPreviewBridge();
 // Enforce native default ('en') or explicit saved preference before first render to prevent RTL flash
 applyNativeLanguagePreferenceBeforeRender();
 
@@ -45,8 +48,10 @@ try {
 
 if (typeof window !== 'undefined') {
   const isNative = Capacitor.isNativePlatform();
+  const isGithubPages = window.location.hostname.endsWith('.github.io');
+  const baseUrl = String((import.meta as any).env?.BASE_URL || '/');
   if ('serviceWorker' in navigator) {
-    if ((import.meta as any).env?.PROD && !isNative) {
+    if ((import.meta as any).env?.PROD && !isNative && !isGithubPages && baseUrl === '/') {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js').catch(() => undefined);
       });

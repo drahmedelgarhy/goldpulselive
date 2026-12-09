@@ -1,6 +1,6 @@
 {
   "algorithm": "SHA256withECDSA",
   "curve": "P-256",
-  "keyId": "b3494f2ac7713008",
-  "publicKeySpkiB64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIFLoLvAWoEGSOteEPImo2UEdYRFjOpLcl0EuWHTtRVnuaN4Q0V9cuj2ZcqK3GGoxC4lPOTMfkH68uMzal0E0xQ=="
+  "keyId": "94b547f6c9346950",
+  "publicKeySpkiB64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEfxTtst23i5FcGeHINn4luxCFsCdQwiv06rolzccpldQO/IUSjR+Vuh2vU2aUYb8J0nCQKiFQZk5VtPMwdXmv+g=="
 }

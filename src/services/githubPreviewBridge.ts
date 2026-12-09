@@ -1,0 +1,1596 @@
+import { ALL_COUNTRIES, TROY_OUNCE_GRAMS } from '../data/countriesData';
+import { getAppBasePrefix, withBasePath } from '../utils/localeUrl';
+
+const USERS_DB_KEY = 'goldpulse_preview_users_db';
+const LOCAL_GOLD_STATE_KEY = 'goldpulse_preview_local_gold_state';
+const PORTFOLIO_KEY_PREFIX = 'goldpulse_preview_portfolio_';
+const WATCHLIST_KEY_PREFIX = 'goldpulse_preview_watchlist_';
+const ALERTS_KEY_PREFIX = 'goldpulse_preview_alerts_';
+const PREFS_KEY_PREFIX = 'goldpulse_preview_prefs_';
+const COMMUNITY_POSTS_KEY = 'goldpulse_preview_community_posts_v1';
+
+const DEFAULT_OWNER_EMAIL = 'ahmed.elgarhy10@gmail.com';
+const ALL_ADMIN_MODULES = [
+  'overview',
+  'website_content',
+  'page_builder',
+  'design_theme',
+  'navigation',
+  'media_library',
+  'cms_articles',
+  'automated_newsroom',
+  'gold_publishing',
+  'seo',
+  'translations',
+  'users',
+  'memberships',
+  'payments',
+  'affiliate',
+  'signals',
+  'chart_analyst',
+  'market_providers',
+  'notifications',
+  'app_downloads',
+  'ads',
+  'analytics',
+  'system_config',
+  'audit_logs',
+  'backup_restore',
+  'roles_permissions',
+  'al_sagha',
+] as const;
+
+interface PreviewStoredUser {
+  id: string;
+  firebaseUid?: string;
+  username: string;
+  fullName: string;
+  email: string;
+  passwordHash?: string;
+  role: string;
+  membershipPlan: string;
+  status: 'active' | 'pending_verification' | 'suspended' | 'banned';
+  isEmailVerified: boolean;
+  isAdmin: boolean;
+  hasAdminAccess: boolean;
+  isOwner: boolean;
+  authProvider: 'firebase' | 'google' | 'password';
+  avatarUrl?: string;
+  avatar_url?: string;
+  coverUrl?: string;
+  cover_url?: string;
+  bio?: string;
+  phone?: string;
+  country?: string;
+  city?: string;
+  timezone?: string;
+  language?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface LocalGoldBridgeState {
+  saghaDollarDeltaEgp: number;
+  saghaBuySpread21Egp: number;
+  manualOverride: {
+    id: string;
+    k21Sell: number;
+    k21Buy: number;
+    k24Sell: number;
+    k24Buy: number;
+    k18Sell: number;
+    k18Buy: number;
+    k14Sell: number;
+    k14Buy: number;
+    sourceLabelAr: string;
+    reason: string;
+    expiresAt: string;
+    createdBy: string;
+    createdAt: string;
+  } | null;
+  history: Array<{
+    at: string;
+    saghaDollarDeltaEgp: number;
+    saghaBuySpread21Egp: number;
+    k21Sell: number;
+    k24Sell: number;
+    actor: string;
+  }>;
+  audit: Array<{
+    id: string;
+    at: string;
+    actor: string;
+    action: string;
+    details: Record<string, any>;
+  }>;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+function isGithubPreviewEnvironment(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = String(window.location?.hostname || '').toLowerCase();
+  const envFlag = String((import.meta as any).env?.VITE_GITHUB_PREVIEW || '').toLowerCase() === 'true';
+  return host.endsWith('.github.io') || envFlag;
+}
+
+function getOwnerAdminEmail(): string {
+  const fromEnv = String((import.meta as any).env?.VITE_OWNER_ADMIN_EMAIL || '').trim().toLowerCase();
+  return fromEnv || DEFAULT_OWNER_EMAIL;
+}
+
+function isOwnerOrAdminEmail(email?: string | null): boolean {
+  const clean = String(email || '').trim().toLowerCase();
+  if (!clean) return false;
+  return clean === DEFAULT_OWNER_EMAIL || clean === getOwnerAdminEmail();
+}
+
+function isAdminUserRecord(u?: Partial<PreviewStoredUser> | null): boolean {
+  if (!u) return false;
+  if (isOwnerOrAdminEmail(u.email)) return true;
+  if (u.isOwner || u.isAdmin || u.hasAdminAccess) return true;
+  const role = String(u.role || '').toLowerCase().trim();
+  return role === 'super admin' || role === 'admin' || role === 'super_admin' || role === 'superadmin';
+}
+
+function encodeBase64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    bin += String.fromCharCode(bytes[i]);
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeBase64UrlJson(b64u: string): Record<string, any> | null {
+  try {
+    const b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+    const bin = atob(b64 + pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    const text = new TextDecoder().decode(bytes);
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function decodeJwtPayload(token?: string | null): Record<string, any> | null {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.trim().split('.');
+  if (parts.length !== 3) return null;
+  return decodeBase64UrlJson(parts[1]);
+}
+
+function createPreviewSessionToken(user: PreviewStoredUser): string {
+  const header = encodeBase64Url(JSON.stringify({ alg: 'none', typ: 'JWT' }));
+  const payload = encodeBase64Url(
+    JSON.stringify({
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+      membershipPlan: user.membershipPlan || 'Free',
+      exp: Math.floor(Date.now() / 1000) + 604800,
+    })
+  );
+  return `${header}.${payload}.preview`;
+}
+
+function sanitizeStoredUser(u: PreviewStoredUser): Omit<PreviewStoredUser, 'passwordHash'> {
+  const { passwordHash: _ignored, ...rest } = u;
+  return {
+    ...rest,
+    avatar_url: rest.avatarUrl || rest.avatar_url || '',
+    cover_url: rest.coverUrl || rest.cover_url || '',
+  };
+}
+
+function loadUsersDb(): PreviewStoredUser[] {
+  const ownerEmail = getOwnerAdminEmail();
+  let list: PreviewStoredUser[] = [];
+  try {
+    const raw = localStorage.getItem(USERS_DB_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        list = parsed;
+      }
+    }
+  } catch {
+    list = [];
+  }
+
+  if (!list.some((u) => String(u.email || '').toLowerCase() === ownerEmail)) {
+    const nowIso = new Date().toISOString();
+    list.unshift({
+      id: 'usr_fb_w6HOR0miaDhI_mwhobo6x',
+      username: 'ahmedelgarhy',
+      fullName: 'Ahmed Elgarhy',
+      email: ownerEmail,
+      role: 'Super Admin',
+      membershipPlan: 'Royal',
+      status: 'active',
+      isEmailVerified: true,
+      isAdmin: true,
+      hasAdminAccess: true,
+      isOwner: true,
+      authProvider: 'firebase',
+      language: 'ar',
+      country: 'egypt',
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
+    saveUsersDb(list);
+  }
+  return list;
+}
+
+function saveUsersDb(list: PreviewStoredUser[]): void {
+  try {
+    localStorage.setItem(USERS_DB_KEY, JSON.stringify(list));
+  } catch {
+    // ignore quota error
+  }
+}
+
+function upsertUserRecord(patch: Partial<PreviewStoredUser> & { email?: string; firebaseUid?: string }): PreviewStoredUser {
+  const list = loadUsersDb();
+  const cleanEmail = String(patch.email || '').trim().toLowerCase();
+  const cleanUid = String(patch.firebaseUid || '').trim();
+  const cleanId = String(patch.id || '').trim();
+
+  let idx = list.findIndex(
+    (u) =>
+      (cleanId && u.id === cleanId) ||
+      (cleanUid && u.firebaseUid === cleanUid) ||
+      (cleanEmail && u.email.toLowerCase() === cleanEmail)
+  );
+
+  const nowIso = new Date().toISOString();
+  const ownerFlag = isOwnerOrAdminEmail(cleanEmail || (idx >= 0 ? list[idx].email : ''));
+
+  if (idx >= 0) {
+    const prev = list[idx];
+    const nextAdmin = ownerFlag || Boolean(patch.isAdmin ?? prev.isAdmin);
+    const updated: PreviewStoredUser = {
+      ...prev,
+      ...patch,
+      email: cleanEmail || prev.email,
+      role: ownerFlag ? 'Super Admin' : patch.role || prev.role || 'Member',
+      membershipPlan: ownerFlag ? 'Royal' : patch.membershipPlan || prev.membershipPlan || 'Free',
+      isAdmin: nextAdmin,
+      hasAdminAccess: nextAdmin,
+      isOwner: ownerFlag || Boolean(prev.isOwner),
+      isEmailVerified: ownerFlag ? true : patch.isEmailVerified ?? prev.isEmailVerified,
+      status: ownerFlag ? 'active' : patch.status || prev.status || 'active',
+      updatedAt: nowIso,
+    };
+    list[idx] = updated;
+    saveUsersDb(list);
+    return updated;
+  }
+
+  const baseName = cleanEmail ? cleanEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '') : 'member';
+  const created: PreviewStoredUser = {
+    id: cleanId || (cleanUid ? `usr_fb_${cleanUid.slice(0, 20)}` : `usr_${Date.now().toString(36)}`),
+    firebaseUid: cleanUid || undefined,
+    username: patch.username || baseName || `user_${Date.now().toString(36)}`,
+    fullName: patch.fullName || baseName || 'عضو نبض الذهب',
+    email: cleanEmail || `${baseName}@goldpulselive.com`,
+    passwordHash: patch.passwordHash,
+    role: ownerFlag ? 'Super Admin' : patch.role || 'Member',
+    membershipPlan: ownerFlag ? 'Royal' : patch.membershipPlan || 'Free',
+    status: ownerFlag ? 'active' : patch.status || 'active',
+    isEmailVerified: ownerFlag ? true : Boolean(patch.isEmailVerified ?? true),
+    isAdmin: ownerFlag || Boolean(patch.isAdmin),
+    hasAdminAccess: ownerFlag || Boolean(patch.isAdmin),
+    isOwner: ownerFlag,
+    authProvider: patch.authProvider || 'password',
+    avatarUrl: patch.avatarUrl || '',
+    language: patch.language || 'ar',
+    country: patch.country || 'egypt',
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  };
+  list.push(created);
+  saveUsersDb(list);
+  return created;
+}
+
+function getBearerFromInit(headersInit?: HeadersInit): string {
+  if (!headersInit) return '';
+  let raw = '';
+  if (typeof Headers !== 'undefined' && headersInit instanceof Headers) {
+    raw = headersInit.get('authorization') || headersInit.get('x-auth-token') || '';
+  } else if (Array.isArray(headersInit)) {
+    const found = headersInit.find(([k]) => {
+      const kl = String(k).toLowerCase();
+      return kl === 'authorization' || kl === 'x-auth-token';
+    });
+    raw = found ? String(found[1]) : '';
+  } else {
+    for (const [k, v] of Object.entries(headersInit)) {
+      const kl = k.toLowerCase();
+      if ((kl === 'authorization' || kl === 'x-auth-token') && v) {
+        raw = String(v);
+        break;
+      }
+    }
+  }
+  return raw.startsWith('Bearer ') ? raw.slice(7).trim() : raw.trim();
+}
+
+function resolveUserFromToken(token?: string | null): PreviewStoredUser | null {
+  const clean = String(token || '').trim();
+  const list = loadUsersDb();
+  if (clean) {
+    const payload = decodeJwtPayload(clean);
+    if (payload) {
+      const uid = String(payload.user_id || payload.sub || '').trim();
+      const userId = String(payload.userId || '').trim();
+      const email = String(payload.email || '').trim().toLowerCase();
+      const matched = list.find(
+        (u) =>
+          (userId && u.id === userId) ||
+          (uid && u.firebaseUid === uid) ||
+          (email && u.email.toLowerCase() === email)
+      );
+      if (matched) return matched;
+      if (uid || email) {
+        return upsertUserRecord({
+          firebaseUid: uid || undefined,
+          email: email || undefined,
+          fullName: payload.name || undefined,
+          avatarUrl: payload.picture || undefined,
+          isEmailVerified: payload.email_verified !== false,
+          authProvider: 'firebase',
+        });
+      }
+    }
+  }
+  try {
+    const saved = localStorage.getItem('goldpulse_user_session');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed?.id || parsed?.email) {
+        return (
+          list.find(
+            (u) =>
+              (parsed.id && u.id === parsed.id) ||
+              (parsed.email && u.email.toLowerCase() === String(parsed.email).toLowerCase())
+          ) || null
+        );
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function loadLocalGoldState(): LocalGoldBridgeState {
+  const defaultState: LocalGoldBridgeState = {
+    saghaDollarDeltaEgp: 0,
+    saghaBuySpread21Egp: 20,
+    manualOverride: null,
+    history: [],
+    audit: [],
+    updatedAt: new Date().toISOString(),
+    updatedBy: 'system',
+  };
+  try {
+    const raw = localStorage.getItem(LOCAL_GOLD_STATE_KEY);
+    if (!raw) return defaultState;
+    const parsed = JSON.parse(raw);
+    return {
+      ...defaultState,
+      ...parsed,
+      history: Array.isArray(parsed?.history) ? parsed.history : [],
+      audit: Array.isArray(parsed?.audit) ? parsed.audit : [],
+    };
+  } catch {
+    return defaultState;
+  }
+}
+
+function saveLocalGoldState(state: LocalGoldBridgeState): void {
+  try {
+    localStorage.setItem(LOCAL_GOLD_STATE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+}
+
+function jsonResponse(payload: any, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+function parseJsonBody(init?: RequestInit): Record<string, any> {
+  if (!init?.body || typeof init.body !== 'string') return {};
+  try {
+    const parsed = JSON.parse(init.body);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function r2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+let bridgeInstalled = false;
+
+export function installGithubPreviewBridge(): void {
+  if (bridgeInstalled || typeof window === 'undefined') return;
+  if (!isGithubPreviewEnvironment()) return;
+  bridgeInstalled = true;
+
+  const origFetch = window.fetch.bind(window);
+  const baseUrl = String((import.meta as any).env?.BASE_URL || '/');
+  const normalizedAssetBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+
+  // Wrap history pushState/replaceState so subpath hosting (e.g. /goldpulselive/) stays in the URL bar cleanly
+  if (getAppBasePrefix()) {
+    const origPushState = window.history.pushState.bind(window.history);
+    const origReplaceState = window.history.replaceState.bind(window.history);
+
+    window.history.pushState = function (data: any, unused: string, url?: string | URL | null) {
+      const nextUrl = typeof url === 'string' && url.startsWith('/') ? withBasePath(url) : url;
+      return origPushState(data, unused, nextUrl);
+    };
+    window.history.replaceState = function (data: any, unused: string, url?: string | URL | null) {
+      const nextUrl = typeof url === 'string' && url.startsWith('/') ? withBasePath(url) : url;
+      return origReplaceState(data, unused, nextUrl);
+    };
+  }
+
+  // Live reactive market state seeded with authentic values & updated from CORS-enabled feeds
+  const LIVE = {
+    xau: 3785.32,
+    xag: 45.828,
+    xpt: 1357.6,
+    xpd: 935.5,
+    rates: {
+      USD: 1,
+      EGP: 53.9759,
+      SAR: 3.75,
+      AED: 3.6725,
+      KWD: 0.307,
+      QAR: 3.64,
+      BHD: 0.376,
+      OMR: 0.3845,
+      JOD: 0.709,
+      EUR: 0.92,
+      GBP: 0.78,
+      TRY: 35.1,
+    } as Record<string, number>,
+    cryptoTickers: {} as Record<string, { price: number; changePercent: number }>,
+    lastLiveUpdate: new Date().toISOString(),
+  };
+
+  const snapshotPromises: Record<string, Promise<any>> = {};
+  const loadSnapshot = (name: string): Promise<any> => {
+    if (!snapshotPromises[name]) {
+      snapshotPromises[name] = origFetch(`${normalizedAssetBase}preview-data/${name}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+    }
+    return snapshotPromises[name];
+  };
+
+  // Seed initial market values from exported authentic snapshots immediately
+  void loadSnapshot('metals.json').then((m) => {
+    if (m && typeof m.goldOunceUsd === 'number' && m.goldOunceUsd > 0) {
+      LIVE.xau = m.goldOunceUsd;
+      if (typeof m.silverOunceUsd === 'number') LIVE.xag = m.silverOunceUsd;
+      if (typeof m.platinumOunceUsd === 'number') LIVE.xpt = m.platinumOunceUsd;
+      if (typeof m.palladiumOunceUsd === 'number') LIVE.xpd = m.palladiumOunceUsd;
+    }
+  });
+  void loadSnapshot('fx-rates.json').then((fx) => {
+    if (fx && fx.rates && typeof fx.rates === 'object') {
+      LIVE.rates = { ...LIVE.rates, ...fx.rates };
+    }
+  });
+
+  const refreshLiveMetals = () => {
+    const pairs: Array<[string, 'xau' | 'xag' | 'xpt' | 'xpd']> = [
+      ['XAU', 'xau'],
+      ['XAG', 'xag'],
+      ['XPT', 'xpt'],
+      ['XPD', 'xpd'],
+    ];
+    return Promise.all(
+      pairs.map(([sym, key]) =>
+        origFetch(`https://api.gold-api.com/price/${sym}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d && typeof d.price === 'number' && d.price > 0) {
+              LIVE[key] = d.price;
+              LIVE.lastLiveUpdate = d.updatedAt || new Date().toISOString();
+            }
+          })
+          .catch(() => undefined)
+      )
+    );
+  };
+
+  const refreshLiveFx = () =>
+    origFetch('https://open.er-api.com/v6/latest/USD')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.rates && typeof d.rates.EGP === 'number') {
+          LIVE.rates = { ...LIVE.rates, ...d.rates };
+          LIVE.lastLiveUpdate = new Date().toISOString();
+        }
+      })
+      .catch(() => undefined);
+
+  const refreshLiveCrypto = () => {
+    const symbols = encodeURIComponent(
+      '["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","ADAUSDT","DOGEUSDT","AVAXUSDT","LINKUSDT","TRXUSDT"]'
+    );
+    return origFetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${symbols}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((arr) => {
+        if (Array.isArray(arr)) {
+          for (const t of arr) {
+            if (t?.symbol && t?.lastPrice) {
+              const sym = String(t.symbol).replace(/USDT$/, '');
+              LIVE.cryptoTickers[sym] = {
+                price: parseFloat(t.lastPrice),
+                changePercent: parseFloat(t.priceChangePercent || '0'),
+              };
+            }
+          }
+          LIVE.lastLiveUpdate = new Date().toISOString();
+        }
+      })
+      .catch(() => undefined);
+  };
+
+  const initialLiveReady = Promise.all([refreshLiveMetals(), refreshLiveFx(), refreshLiveCrypto()]);
+  window.setInterval(() => {
+    void refreshLiveMetals();
+    void refreshLiveCrypto();
+  }, 15000);
+  window.setInterval(() => {
+    void refreshLiveFx();
+  }, 300000);
+
+  function buildEgyptLocalSnapshotPayload() {
+    const state = loadLocalGoldState();
+    const xauUsd = LIVE.xau;
+    const bankUsdEgp = Number(LIVE.rates.EGP || 53.98);
+    const fair24Exact = (xauUsd / TROY_OUNCE_GRAMS) * bankUsdEgp;
+    const fair21Exact = fair24Exact * (21 / 24);
+    const nowIso = new Date().toISOString();
+
+    const activeOverride =
+      state.manualOverride && new Date(state.manualOverride.expiresAt).getTime() > Date.now()
+        ? state.manualOverride
+        : null;
+
+    if (activeOverride) {
+      const gap21 = Math.round(activeOverride.k21Sell - fair21Exact);
+      const gap24 = Math.round(activeOverride.k24Sell - fair24Exact);
+      const gapPct = fair21Exact > 0 ? r2(((activeOverride.k21Sell - fair21Exact) / fair21Exact) * 100) : 0;
+      const impliedUsd = xauUsd > 0 ? r2((activeOverride.k24Sell * TROY_OUNCE_GRAMS) / xauUsd) : bankUsdEgp;
+      return {
+        success: true,
+        mode: 'manual_admin',
+        modeLabelAr: 'سعر محلي معتمد يدوياً (الأدمن)',
+        modeLabelEn: 'Admin Manual Local Price',
+        isLiveLocal: true,
+        isStale: false,
+        staleReason: null,
+        sourceId: 'manual_admin',
+        sourceLabelAr: activeOverride.sourceLabelAr || 'تسعير الصاغة اليدوي المعتمد',
+        sourceLabelEn: 'Manual Local Sagha Override',
+        subSourcesUsed: ['manual_admin'],
+        karats: {
+          k24: { sell: activeOverride.k24Sell, buy: activeOverride.k24Buy, spread: Math.max(0, activeOverride.k24Sell - activeOverride.k24Buy) },
+          k22: { sell: Math.round((activeOverride.k24Sell * 22) / 24), buy: Math.round((activeOverride.k24Buy * 22) / 24), spread: 22 },
+          k21: { sell: activeOverride.k21Sell, buy: activeOverride.k21Buy, spread: Math.max(0, activeOverride.k21Sell - activeOverride.k21Buy) },
+          k18: { sell: activeOverride.k18Sell, buy: activeOverride.k18Buy, spread: Math.max(0, activeOverride.k18Sell - activeOverride.k18Buy) },
+          k14: { sell: activeOverride.k14Sell, buy: activeOverride.k14Buy, spread: Math.max(0, activeOverride.k14Sell - activeOverride.k14Buy) },
+          goldPound: { sell: activeOverride.k21Sell * 8, buy: activeOverride.k21Buy * 8, spread: Math.max(0, (activeOverride.k21Sell - activeOverride.k21Buy) * 8) },
+        },
+        globalReference: {
+          xauUsd: r2(xauUsd),
+          bankUsdEgp: r2(bankUsdEgp),
+          k24: r2(fair24Exact),
+          k22: r2(fair24Exact * (22 / 24)),
+          k21: r2(fair21Exact),
+          k18: r2(fair24Exact * (18 / 24)),
+          k14: r2(fair24Exact * (14 / 24)),
+          goldPound: r2(fair21Exact * 8),
+          providerName: 'gold-api.com + open.er-api.com (Live)',
+          updatedAt: LIVE.lastLiveUpdate,
+          isFresh: true,
+          isFallback: false,
+        },
+        gap: {
+          isVerifiedLocal: true,
+          gap24Egp: gap24,
+          gap21Egp: gap21,
+          gapPercent: gapPct,
+          saghaUsdEgp: impliedUsd,
+          saghaDollarDeltaEgp: r2(impliedUsd - bankUsdEgp),
+          dealerSpread21kEgp: Math.max(0, activeOverride.k21Sell - activeOverride.k21Buy),
+          dealerSpread24kEgp: Math.max(0, activeOverride.k24Sell - activeOverride.k24Buy),
+          conceptualSeparation: {
+            localPremiumNoteAr: 'علاوة السوق المحلي تعكس العرض والطلب وتكلفة السيولة في مصر فوق السعر العالمي النظري.',
+            localPremiumNoteEn: 'Local Premium reflects domestic Egyptian supply/demand above theoretical global parity.',
+            dealerSpreadNoteAr: 'هامش التاجر (البيع minus الشراء) منفصل تماماً عن الفجوة السعرية.',
+            dealerSpreadNoteEn: 'Dealer spread is strictly separate from the price gap.',
+            makingFeeExcluded: true,
+            stampAndVatExcluded: true,
+            makingFeeAndTaxNoteAr: 'المصنعية والدمغة والضريبة غير مضافة إلى سعر الجرام الخام أعلاه.',
+            makingFeeAndTaxNoteEn: 'Making fees, stamp fees, and VAT are excluded from raw gram prices.',
+          },
+        },
+        providerUpdatedAt: activeOverride.createdAt,
+        fetchedAt: nowIso,
+        expiresAt: activeOverride.expiresAt,
+        disclaimerAr: 'الأسعار المعروضة أسعار ذهب خام استرشادية ولا تشمل المصنعية أو الدمغة.',
+        disclaimerEn: 'Displayed figures are indicative raw gold prices excluding making fees and stamp tax.',
+        anomalyWarnings: [],
+        dynamicSaghaDeltaEgp: state.saghaDollarDeltaEgp,
+        dynamicSaghaSpread21Egp: state.saghaBuySpread21Egp,
+      };
+    }
+
+    const delta = Number(state.saghaDollarDeltaEgp || 0);
+    const spread21 = Math.max(0, Math.round(Number(state.saghaBuySpread21Egp ?? 20)));
+    const saghaUsdEgp = Math.max(1, bankUsdEgp + delta);
+    const k24Sell = Math.round((xauUsd / TROY_OUNCE_GRAMS) * saghaUsdEgp);
+    const k21Sell = Math.round((k24Sell * 21) / 24);
+    const k22Sell = Math.round((k24Sell * 22) / 24);
+    const k18Sell = Math.round((k24Sell * 18) / 24);
+    const k14Sell = Math.round((k24Sell * 14) / 24);
+    const spread24 = Math.round((spread21 * 24) / 21);
+    const k21Buy = Math.max(0, k21Sell - spread21);
+    const k24Buy = Math.max(0, k24Sell - spread24);
+    const k22Buy = Math.max(0, k22Sell - Math.round((spread21 * 22) / 21));
+    const k18Buy = Math.max(0, k18Sell - Math.round((spread21 * 18) / 21));
+    const k14Buy = Math.max(0, k14Sell - Math.round((spread21 * 14) / 21));
+
+    const gap21Egp = Math.round(k21Sell - fair21Exact);
+    const gap24Egp = Math.round(k24Sell - fair24Exact);
+    const gapPercent = fair21Exact > 0 ? r2(((k21Sell - fair21Exact) / fair21Exact) * 100) : 0;
+
+    return {
+      success: true,
+      mode: 'live_local',
+      modeLabelAr: 'محرك فرق دولار الصاغة المباشر (24/7)',
+      modeLabelEn: 'Live Dynamic Sagha Dollar Engine (24/7)',
+      isLiveLocal: true,
+      isStale: false,
+      staleReason: null,
+      sourceId: 'dynamic_sagha_delta',
+      sourceLabelAr: 'محرك دولار الصاغة الديناميكي المتتبع للأونصة اللحظية',
+      sourceLabelEn: 'Dynamic Sagha Dollar Offset Engine',
+      subSourcesUsed: ['dynamic_sagha_delta'],
+      karats: {
+        k24: { sell: k24Sell, buy: k24Buy, spread: spread24 },
+        k22: { sell: k22Sell, buy: k22Buy, spread: Math.max(0, k22Sell - k22Buy) },
+        k21: { sell: k21Sell, buy: k21Buy, spread: spread21 },
+        k18: { sell: k18Sell, buy: k18Buy, spread: Math.max(0, k18Sell - k18Buy) },
+        k14: { sell: k14Sell, buy: k14Buy, spread: Math.max(0, k14Sell - k14Buy) },
+        goldPound: { sell: k21Sell * 8, buy: k21Buy * 8, spread: spread21 * 8 },
+      },
+      globalReference: {
+        xauUsd: r2(xauUsd),
+        bankUsdEgp: r2(bankUsdEgp),
+        k24: r2(fair24Exact),
+        k22: r2(fair24Exact * (22 / 24)),
+        k21: r2(fair21Exact),
+        k18: r2(fair24Exact * (18 / 24)),
+        k14: r2(fair24Exact * (14 / 24)),
+        goldPound: r2(fair21Exact * 8),
+        providerName: 'gold-api.com + open.er-api.com (Live)',
+        updatedAt: LIVE.lastLiveUpdate,
+        isFresh: true,
+        isFallback: false,
+      },
+      gap: {
+        isVerifiedLocal: true,
+        gap24Egp,
+        gap21Egp,
+        gapPercent,
+        saghaUsdEgp: r2(saghaUsdEgp),
+        saghaDollarDeltaEgp: r2(delta),
+        dealerSpread21kEgp: spread21,
+        dealerSpread24kEgp: spread24,
+        conceptualSeparation: {
+          localPremiumNoteAr: 'علاوة السوق المحلي تعكس العرض والطلب وتكلفة السيولة في مصر فوق السعر العالمي النظري.',
+          localPremiumNoteEn: 'Local Premium reflects domestic Egyptian supply/demand above theoretical global parity.',
+          dealerSpreadNoteAr: 'هامش التاجر (البيع minus الشراء) منفصل تماماً عن الفجوة السعرية.',
+          dealerSpreadNoteEn: 'Dealer spread is strictly separate from the price gap.',
+          makingFeeExcluded: true,
+          stampAndVatExcluded: true,
+          makingFeeAndTaxNoteAr: 'المصنعية والدمغة والضريبة غير مضافة إلى سعر الجرام الخام أعلاه.',
+          makingFeeAndTaxNoteEn: 'Making fees, stamp fees, and VAT are excluded from raw gram prices.',
+        },
+      },
+      providerUpdatedAt: LIVE.lastLiveUpdate,
+      fetchedAt: nowIso,
+      expiresAt: null,
+      disclaimerAr: 'الأسعار المعروضة أسعار ذهب خام استرشادية ولا تشمل المصنعية أو الدمغة أو الضريبة.',
+      disclaimerEn: 'Displayed figures are indicative raw gold prices excluding making fees, stamp fees, and VAT.',
+      anomalyWarnings: [],
+      dynamicSaghaDeltaEgp: delta,
+      dynamicSaghaSpread21Egp: spread21,
+    };
+  }
+
+  function buildMetalsPayload() {
+    const g24Usd = LIVE.xau / TROY_OUNCE_GRAMS;
+    const egp = Number(LIVE.rates.EGP || 53.98);
+    const sar = Number(LIVE.rates.SAR || 3.75);
+    const aed = Number(LIVE.rates.AED || 3.6725);
+    return {
+      goldOunceUsd: r2(LIVE.xau),
+      silverOunceUsd: r2(LIVE.xag),
+      platinumOunceUsd: r2(LIVE.xpt),
+      palladiumOunceUsd: r2(LIVE.xpd),
+      currencies: { EGP: egp, SAR: sar, AED: aed },
+      gramsUsd: {
+        k24: r2(g24Usd),
+        k22: r2(g24Usd * (22 / 24)),
+        k21: r2(g24Usd * (21 / 24)),
+        k18: r2(g24Usd * (18 / 24)),
+        k14: r2(g24Usd * (14 / 24)),
+        k12: r2(g24Usd * (12 / 24)),
+        k9: r2(g24Usd * (9 / 24)),
+      },
+      gramsEgp: {
+        k24: Math.round(g24Usd * egp),
+        k22: Math.round(g24Usd * (22 / 24) * egp),
+        k21: Math.round(g24Usd * (21 / 24) * egp),
+        k18: Math.round(g24Usd * (18 / 24) * egp),
+        k14: Math.round(g24Usd * (14 / 24) * egp),
+        k12: Math.round(g24Usd * (12 / 24) * egp),
+        k9: Math.round(g24Usd * (9 / 24) * egp),
+        pound: Math.round(g24Usd * (21 / 24) * 8 * egp),
+      },
+      activeProvider: 'gold-api.com + open.er-api.com (Live)',
+      isFallback: false,
+      lastUpdated: LIVE.lastLiveUpdate,
+      cached: false,
+    };
+  }
+
+  function buildCountryGoldPayload(slugRaw: string) {
+    const slug = slugRaw.toLowerCase().trim();
+    const country = ALL_COUNTRIES.find((c) => c.slug.toLowerCase() === slug) || ALL_COUNTRIES[0];
+    const code = country.currencyCode.toUpperCase();
+    const rate = LIVE.rates[code] ?? country.defaultExchangeRate;
+    const rateIsLive = Boolean(LIVE.rates[code]);
+    const ounceUsd = LIVE.xau;
+    const gram24Usd = ounceUsd / TROY_OUNCE_GRAMS;
+    const gram24 = gram24Usd * rate;
+
+    return {
+      ok: true,
+      country: {
+        slug: country.slug,
+        nameAr: country.nameAr,
+        nameEn: country.nameEn,
+        flag: country.flag,
+        region: country.region,
+        currencyCode: code,
+        currencyNameAr: country.currencyNameAr,
+        currencyNameEn: country.currencyNameEn,
+        symbolNative: country.symbolNative,
+      },
+      currency: code,
+      fxRate: rate,
+      fxRateSource: rateIsLive ? 'open.er-api.com (Live)' : 'defaultExchangeRate',
+      fxRateIsLive: rateIsLive,
+      spotUsdPerOunce: r2(ounceUsd),
+      prices: {
+        k24: r2(gram24),
+        k22: r2(gram24 * (22 / 24)),
+        k21: r2(gram24 * (21 / 24)),
+        k18: r2(gram24 * (18 / 24)),
+        k14: r2(gram24 * (14 / 24)),
+        pound: r2(gram24 * (21 / 24) * 8),
+        ounce: r2(ounceUsd * rate),
+      },
+      pricesUsd: {
+        k24: r2(gram24Usd),
+        k22: r2(gram24Usd * (22 / 24)),
+        k21: r2(gram24Usd * (21 / 24)),
+        k18: r2(gram24Usd * (18 / 24)),
+        k14: r2(gram24Usd * (14 / 24)),
+        pound: r2(gram24Usd * (21 / 24) * 8),
+        ounce: r2(ounceUsd),
+      },
+      units: { gram: 'g', ounceGrams: TROY_OUNCE_GRAMS, goldPound: '8g of 21K' },
+      lastUpdated: LIVE.lastLiveUpdate,
+    };
+  }
+
+  function overlayLiveCrypto(data: any): any {
+    if (!data || typeof data !== 'object') return data;
+    const clone = JSON.parse(JSON.stringify(data));
+    const lists = [clone.items, clone.coins].filter(Array.isArray);
+    for (const list of lists) {
+      for (const item of list) {
+        const sym = String(item?.symbol || '').toUpperCase();
+        const liveT = LIVE.cryptoTickers[sym];
+        if (liveT && liveT.price > 0) {
+          item.price = liveT.price;
+          if (typeof liveT.changePercent === 'number') {
+            item.changePercent = liveT.changePercent;
+          }
+        }
+      }
+    }
+    clone.lastUpdated = LIVE.lastLiveUpdate;
+    return clone;
+  }
+
+  function getPortfolioScope(userId: string) {
+    try {
+      const raw = localStorage.getItem(`${PORTFOLIO_KEY_PREFIX}${userId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            holdings: Array.isArray(parsed.holdings) ? parsed.holdings : [],
+            snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : [],
+            zakatConfig: parsed.zakatConfig || {
+              nisabStandard: 'gold_85g',
+              hawlCompleted: false,
+              includePersonalJewelry: false,
+            },
+            updatedAt: parsed.updatedAt || new Date().toISOString(),
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return {
+      holdings: [] as any[],
+      snapshots: [] as any[],
+      zakatConfig: {
+        nisabStandard: 'gold_85g',
+        hawlCompleted: false,
+        includePersonalJewelry: false,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  function savePortfolioScope(userId: string, data: any) {
+    try {
+      localStorage.setItem(`${PORTFOLIO_KEY_PREFIX}${userId}`, JSON.stringify(data));
+    } catch {
+      // ignore
+    }
+  }
+
+  async function handlePreviewApi(u: URL, method: string, init?: RequestInit): Promise<Response> {
+    const p = u.pathname;
+    const bearer = getBearerFromInit(init?.headers);
+    const body = parseJsonBody(init);
+
+    // 1. Authentication, Session & User Profile Management
+    if (p === '/api/auth/firebase-sync' && method === 'POST') {
+      const payload = decodeJwtPayload(bearer);
+      const email = String(payload?.email || body.email || '').trim().toLowerCase();
+      const uid = String(payload?.user_id || payload?.sub || '').trim();
+      if (!email && !uid) {
+        return jsonResponse({ success: false, error: 'رمز Firebase غير صالح.' }, 401);
+      }
+      const user = upsertUserRecord({
+        firebaseUid: uid || undefined,
+        email: email || undefined,
+        fullName: body.fullName || payload?.name || undefined,
+        username: body.username || undefined,
+        avatarUrl: payload?.picture || undefined,
+        isEmailVerified: payload?.email_verified !== false,
+        authProvider: 'firebase',
+      });
+      const token = createPreviewSessionToken(user);
+      return jsonResponse({ success: true, user: sanitizeStoredUser(user), token });
+    }
+
+    if (p === '/api/auth/session' && method === 'GET') {
+      const user = resolveUserFromToken(bearer);
+      if (!user) {
+        return jsonResponse({ success: false, code: 'UNAUTHENTICATED', error: 'تسجيل الدخول مطلوب.' }, 401);
+      }
+      if (user.status === 'suspended' || user.status === 'banned') {
+        return jsonResponse({ success: false, code: 'ACCOUNT_DISABLED', error: 'هذا الحساب موقوف حالياً.' }, 403);
+      }
+      const isAdmin = isAdminUserRecord(user);
+      const token = createPreviewSessionToken(user);
+      return jsonResponse({
+        success: true,
+        user: sanitizeStoredUser(user),
+        token,
+        adminAccess: {
+          authorized: isAdmin,
+          role: isAdmin ? 'Super Admin' : null,
+          isOwner: Boolean(user.isOwner || isOwnerOrAdminEmail(user.email)),
+          accessibleModules: isAdmin ? [...ALL_ADMIN_MODULES] : [],
+        },
+      });
+    }
+
+    if (p === '/api/auth/me' && method === 'GET') {
+      const user = resolveUserFromToken(bearer);
+      if (!user) {
+        return jsonResponse({ success: false, error: 'Authentication required' }, 401);
+      }
+      return jsonResponse({ success: true, user: sanitizeStoredUser(user) });
+    }
+
+    if ((p === '/api/auth/login' || p === '/api/auth/admin-login') && method === 'POST') {
+      const ident = String(body.emailOrUsername || body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      if (!ident) {
+        return jsonResponse({ success: false, error: 'يرجى إدخال البريد الإلكتروني أو اسم المستخدم.' }, 400);
+      }
+      const list = loadUsersDb();
+      let found = list.find(
+        (u) => u.email.toLowerCase() === ident || u.username.toLowerCase() === ident
+      );
+      if (!found && isOwnerOrAdminEmail(ident)) {
+        found = upsertUserRecord({ email: ident, passwordHash: password || undefined });
+      }
+      if (!found) {
+        return jsonResponse({ success: false, error: 'بيانات الدخول غير صحيحة.' }, 401);
+      }
+      if (found.passwordHash && password && found.passwordHash !== password) {
+        return jsonResponse({ success: false, error: 'كلمة المرور غير صحيحة.' }, 401);
+      }
+      if (p === '/api/auth/admin-login' && !isAdminUserRecord(found)) {
+        return jsonResponse({ success: false, error: 'الحساب لا يملك صلاحية الدخول للوحة الإدارة.' }, 403);
+      }
+      const token = createPreviewSessionToken(found);
+      return jsonResponse({ success: true, user: sanitizeStoredUser(found), token });
+    }
+
+    if (p === '/api/auth/register' && method === 'POST') {
+      const email = String(body.email || '').trim().toLowerCase();
+      const username = String(body.username || '').trim().toLowerCase();
+      const fullName = String(body.fullName || '').trim();
+      const password = String(body.password || '');
+      if (!email || !email.includes('@')) {
+        return jsonResponse({ success: false, error: 'البريد الإلكتروني غير صالح.' }, 400);
+      }
+      const list = loadUsersDb();
+      if (list.some((u) => u.email.toLowerCase() === email)) {
+        return jsonResponse({ success: false, error: 'هذا البريد الإلكتروني مسجل بالفعل.' }, 409);
+      }
+      const user = upsertUserRecord({
+        email,
+        username: username || email.split('@')[0],
+        fullName: fullName || email.split('@')[0],
+        passwordHash: password,
+        authProvider: 'password',
+      });
+      const token = createPreviewSessionToken(user);
+      return jsonResponse({
+        success: true,
+        user: sanitizeStoredUser(user),
+        token,
+        message: 'تم إنشاء حسابك بنجاح!',
+      });
+    }
+
+    if ((p === '/api/auth/change-password' || p === '/api/auth/reset-password') && method === 'POST') {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor) {
+        return jsonResponse({ success: false, error: 'Authentication required' }, 401);
+      }
+      if (body.newPassword) {
+        upsertUserRecord({ id: actor.id, passwordHash: String(body.newPassword) });
+      }
+      return jsonResponse({ success: true, message: 'تم تحديث كلمة المرور بنجاح.' });
+    }
+
+    if (p === '/api/users/profile/me' && method === 'PUT') {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor) {
+        return jsonResponse({ success: false, error: 'Authentication required' }, 401);
+      }
+      const updated = upsertUserRecord({
+        id: actor.id,
+        fullName: body.fullName ?? actor.fullName,
+        username: body.username ?? actor.username,
+        avatarUrl: body.avatarUrl ?? body.avatar_url ?? actor.avatarUrl,
+        coverUrl: body.coverUrl ?? body.cover_url ?? actor.coverUrl,
+        bio: body.bio ?? actor.bio,
+        phone: body.phone ?? actor.phone,
+        country: body.country ?? actor.country,
+        city: body.city ?? actor.city,
+        timezone: body.timezone ?? actor.timezone,
+        language: body.language ?? actor.language,
+      });
+      return jsonResponse({ success: true, user: sanitizeStoredUser(updated) });
+    }
+
+    if (p === '/api/users' && method === 'GET') {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor || !isAdminUserRecord(actor)) {
+        return jsonResponse({ success: false, error: 'Admin required' }, 403);
+      }
+      return jsonResponse({
+        success: true,
+        users: loadUsersDb().map(sanitizeStoredUser),
+      });
+    }
+
+    if (p === '/api/users' && method === 'POST') {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor || !isAdminUserRecord(actor)) {
+        return jsonResponse({ success: false, error: 'Admin required' }, 403);
+      }
+      const created = upsertUserRecord({
+        email: body.email,
+        username: body.username,
+        fullName: body.fullName,
+        passwordHash: body.password,
+        role: body.role || 'Member',
+        membershipPlan: body.membershipPlan || 'Free',
+        status: body.status || 'active',
+        isEmailVerified: true,
+      });
+      return jsonResponse({ success: true, user: sanitizeStoredUser(created) }, 201);
+    }
+
+    if (p.startsWith('/api/users/') && (method === 'PUT' || method === 'PATCH' || method === 'DELETE')) {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor || !isAdminUserRecord(actor)) {
+        return jsonResponse({ success: false, error: 'Admin required' }, 403);
+      }
+      const targetId = decodeURIComponent(p.slice('/api/users/'.length));
+      if (method === 'DELETE') {
+        const nextList = loadUsersDb().filter((u) => u.id !== targetId);
+        saveUsersDb(nextList);
+        return jsonResponse({ success: true });
+      }
+      const updated = upsertUserRecord({ id: targetId, ...body });
+      return jsonResponse({ success: true, user: sanitizeStoredUser(updated) });
+    }
+
+    // 2. Market Data & Dynamic Sagha Dollar Offset
+    await Promise.race([initialLiveReady, new Promise((r) => setTimeout(r, 1200))]);
+
+    if (p === '/api/markets/egypt-local-gold' && method === 'GET') {
+      return jsonResponse(buildEgyptLocalSnapshotPayload());
+    }
+
+    if (p === '/api/admin/local-gold/status' && method === 'GET') {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor || !isAdminUserRecord(actor)) {
+        return jsonResponse({ success: false, error: 'Admin required' }, 403);
+      }
+      const state = loadLocalGoldState();
+      const snapshot = buildEgyptLocalSnapshotPayload();
+      return jsonResponse({
+        success: true,
+        config: {
+          enabled: true,
+          primarySourceId: 'dynamic_sagha_delta',
+          fallbackSourceId: 'global_reference',
+          aggregationMode: 'priority_fallback',
+          refreshIntervalSec: 60,
+          maxStaleMinutes: 60,
+          maxJumpPercent: 10,
+          maxGapPercent: 25,
+          maxSpreadPercent: 5,
+          saghaDollarDeltaEgp: state.saghaDollarDeltaEgp,
+          saghaBuySpread21Egp: state.saghaBuySpread21Egp,
+          updatedBy: state.updatedBy,
+          updatedAt: state.updatedAt,
+          sources: {
+            dynamic_sagha_delta: { enabled: true, priority: 1 },
+          },
+        },
+        adapters: [
+          {
+            id: 'dynamic_sagha_delta',
+            nameAr: 'محرك دولار الصاغة الديناميكي 24/7',
+            nameEn: 'Dynamic Sagha Dollar Engine 24/7',
+            enabled: true,
+            configured: true,
+            status: 'healthy',
+            lastFetchedAt: LIVE.lastLiveUpdate,
+          },
+        ],
+        activeManualOverride: state.manualOverride,
+        latestExpiredManualOverride: null,
+        snapshot,
+      });
+    }
+
+    if (p === '/api/admin/local-gold/sagha-delta' && method === 'PUT') {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor || !isAdminUserRecord(actor)) {
+        return jsonResponse({ success: false, error: 'تسجيل الدخول كمسؤول مطلوب لتعديل فرق دولار الصاغة.' }, 403);
+      }
+      const delta = Number(body.saghaDollarDeltaEgp);
+      if (!Number.isFinite(delta) || delta < -15 || delta > 25) {
+        return jsonResponse({ success: false, error: 'يجب أن يكون فرق دولار الصاغة رقماً بين -15 و +25 ج.م' }, 400);
+      }
+      const state = loadLocalGoldState();
+      const cleanDelta = Math.round(delta * 100) / 100;
+      const spread21 =
+        body.saghaBuySpread21Egp !== undefined && Number.isFinite(Number(body.saghaBuySpread21Egp))
+          ? Math.max(0, Math.min(200, Math.round(Number(body.saghaBuySpread21Egp))))
+          : state.saghaBuySpread21Egp;
+
+      state.manualOverride = null;
+      state.saghaDollarDeltaEgp = cleanDelta;
+      state.saghaBuySpread21Egp = spread21;
+      state.updatedAt = new Date().toISOString();
+      state.updatedBy = actor.email;
+      saveLocalGoldState(state);
+
+      const snapshot = buildEgyptLocalSnapshotPayload();
+      state.history.unshift({
+        at: state.updatedAt,
+        saghaDollarDeltaEgp: cleanDelta,
+        saghaBuySpread21Egp: spread21,
+        k21Sell: snapshot.karats.k21.sell,
+        k24Sell: snapshot.karats.k24.sell,
+        actor: actor.email,
+      });
+      state.history = state.history.slice(0, 60);
+      state.audit.unshift({
+        id: `aud_${Date.now().toString(36)}`,
+        at: state.updatedAt,
+        actor: actor.email,
+        action: 'update_sagha_delta',
+        details: { saghaDollarDeltaEgp: cleanDelta, saghaBuySpread21Egp: spread21 },
+      });
+      state.audit = state.audit.slice(0, 60);
+      saveLocalGoldState(state);
+
+      return jsonResponse({
+        success: true,
+        config: {
+          saghaDollarDeltaEgp: cleanDelta,
+          saghaBuySpread21Egp: spread21,
+          updatedBy: actor.email,
+          updatedAt: state.updatedAt,
+        },
+        snapshot,
+      });
+    }
+
+    if (p === '/api/admin/local-gold/config' && method === 'PUT') {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor || !isAdminUserRecord(actor)) {
+        return jsonResponse({ success: false, error: 'Admin required' }, 403);
+      }
+      const state = loadLocalGoldState();
+      if (body.saghaDollarDeltaEgp !== undefined && Number.isFinite(Number(body.saghaDollarDeltaEgp))) {
+        state.saghaDollarDeltaEgp = Math.round(Math.max(-15, Math.min(25, Number(body.saghaDollarDeltaEgp))) * 100) / 100;
+      }
+      if (body.saghaBuySpread21Egp !== undefined && Number.isFinite(Number(body.saghaBuySpread21Egp))) {
+        state.saghaBuySpread21Egp = Math.max(0, Math.min(200, Math.round(Number(body.saghaBuySpread21Egp))));
+      }
+      state.updatedAt = new Date().toISOString();
+      state.updatedBy = actor.email;
+      saveLocalGoldState(state);
+      return jsonResponse({
+        success: true,
+        config: state,
+        adapters: [],
+        snapshot: buildEgyptLocalSnapshotPayload(),
+      });
+    }
+
+    if (p === '/api/admin/local-gold/manual-override') {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor || !isAdminUserRecord(actor)) {
+        return jsonResponse({ success: false, error: 'Admin required' }, 403);
+      }
+      const state = loadLocalGoldState();
+      if (method === 'DELETE') {
+        state.manualOverride = null;
+        saveLocalGoldState(state);
+        return jsonResponse({ success: true, snapshot: buildEgyptLocalSnapshotPayload() });
+      }
+      if (method === 'POST') {
+        const k21Sell = Math.round(Number(body.k21Sell || 0));
+        const k21Buy = Math.round(Number(body.k21Buy || Math.max(0, k21Sell - 20)));
+        const k24Sell = Math.round(Number(body.k24Sell || (k21Sell * 24) / 21));
+        const k24Buy = Math.round(Number(body.k24Buy || (k21Buy * 24) / 21));
+        const k18Sell = Math.round(Number(body.k18Sell || (k21Sell * 18) / 21));
+        const k18Buy = Math.round(Number(body.k18Buy || (k21Buy * 18) / 21));
+        const k14Sell = Math.round(Number(body.k14Sell || (k21Sell * 14) / 21));
+        const k14Buy = Math.round(Number(body.k14Buy || (k21Buy * 14) / 21));
+        const ttlMin = Math.max(5, Math.min(1440, Number(body.ttlMinutes || 180)));
+        state.manualOverride = {
+          id: `ovr_${Date.now().toString(36)}`,
+          k21Sell,
+          k21Buy,
+          k24Sell,
+          k24Buy,
+          k18Sell,
+          k18Buy,
+          k14Sell,
+          k14Buy,
+          sourceLabelAr: String(body.sourceLabelAr || 'تسعير الصاغة اليدوي'),
+          reason: String(body.reason || 'تحديث يدوي'),
+          expiresAt: new Date(Date.now() + ttlMin * 60000).toISOString(),
+          createdBy: actor.email,
+          createdAt: new Date().toISOString(),
+        };
+        saveLocalGoldState(state);
+        return jsonResponse({ success: true, override: state.manualOverride, snapshot: buildEgyptLocalSnapshotPayload() });
+      }
+    }
+
+    if (p === '/api/admin/local-gold/refresh' && method === 'POST') {
+      await Promise.all([refreshLiveMetals(), refreshLiveFx()]);
+      return jsonResponse({ success: true, snapshot: buildEgyptLocalSnapshotPayload() });
+    }
+
+    if (p === '/api/admin/local-gold/history' && method === 'GET') {
+      const state = loadLocalGoldState();
+      return jsonResponse({ success: true, history: state.history, audit: state.audit });
+    }
+
+    if (p === '/api/markets/metals') return jsonResponse(buildMetalsPayload());
+    if (p === '/api/markets/fx-rates') {
+      return jsonResponse({
+        ok: true,
+        base: 'USD',
+        rates: LIVE.rates,
+        source: 'open.er-api.com (Live)',
+        updatedAt: LIVE.lastLiveUpdate,
+      });
+    }
+    if (p.startsWith('/api/markets/gold-country/')) {
+      const slug = decodeURIComponent(p.slice('/api/markets/gold-country/'.length).replace(/\/+$/, '')) || 'egypt';
+      return jsonResponse(buildCountryGoldPayload(slug));
+    }
+    if (p === '/api/markets/gold-direction-analysis') {
+      const d = await loadSnapshot('gold-direction-analysis.json');
+      return jsonResponse(d ? { ...d, currentPrice: r2(LIVE.xau), updatedAt: LIVE.lastLiveUpdate } : { success: true, currentPrice: r2(LIVE.xau) });
+    }
+    if (p === '/api/markets/technical-summary') {
+      const tech = await loadSnapshot('technical-summary.json');
+      return jsonResponse(tech ? { ...tech, currentPrice: r2(LIVE.xau) } : { success: true, currentPrice: r2(LIVE.xau) });
+    }
+    if (p === '/api/markets/history') {
+      const hist = await loadSnapshot('history-xau.json');
+      return jsonResponse(hist || { success: true, points: [] });
+    }
+    if (p === '/api/markets/indices') {
+      const idx = await loadSnapshot('indices.json');
+      return jsonResponse(idx || { success: true });
+    }
+    if (p === '/api/markets/crypto') {
+      const cr = await loadSnapshot('crypto.json');
+      return jsonResponse(overlayLiveCrypto(cr) || { items: [] });
+    }
+    if (p === '/api/markets/cryptocurrencies' || p.startsWith('/api/markets/cryptocurrencies/')) {
+      const crAll = await loadSnapshot('cryptocurrencies.json');
+      const merged = overlayLiveCrypto(crAll) || { ok: true, coins: [], items: [] };
+      if (p.startsWith('/api/markets/cryptocurrencies/')) {
+        const cid = decodeURIComponent(p.slice('/api/markets/cryptocurrencies/'.length)).toLowerCase();
+        const list = merged.coins || merged.items || [];
+        const found = list.find(
+          (c: any) =>
+            String(c.id || '').toLowerCase() === cid ||
+            String(c.symbol || '').toLowerCase() === cid ||
+            String(c.slug || '').toLowerCase() === cid
+        );
+        return jsonResponse({ ok: Boolean(found), coin: found || list[0] || null });
+      }
+      return jsonResponse(merged);
+    }
+    if (p === '/api/markets/monitoring') {
+      return jsonResponse({ timestamp: LIVE.lastLiveUpdate, providers: [] });
+    }
+
+    // 3. Portfolio, Watchlist, Alerts & Preferences (per-user persistent localStorage)
+    if (p === '/api/portfolio' || p.startsWith('/api/portfolio/')) {
+      const actor = resolveUserFromToken(bearer);
+      const uid = actor?.id || 'guest';
+      const store = getPortfolioScope(uid);
+
+      if (p === '/api/portfolio' && method === 'GET') {
+        return jsonResponse({ ok: true, userId: uid, ...store });
+      }
+      if (p === '/api/portfolio/items' && method === 'POST') {
+        const item = {
+          ...body,
+          id: body.id || `pf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          updatedAt: new Date().toISOString(),
+        };
+        store.holdings = [item, ...store.holdings.filter((h: any) => h.id !== item.id)];
+        store.updatedAt = new Date().toISOString();
+        savePortfolioScope(uid, store);
+        return jsonResponse({ ok: true, item, holdings: store.holdings }, 201);
+      }
+      if (p.startsWith('/api/portfolio/items/')) {
+        const targetId = decodeURIComponent(p.slice('/api/portfolio/items/'.length));
+        if (method === 'PUT') {
+          const updatedItem = { ...body, id: targetId, updatedAt: new Date().toISOString() };
+          store.holdings = store.holdings.map((h: any) => (h.id === targetId ? { ...h, ...updatedItem } : h));
+          store.updatedAt = new Date().toISOString();
+          savePortfolioScope(uid, store);
+          return jsonResponse({ ok: true, item: updatedItem, holdings: store.holdings });
+        }
+        if (method === 'DELETE') {
+          store.holdings = store.holdings.filter((h: any) => h.id !== targetId);
+          store.updatedAt = new Date().toISOString();
+          savePortfolioScope(uid, store);
+          return jsonResponse({ ok: true, holdings: store.holdings });
+        }
+      }
+      if (p === '/api/portfolio/zakat') {
+        const nextZakat = body.zakatConfig && typeof body.zakatConfig === 'object' ? body.zakatConfig : body;
+        store.zakatConfig = { ...store.zakatConfig, ...nextZakat, updatedAt: new Date().toISOString() };
+        savePortfolioScope(uid, store);
+        return jsonResponse({ ok: true, zakatConfig: store.zakatConfig });
+      }
+      if (p === '/api/portfolio/merge-guest') {
+        const incoming = Array.isArray(body.holdings) ? body.holdings : [];
+        const existingIds = new Set(store.holdings.map((h: any) => h.id));
+        let mergedCount = 0;
+        for (const entry of incoming) {
+          if (entry?.id && !existingIds.has(entry.id)) {
+            store.holdings.push(entry);
+            existingIds.add(entry.id);
+            mergedCount += 1;
+          }
+        }
+        savePortfolioScope(uid, store);
+        return jsonResponse({ ok: true, mergedCount, ...store });
+      }
+      if (p === '/api/portfolio/sync' && method === 'PUT') {
+        if (Array.isArray(body.holdings)) store.holdings = body.holdings;
+        if (body.zakatConfig) store.zakatConfig = body.zakatConfig;
+        store.updatedAt = new Date().toISOString();
+        savePortfolioScope(uid, store);
+        return jsonResponse({ ok: true, ...store });
+      }
+      if (p === '/api/portfolio/snapshot' && method === 'POST') {
+        if (body.date) {
+          store.snapshots = [body, ...store.snapshots.filter((s: any) => s.date !== body.date)].slice(0, 120);
+          savePortfolioScope(uid, store);
+        }
+        return jsonResponse({ ok: true, snapshots: store.snapshots });
+      }
+      return jsonResponse({ ok: true, ...store });
+    }
+
+    if (p === '/api/user/watchlist' || p.startsWith('/api/user/watchlist/')) {
+      const actor = resolveUserFromToken(bearer);
+      const uid = actor?.id || 'guest';
+      const key = `${WATCHLIST_KEY_PREFIX}${uid}`;
+      let items: any[] = [];
+      try {
+        items = JSON.parse(localStorage.getItem(key) || '[]');
+        if (!Array.isArray(items)) items = [];
+      } catch {
+        items = [];
+      }
+      if (method === 'GET') return jsonResponse({ ok: true, items });
+      if (method === 'POST') {
+        const saved = { ...body, id: body.id || `wl_${Date.now().toString(36)}`, uid, updatedAt: Date.now() };
+        items = [saved, ...items.filter((i) => i.id !== saved.id)];
+        localStorage.setItem(key, JSON.stringify(items));
+        return jsonResponse({ ok: true, item: saved, items }, 201);
+      }
+      if (method === 'PUT') {
+        items = Array.isArray(body.items) ? body.items : items;
+        localStorage.setItem(key, JSON.stringify(items));
+        return jsonResponse({ ok: true, items });
+      }
+      if (method === 'DELETE') {
+        const id = decodeURIComponent(p.slice('/api/user/watchlist/'.length));
+        items = items.filter((i) => i.id !== id);
+        localStorage.setItem(key, JSON.stringify(items));
+        return jsonResponse({ ok: true, removed: true, items });
+      }
+    }
+
+    if (p === '/api/user/alerts' || p.startsWith('/api/user/alerts/')) {
+      const actor = resolveUserFromToken(bearer);
+      const uid = actor?.id || 'guest';
+      const key = `${ALERTS_KEY_PREFIX}${uid}`;
+      let alerts: any[] = [];
+      try {
+        alerts = JSON.parse(localStorage.getItem(key) || '[]');
+        if (!Array.isArray(alerts)) alerts = [];
+      } catch {
+        alerts = [];
+      }
+      if (method === 'GET') return jsonResponse({ ok: true, alerts });
+      if (method === 'POST' || method === 'PUT') {
+        const id = p.startsWith('/api/user/alerts/')
+          ? decodeURIComponent(p.slice('/api/user/alerts/'.length))
+          : body.id || `al_${Date.now().toString(36)}`;
+        const saved = { ...body, id, uid, updatedAt: Date.now() };
+        alerts = [saved, ...alerts.filter((a) => a.id !== id)];
+        localStorage.setItem(key, JSON.stringify(alerts));
+        return jsonResponse({ ok: true, alert: saved, alerts }, method === 'POST' ? 201 : 200);
+      }
+      if (method === 'DELETE') {
+        const id = decodeURIComponent(p.slice('/api/user/alerts/'.length));
+        alerts = alerts.filter((a) => a.id !== id);
+        localStorage.setItem(key, JSON.stringify(alerts));
+        return jsonResponse({ ok: true, removed: true, alerts });
+      }
+    }
+
+    if (p === '/api/user/preferences') {
+      const actor = resolveUserFromToken(bearer);
+      const uid = actor?.id || 'guest';
+      const key = `${PREFS_KEY_PREFIX}${uid}`;
+      if (method === 'GET') {
+        try {
+          const prefs = JSON.parse(localStorage.getItem(key) || 'null');
+          return jsonResponse({ ok: true, preferences: prefs || { userId: uid, extra: {} } });
+        } catch {
+          return jsonResponse({ ok: true, preferences: { userId: uid, extra: {} } });
+        }
+      }
+      if (method === 'PUT') {
+        localStorage.setItem(key, JSON.stringify({ ...body, userId: uid, updatedAt: Date.now() }));
+        return jsonResponse({ ok: true, preferences: { ...body, userId: uid } });
+      }
+    }
+
+    // 4. Community, Content, Config & Health Snapshots
+    if (p === '/api/community/feed' || p === '/api/community/posts') {
+      if (method === 'GET') {
+        let localPosts: any[] = [];
+        try {
+          localPosts = JSON.parse(localStorage.getItem(COMMUNITY_POSTS_KEY) || '[]');
+          if (!Array.isArray(localPosts)) localPosts = [];
+        } catch {
+          localPosts = [];
+        }
+        const snap = await loadSnapshot('community-feed.json');
+        const snapItems = Array.isArray(snap?.items) ? snap.items : [];
+        const merged = [...localPosts, ...snapItems];
+        return jsonResponse({ success: true, items: merged, limit: 20, nextCursor: null, hasMore: false });
+      }
+      if (method === 'POST') {
+        const actor = resolveUserFromToken(bearer);
+        if (!actor) return jsonResponse({ success: false, error: 'Authentication required' }, 401);
+        let localPosts: any[] = [];
+        try {
+          localPosts = JSON.parse(localStorage.getItem(COMMUNITY_POSTS_KEY) || '[]');
+          if (!Array.isArray(localPosts)) localPosts = [];
+        } catch {
+          localPosts = [];
+        }
+        const newPost = {
+          id: `post_${Date.now().toString(36)}`,
+          slug: `post-${Date.now().toString(36)}`,
+          content: String(body.content || ''),
+          visibility: body.visibility || 'public',
+          createdAt: new Date().toISOString(),
+          likesCount: 0,
+          commentsCount: 0,
+          author: {
+            userId: actor.id,
+            displayName: actor.fullName,
+            username: actor.username,
+            avatarUrl: actor.avatarUrl || null,
+            isVerified: Boolean(actor.isAdmin || actor.isOwner),
+          },
+        };
+        localPosts.unshift(newPost);
+        localStorage.setItem(COMMUNITY_POSTS_KEY, JSON.stringify(localPosts));
+        return jsonResponse({ success: true, post: newPost }, 201);
+      }
+    }
+
+    if (p === '/api/news/feed') {
+      const news = await loadSnapshot('news-feed.json');
+      return jsonResponse(news || { success: true, items: [] });
+    }
+    if (p === '/api/encyclopedia/categories') {
+      const cats = await loadSnapshot('encyclopedia-categories.json');
+      return jsonResponse(cats || { success: true, categories: [] });
+    }
+    if (p === '/api/encyclopedia/articles' || p.startsWith('/api/encyclopedia/articles/')) {
+      const arts = await loadSnapshot('encyclopedia-articles.json');
+      if (p.startsWith('/api/encyclopedia/articles/') && Array.isArray(arts?.items)) {
+        const slug = decodeURIComponent(p.slice('/api/encyclopedia/articles/'.length));
+        const match = arts.items.find((a: any) => a.slug === slug || a.id === slug);
+        return jsonResponse({ success: Boolean(match), article: match || arts.items[0] || null });
+      }
+      return jsonResponse(arts || { success: true, items: [] });
+    }
+    if (p === '/api/platform/runtime-config') {
+      const cfg = await loadSnapshot('runtime-config.json');
+      return jsonResponse(cfg || { success: true, config: {} });
+    }
+    if (p === '/api/public/feature-flags') {
+      const flags = await loadSnapshot('feature-flags.json');
+      return jsonResponse(flags || { success: true, aiAssistantEnabled: false, featureFlags: { aiAssistantEnabled: false } });
+    }
+    if (p === '/api/sagha/home' || p === '/api/sagha/bootstrap') {
+      const sagha = await loadSnapshot('sagha-home.json');
+      return jsonResponse(sagha || { success: true });
+    }
+    if (p === '/api/entitlements/me') {
+      const actor = resolveUserFromToken(bearer);
+      return jsonResponse({
+        success: true,
+        plan: actor?.membershipPlan || 'Free',
+        isAdmin: isAdminUserRecord(actor),
+        features: {},
+      });
+    }
+    if (p === '/api/health') {
+      return jsonResponse({
+        ok: true,
+        status: 'healthy',
+        mode: 'github_pages_preview_bridge',
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    // Generic safe preview response for non-critical admin/analytics/auxiliary API endpoints
+    return jsonResponse({ success: true, ok: true, previewBridge: true });
+  }
+
+  window.fetch = function (input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+    try {
+      const rawUrl =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.href
+            : input && typeof input === 'object' && 'url' in input
+              ? input.url
+              : '';
+      const u = new URL(rawUrl, window.location.origin);
+      if (u.origin === window.location.origin && u.pathname.startsWith('/api/')) {
+        const method = String(
+          init?.method || (input && typeof input === 'object' && 'method' in input ? input.method : 'GET')
+        ).toUpperCase();
+        return handlePreviewApi(u, method, init);
+      }
+    } catch {
+      // fall through to native fetch
+    }
+    return origFetch(input, init);
+  };
+
+  if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+    const origBeacon = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = function (url: string | URL, data?: BodyInit | null): boolean {
+      try {
+        const u = new URL(String(url || ''), window.location.origin);
+        if (u.origin === window.location.origin && u.pathname.startsWith('/api/')) {
+          return true;
+        }
+      } catch {
+        // fall through
+      }
+      return origBeacon(url, data);
+    };
+  }
+}

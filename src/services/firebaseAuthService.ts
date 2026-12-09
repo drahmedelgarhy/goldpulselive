@@ -161,8 +161,15 @@ export function mapFirebaseAuthError(error: any): { code: string; message: strin
       };
     case 'auth/operation-not-allowed':
       return { code, message: 'طريقة المصادقة هذه غير مفعلة حالياً في إعدادات Firebase Auth.' };
-    case 'auth/unauthorized-domain':
-      return { code, message: 'النطاق الحالي غير مصرح به في Firebase Authorized Domains.' };
+    case 'auth/unauthorized-domain': {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      return {
+        code,
+        message: host
+          ? `النطاق (${host}) غير مضاف بعد في Firebase Authorized Domains لمصادقة Google المنبثقة. يمكنك تسجيل الدخول بالبريد وكلمة المرور فوراً، أو إضافة ${host} من إعدادات Firebase Authentication.`
+          : 'النطاق الحالي غير مصرح به في Firebase Authorized Domains.',
+      };
+    }
     case 'auth/requires-recent-login':
       return { code, message: 'لأسباب أمنية، يرجى إعادة تسجيل الدخول أولاً ثم تغيير كلمة المرور.' };
     case 'auth/invalid-verification-code':

@@ -9,6 +9,7 @@ import { GoldPriceLogo } from '../brand/GoldPriceLogo';
 import { AdminLoginPage } from './AdminLoginPage';
 import { AdminPanelLayout } from './AdminPanelLayout';
 import type { AdminModuleId, AdminRoleName } from './master/masterApiClient';
+import { stripBasePath } from '../../utils/localeUrl';
 
 interface AdminContainerProps {
   onNavigateHome?: () => void;
@@ -227,7 +228,7 @@ export const AdminContainer: React.FC<AdminContainerProps> = ({ onNavigateHome }
   }, [verifyUnifiedAdminSession]);
 
   useEffect(() => {
-    const currentPath = window.location.pathname.toLowerCase();
+    const currentPath = stripBasePath(window.location.pathname).toLowerCase();
     if (authState === 'authorized') {
       if (currentPath === '/admin/login' || currentPath === '/admin/login/') {
         window.history.replaceState(null, '', '/admin');
@@ -236,7 +237,7 @@ export const AdminContainer: React.FC<AdminContainerProps> = ({ onNavigateHome }
   }, [authState]);
 
   const handleLoginSuccess = () => {
-    if (window.location.pathname.toLowerCase().startsWith('/admin/login')) {
+    if (stripBasePath(window.location.pathname).toLowerCase().startsWith('/admin/login')) {
       window.history.replaceState(null, '', '/admin');
     }
     void verifyUnifiedAdminSession({ force: true });

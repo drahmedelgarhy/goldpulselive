@@ -3,7 +3,7 @@ import { Language, ThemeMode, ThemePreference } from '../types';
 import { t as translate, getLocalizedText } from '../services/i18n';
 import { SUPPORTED_LANGUAGES, getLanguageOption, LanguageOption, DEFAULT_LANGUAGE } from '../constants/languages';
 import { safeGetLocalStorage, safeSetLocalStorage } from '../utils/safeStorage';
-import { extractLocaleFromPath, switchLocaleUrl } from '../utils/localeUrl';
+import { extractLocaleFromPath, switchLocaleUrl, stripBasePath } from '../utils/localeUrl';
 import {
   THEME_STORAGE_KEY,
   isValidThemePreference,
@@ -64,7 +64,7 @@ export const AppConfigProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return resolveInitialLanguage({
       isNativePlatform: isNative,
       urlLocale: fromUrl,
-      pathname: typeof window !== 'undefined' ? window.location.pathname : '/',
+      pathname: typeof window !== 'undefined' ? stripBasePath(window.location.pathname) : '/',
       storedLanguage: safeGetLocalStorage(LANG_STORAGE_KEY),
       storedExplicit: safeGetLocalStorage(LANG_EXPLICIT_STORAGE_KEY),
       websiteDefault: DEFAULT_LANGUAGE,
@@ -157,7 +157,7 @@ export const AppConfigProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       applyAccountLanguage(newLang);
       if (typeof window !== 'undefined') {
         if (!isNativeCapacitorApp()) {
-          const currentFull = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+          const currentFull = `${stripBasePath(window.location.pathname)}${window.location.search}${window.location.hash}`;
           const nextUrl = switchLocaleUrl(currentFull, newLang);
           if (nextUrl !== currentFull) {
             window.history.pushState(null, '', nextUrl);
@@ -177,7 +177,7 @@ export const AppConfigProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // keep URL and canonical synchronized at '/en' cleanly on client without IP redirects.
   useEffect(() => {
     if (typeof window === 'undefined' || isNativeCapacitorApp()) return;
-    const cleanPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+    const cleanPath = (stripBasePath(window.location.pathname) || '/').replace(/\/+$/, '') || '/';
     if (cleanPath === '/' && language === 'en') {
       const targetUrl = `/en${window.location.search}${window.location.hash}`;
       window.history.replaceState(null, '', targetUrl);
