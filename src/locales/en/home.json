@@ -1,0 +1,17 @@
+{
+  "hero": {
+    "title": "#1 Gold & Trading Platform in Middle East",
+    "subtitle": "Live prices, professional analytics, and AI-powered trading signals",
+    "ctaPrimary": "Start Trading Now",
+    "ctaSecondary": "Browse Live Prices"
+  },
+  "stats": {
+    "activeUsers": "Active Users",
+    "signalAccuracy": "Signal Accuracy",
+    "chartsAnalyzed": "Charts Analyzed",
+    "countriesCovered": "Countries Covered"
+  },
+  "goldPricesTitle": "Live Gold Prices",
+  "aiAnalystTitle": "AI Chart Analyst",
+  "latestNews": "Latest Economic News"
+}

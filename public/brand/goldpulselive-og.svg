@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" fill="none">
+  <defs>
+    <linearGradient id="ogBg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#FFFDF7"/>
+      <stop offset="100%" stop-color="#FBF5E6"/>
+    </linearGradient>
+    <linearGradient id="ogGold" x1="120" y1="80" x2="1080" y2="550" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9A6B0E"/>
+      <stop offset="28%" stop-color="#E5B94C"/>
+      <stop offset="52%" stop-color="#FFF0B2"/>
+      <stop offset="76%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#9A6B0E"/>
+    </linearGradient>
+    <radialGradient id="ogGlow" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#F7DF8A" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#ogBg)"/>
+  <circle cx="600" cy="290" r="420" fill="url(#ogGlow)"/>
+
+  <!-- Architectural Pure White & Gold Frame -->
+  <rect x="26" y="26" width="1148" height="578" rx="28" stroke="url(#ogGold)" stroke-width="3" fill="none" stroke-opacity="0.7"/>
+  <rect x="40" y="40" width="1120" height="550" rx="22" stroke="#E8D59E" stroke-width="1" fill="none" stroke-opacity="0.65"/>
+
+  <!-- Subtle Sweeping Background Gold Pulse Wave -->
+  <path
+    d="M 40 460 L 320 460 L 375 415 L 430 500 L 515 340 L 595 520 L 665 425 L 720 460 L 1160 460"
+    stroke="url(#ogGold)"
+    stroke-width="6"
+    stroke-opacity="0.22"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Center Radiant Emblem -->
+  <g transform="translate(472, 68) scale(0.5)">
+    <circle cx="256" cy="256" r="214" stroke="url(#ogGold)" stroke-width="6" stroke-opacity="0.5" stroke-dasharray="14 10"/>
+    <path d="M 86 210 A 178 178 0 0 1 426 210" stroke="url(#ogGold)" stroke-width="26" stroke-linecap="round"/>
+    <path d="M 426 302 A 178 178 0 0 1 86 302" stroke="url(#ogGold)" stroke-width="26" stroke-linecap="round"/>
+    <polygon points="256,118 394,256 256,394 118,256" stroke="url(#ogGold)" stroke-width="4" stroke-opacity="0.35" fill="#FFFFFF" fill-opacity="0.8"/>
+    <path
+      d="M 52 258 L 136 258 L 164 210 L 194 312 L 246 128 L 298 350 L 336 228 L 368 258 L 424 258 L 452 220"
+      stroke="url(#ogGold)"
+      stroke-width="20"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+    <circle cx="456" cy="215" r="14" fill="url(#ogGold)" stroke="#FFFFFF" stroke-width="4"/>
+  </g>
+
+  <!-- Crisp Luxury Brand Identity Wordmark -->
+  <text x="600" y="388" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="800" fill="#111318" letter-spacing="4">
+    GOLDPULSE <tspan fill="#C4931E">LIVE</tspan>
+  </text>
+  <rect x="415" y="418" width="370" height="3" rx="1.5" fill="url(#ogGold)"/>
+  <text x="600" y="468" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="600" fill="#5A5343" letter-spacing="1.5">
+    EGYPT  •  SAUDI ARABIA  •  UAE  •  LIVE GOLD PULSE
+  </text>
+  <rect x="465" y="502" width="270" height="44" rx="22" fill="#FFF8E3" stroke="#D4AF37" stroke-width="2"/>
+  <text x="600" y="531" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="21" font-weight="700" fill="#8C6209" letter-spacing="1">
+    goldpulselive.com
+  </text>
+</svg>

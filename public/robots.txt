@@ -1,0 +1,32 @@
+# GoldPulse Live (نبض الذهب مباشر) — robots.txt
+User-agent: *
+Allow: /
+Allow: /api/markets/
+Allow: /api/market-history
+Allow: /api/cms/public/
+Allow: /api/news/feed
+Allow: /api/encyclopedia/
+Allow: /api/sagha/
+Allow: /api/community/
+Allow: /api/platform/runtime-config
+Allow: /api/chart-analyst/demo-showcase
+Disallow: /api/
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /settings
+Disallow: /checkout
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /buy-tokens
+Disallow: /academy
+Disallow: /signals
+
+Sitemap: https://goldpulselive.com/sitemap.xml
+Sitemap: https://goldpulselive.com/pages-sitemap.xml
+Sitemap: https://goldpulselive.com/countries-sitemap.xml
+Sitemap: https://goldpulselive.com/news-sitemap.xml
+Sitemap: https://goldpulselive.com/tools-sitemap.xml
+Sitemap: https://goldpulselive.com/community-sitemap.xml

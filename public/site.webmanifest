@@ -1,0 +1,75 @@
+{
+  "name": "نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات",
+  "short_name": "نبض الذهب مباشر",
+  "description": "سعر الذهب لحظة بلحظة في مصر والسعودية والإمارات والعالم مع التحليل الفني المباشر ومحلل الشارت بالذكاء الاصطناعي ومجتمع نبض الذهب — goldpulselive.com",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FFFFFF",
+  "theme_color": "#D4AF37",
+  "dir": "rtl",
+  "lang": "ar",
+  "categories": ["finance", "business", "news"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "أسعار الذهب في مصر",
+      "short_name": "ذهب مصر",
+      "url": "/gold-prices/egypt",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "أسعار الذهب في السعودية",
+      "short_name": "ذهب السعودية",
+      "url": "/gold-prices/saudi-arabia",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "أسعار الذهب في الإمارات",
+      "short_name": "ذهب الإمارات",
+      "url": "/gold-prices/uae",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "التحليل الفني المباشر",
+      "short_name": "التحليل الفني",
+      "url": "/technical-analysis",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "محلل الشارت بالذكاء الاصطناعي",
+      "short_name": "محلل الشارت",
+      "url": "/chart-analyst",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "مجتمع نبض الذهب",
+      "short_name": "المجتمع",
+      "url": "/community",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
+  "id": "/",
+  "prefer_related_applications": false,
+  "related_applications": []
+}

@@ -1,0 +1,6 @@
+{
+  "requiredField": "This field is required",
+  "invalidEmail": "Please enter a valid email address",
+  "minLength": "Field must be at least {min} characters",
+  "passwordMismatch": "Passwords do not match"
+}

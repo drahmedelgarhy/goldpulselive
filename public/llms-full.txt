@@ -1,0 +1,20 @@
+# نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)
+
+> Official domain: https://goldpulselive.com
+> Coverage: Live gold & silver pricing in Egypt (EGP), Saudi Arabia (SAR), UAE (AED), and worldwide markets; live technical analysis; AI multi-stage chart analysis; gold making-fee, selling, bullion & Zakat calculators; verified community discussions.
+
+## Core URLs
+- Home: https://goldpulselive.com/
+- Egypt Gold Prices: https://goldpulselive.com/gold-prices/egypt
+- Saudi Arabia Gold Prices: https://goldpulselive.com/gold-prices/saudi-arabia
+- UAE Gold Prices: https://goldpulselive.com/gold-prices/uae
+- Global Prices Hub: https://goldpulselive.com/prices
+- Multi-Country Gold Comparison: https://goldpulselive.com/gold-prices/compare
+- Gold Historical Archive: https://goldpulselive.com/gold-prices/history
+- Silver Prices: https://goldpulselive.com/silver-prices
+- Live Technical Analysis: https://goldpulselive.com/technical-analysis
+- AI Chart Analyst: https://goldpulselive.com/chart-analyst
+- GoldPulse Live Community: https://goldpulselive.com/community
+- Gold Calculators & Tools: https://goldpulselive.com/tools
+- Market News: https://goldpulselive.com/news
+- Knowledge Encyclopedia: https://goldpulselive.com/library

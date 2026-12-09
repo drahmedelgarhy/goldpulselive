@@ -1,0 +1,8 @@
+{
+  "title": "Checkout",
+  "paymentMethod": "Payment Method",
+  "orderSummary": "Order Summary",
+  "total": "Total",
+  "payNow": "Pay Now",
+  "securePayment": "100% Secure Checkout"
+}

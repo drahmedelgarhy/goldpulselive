@@ -1,0 +1,6 @@
+{
+  "general": "An unexpected error occurred. Please try again.",
+  "network": "Unable to connect to server. Please check your network connection.",
+  "unauthorized": "You are not authorized to access this page.",
+  "notFound": "The requested page was not found."
+}

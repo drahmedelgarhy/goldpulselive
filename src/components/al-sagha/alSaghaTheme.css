@@ -1,0 +1,332 @@
+/* ==========================================================================
+   AL-SAGHA & STORES UNIFIED DESIGN SYSTEM
+   Warm Cream (#FAF8F4), Pure White (#FFFFFF), Calm Metallic Gold (#B38728),
+   and Restrained Slate Blue Accents (#254E7A).
+   Adapts cleanly to BOTH Light Mode and Dark Mode without Glow, Neon, or loud gradients.
+   ========================================================================== */
+
+.al-sagha-surface {
+  color-scheme: light;
+  --sagha-bg: #F8F5EE;
+  --sagha-card: #FFFFFF;
+  --sagha-subtle-bg: #F3EDE0;
+  --sagha-border: #E4D8BF;
+  --sagha-border-strong: #D4C3A3;
+
+  --sagha-ink: #171614;
+  --sagha-muted: #464139;
+  --sagha-caption: #696358;
+
+  --sagha-gold: #B8892D;
+  --sagha-gold-hover: #996E1D;
+  --sagha-gold-metallic: #D4A847;
+  --sagha-gold-tint: #FBF4E4;
+  --sagha-gold-border: #DFC48C;
+
+  --sagha-blue: #4E5666;
+  --sagha-blue-hover: #383F4D;
+  --sagha-blue-tint: #F3F4F7;
+  --sagha-blue-border: #D5D8E0;
+
+  --sagha-success: #047857;
+  --sagha-success-tint: #ECFDF5;
+  --sagha-success-border: #A7F3D0;
+
+  --sagha-warning: #B45309;
+  --sagha-warning-tint: #FFFBEB;
+  --sagha-warning-border: #FDE68A;
+
+  --sagha-danger: #B91C1C;
+  --sagha-danger-tint: #FEF2F2;
+  --sagha-danger-border: #FECACA;
+
+  --sagha-whatsapp: #15803D;
+  --sagha-whatsapp-hover: #166534;
+
+  background-color: var(--sagha-bg);
+  color: var(--sagha-ink);
+  border-radius: 1.25rem;
+  border: 1px solid var(--sagha-border);
+  box-shadow: 0 4px 18px rgba(20, 23, 31, 0.05);
+  overflow-x: clip;
+  width: 100%;
+  max-width: 100%;
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+html.dark .al-sagha-surface,
+html[data-theme="dark"] .al-sagha-surface {
+  color-scheme: dark;
+  --sagha-bg: #08080B;
+  --sagha-card: #121319;
+  --sagha-subtle-bg: #191B23;
+  --sagha-border: rgba(214, 218, 226, 0.11);
+  --sagha-border-strong: rgba(214, 218, 226, 0.18);
+
+  --sagha-ink: #F6F7F9;
+  --sagha-muted: #D0D4DC;
+  --sagha-caption: #8E94A0;
+
+  --sagha-gold: #D4A847;
+  --sagha-gold-hover: #E6C473;
+  --sagha-gold-metallic: #D4A847;
+  --sagha-gold-tint: rgba(212, 168, 71, 0.14);
+  --sagha-gold-border: rgba(212, 168, 71, 0.45);
+
+  --sagha-blue: #D6DAE2;
+  --sagha-blue-hover: #E7E9EE;
+  --sagha-blue-tint: rgba(214, 218, 226, 0.10);
+  --sagha-blue-border: rgba(214, 218, 226, 0.28);
+
+  --sagha-success: #34D399;
+  --sagha-success-tint: rgba(16, 185, 129, 0.12);
+  --sagha-success-border: rgba(16, 185, 129, 0.3);
+
+  --sagha-warning: #FBBF24;
+  --sagha-warning-tint: rgba(245, 158, 11, 0.12);
+  --sagha-warning-border: rgba(245, 158, 11, 0.3);
+
+  --sagha-danger: #F87171;
+  --sagha-danger-tint: rgba(239, 68, 68, 0.12);
+  --sagha-danger-border: rgba(239, 68, 68, 0.3);
+
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.al-sagha-surface *,
+.al-sagha-surface *::before,
+.al-sagha-surface *::after {
+  box-sizing: border-box;
+}
+
+@layer components {
+.al-sagha-card {
+  background-color: var(--sagha-card);
+  border: 1px solid var(--sagha-border);
+  border-radius: 1rem;
+  box-shadow: 0 2px 10px rgba(20, 23, 31, 0.04);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+html.dark .al-sagha-surface .al-sagha-card {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.al-sagha-card-hover:hover {
+  border-color: var(--sagha-gold-border);
+  box-shadow: 0 6px 16px rgba(20, 23, 31, 0.07);
+}
+
+html.dark .al-sagha-surface .al-sagha-card-hover:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+}
+
+:where(.al-sagha-input, .al-sagha-select, .al-sagha-textarea) {
+  width: 100%;
+  min-height: 44px;
+  background-color: var(--sagha-card);
+  color: var(--sagha-ink);
+  border: 1px solid var(--sagha-border-strong);
+  border-radius: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.al-sagha-textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
+.al-sagha-input::placeholder,
+.al-sagha-textarea::placeholder {
+  color: var(--sagha-caption);
+}
+
+.al-sagha-input:focus,
+.al-sagha-select:focus,
+.al-sagha-textarea:focus {
+  outline: none;
+  border-color: var(--sagha-gold);
+  box-shadow: 0 0 0 2px rgba(179, 135, 40, 0.16);
+}
+
+.al-sagha-select option {
+  background-color: var(--sagha-card);
+  color: var(--sagha-ink);
+}
+
+.al-sagha-btn-primary {
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.75rem;
+  background-color: #B38728;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.875rem;
+  border: 1px solid #966F1D;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.al-sagha-btn-primary:hover:not(:disabled) {
+  background-color: #966F1D;
+}
+
+.al-sagha-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Supporting Slate-Blue Action Button (restrained secondary utility) */
+.al-sagha-btn-blue {
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.75rem;
+  background-color: #254E7A;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.875rem;
+  border: 1px solid #1E3F63;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.al-sagha-btn-blue:hover:not(:disabled) {
+  background-color: #1E3F63;
+}
+
+.al-sagha-btn-secondary {
+  min-height: 44px;
+  padding: 0.625rem 1.125rem;
+  border-radius: 0.75rem;
+  background-color: var(--sagha-card);
+  color: var(--sagha-ink);
+  font-weight: 700;
+  font-size: 0.875rem;
+  border: 1px solid var(--sagha-border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.al-sagha-btn-secondary:hover:not(:disabled) {
+  background-color: var(--sagha-gold-tint);
+  border-color: var(--sagha-gold);
+}
+
+.al-sagha-btn-whatsapp {
+  min-height: 44px;
+  padding: 0.625rem 1.125rem;
+  border-radius: 0.75rem;
+  background-color: #15803D;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.875rem;
+  border: 1px solid #166534;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.al-sagha-btn-whatsapp:hover:not(:disabled) {
+  background-color: #166534;
+}
+
+.al-sagha-num {
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: plaintext;
+}
+
+.al-sagha-skeleton {
+  background: linear-gradient(90deg, #F3EFE6 25%, #FAF8F4 50%, #F3EFE6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+html.dark .al-sagha-surface .al-sagha-skeleton {
+  background: linear-gradient(90deg, #121318 25%, #1B1D24 50%, #121318 75%);
+  background-size: 200% 100%;
+}
+}
+
+/* Harmonize Bright Legacy Cobalt & Light Hex Classes inside Light & Dark Modes */
+.al-sagha-surface .bg-\[\#EFF6FF\] {
+  background-color: var(--sagha-blue-tint) !important;
+}
+.al-sagha-surface .border-\[\#BFDBFE\] {
+  border-color: var(--sagha-blue-border) !important;
+}
+.al-sagha-surface .text-\[\#1E40AF\] {
+  color: var(--sagha-blue) !important;
+}
+.al-sagha-surface .bg-\[\#FDF8EC\] {
+  background-color: var(--sagha-gold-tint) !important;
+}
+.al-sagha-surface .border-\[\#E6D3A3\] {
+  border-color: var(--sagha-gold-border) !important;
+}
+.al-sagha-surface .text-\[\#B8860B\] {
+  color: var(--sagha-gold) !important;
+}
+
+html.dark .al-sagha-surface :is(.bg-\[\#FFFFFF\], .bg-\[\#FFFFFF\]\/95) {
+  background-color: var(--sagha-card) !important;
+}
+html.dark .al-sagha-surface :is(.bg-\[\#FAF8F4\], .bg-\[\#F4F0E8\]) {
+  background-color: var(--sagha-subtle-bg) !important;
+}
+html.dark .al-sagha-surface .text-\[\#111827\] {
+  color: var(--sagha-ink) !important;
+}
+html.dark .al-sagha-surface .text-\[\#4B5563\] {
+  color: var(--sagha-muted) !important;
+}
+html.dark .al-sagha-surface .text-\[\#6B7280\] {
+  color: var(--sagha-caption) !important;
+}
+html.dark .al-sagha-surface :is(.border-\[\#E8E2D5\], .border-\[\#D8CEBA\], .border-\[\#F2EDE2\]) {
+  border-color: var(--sagha-border) !important;
+}
+html.dark .al-sagha-surface .bg-\[\#ECFDF5\] {
+  background-color: var(--sagha-success-tint) !important;
+}
+html.dark .al-sagha-surface .border-\[\#A7F3D0\] {
+  border-color: var(--sagha-success-border) !important;
+}
+html.dark .al-sagha-surface .text-\[\#047857\] {
+  color: var(--sagha-success) !important;
+}
+html.dark .al-sagha-surface .bg-\[\#FFFBEB\] {
+  background-color: var(--sagha-warning-tint) !important;
+}
+html.dark .al-sagha-surface .border-\[\#FDE68A\] {
+  border-color: var(--sagha-warning-border) !important;
+}
+html.dark .al-sagha-surface .text-\[\#B45309\] {
+  color: var(--sagha-warning) !important;
+}
+html.dark .al-sagha-surface .bg-\[\#FEF2F2\] {
+  background-color: var(--sagha-danger-tint) !important;
+}
+html.dark .al-sagha-surface .border-\[\#FECACA\] {
+  border-color: var(--sagha-danger-border) !important;
+}
+html.dark .al-sagha-surface .text-\[\#B91C1C\] {
+  color: var(--sagha-danger) !important;
+}

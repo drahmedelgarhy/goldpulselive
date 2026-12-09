@@ -1,0 +1,11 @@
+{
+  "welcome": "Welcome to Dashboard",
+  "accountBalance": "Account Balance",
+  "activeTokens": "Active Tokens",
+  "membershipLevel": "Membership Level",
+  "recentSignals": "Recent Signals",
+  "savedCharts": "Saved Charts",
+  "quickActions": "Quick Actions",
+  "buyTokens": "Buy Tokens",
+  "upgradeAccount": "Upgrade Account"
+}

@@ -1,0 +1,1890 @@
+@import "tailwindcss";
+@custom-variant dark (.dark &, &.dark);
+
+/* --------------------------------------------------
+   GoldPulse Live Official Brand Identity & Palette System
+   Dark Reference: Deep Black, Glossy Black, Metallic Charcoal,
+                   Rich Metallic Gold & Brushed Silver Highlights
+   Light Reference: Pearl White / Warm Ivory, Champagne Gold,
+                    Warm Metallic Gold & Soft Silver
+-------------------------------------------------- */
+@theme {
+  /* Neutral / Cool Navy -> Obsidian Black, Metallic Charcoal & Brushed Silver/Platinum */
+  --color-slate-50: #FAF9F6;
+  --color-slate-100: #F3F0E8;
+  --color-slate-200: #E6E1D6;
+  --color-slate-300: #D5D8E0;
+  --color-slate-400: #B4B9C4;
+  --color-slate-500: #7E8491;
+  --color-slate-600: #3E414B;
+  --color-slate-700: #1F212A;
+  --color-slate-800: #14151C;
+  --color-slate-900: #0B0B0F;
+  --color-slate-950: #050506;
+
+  --color-sky-50: #FAF9F6;
+  --color-sky-100: #F3F0E8;
+  --color-sky-200: #E6E1D6;
+  --color-sky-300: #D5D8E0;
+  --color-sky-400: #B4B9C4;
+  --color-sky-500: #7E8491;
+  --color-sky-600: #3E414B;
+  --color-sky-700: #1F212A;
+  --color-sky-800: #14151C;
+  --color-sky-900: #0B0B0F;
+  --color-sky-950: #050506;
+
+  --color-blue-50: #FAF9F6;
+  --color-blue-100: #F3F0E8;
+  --color-blue-200: #E6E1D6;
+  --color-blue-300: #D5D8E0;
+  --color-blue-400: #B4B9C4;
+  --color-blue-500: #7E8491;
+  --color-blue-600: #3E414B;
+  --color-blue-700: #1F212A;
+  --color-blue-800: #14151C;
+  --color-blue-900: #0B0B0F;
+  --color-blue-950: #050506;
+
+  --color-indigo-50: #FAF9F6;
+  --color-indigo-100: #F3F0E8;
+  --color-indigo-200: #E6E1D6;
+  --color-indigo-300: #D5D8E0;
+  --color-indigo-400: #B4B9C4;
+  --color-indigo-500: #7E8491;
+  --color-indigo-600: #3E414B;
+  --color-indigo-700: #1F212A;
+  --color-indigo-800: #14151C;
+  --color-indigo-900: #0B0B0F;
+  --color-indigo-950: #050506;
+
+  --color-cyan-50: #FAF9F6;
+  --color-cyan-100: #F3F0E8;
+  --color-cyan-200: #E6E1D6;
+  --color-cyan-300: #D5D8E0;
+  --color-cyan-400: #B4B9C4;
+  --color-cyan-500: #7E8491;
+  --color-cyan-600: #3E414B;
+  --color-cyan-700: #1F212A;
+  --color-cyan-800: #14151C;
+  --color-cyan-900: #0B0B0F;
+  --color-cyan-950: #050506;
+
+  --color-teal-50: #ECFDF5;
+  --color-teal-100: #D1FAE5;
+  --color-teal-200: #A7F3D0;
+  --color-teal-300: #6EE7B7;
+  --color-teal-400: #34D399;
+  --color-teal-500: #10B981;
+  --color-teal-600: #059669;
+  --color-teal-700: #047857;
+  --color-teal-800: #065F46;
+  --color-teal-900: #064E3B;
+  --color-teal-950: #022C22;
+
+  /* Bullish / Upward Price Clarity -> Crisp Financial Emerald */
+  --color-emerald-50: #ECFDF5;
+  --color-emerald-100: #D1FAE5;
+  --color-emerald-200: #A7F3D0;
+  --color-emerald-300: #6EE7B7;
+  --color-emerald-400: #34D399;
+  --color-emerald-500: #10B981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065F46;
+  --color-emerald-900: #064E3B;
+  --color-emerald-950: #022C22;
+
+  --color-green-50: #ECFDF5;
+  --color-green-100: #D1FAE5;
+  --color-green-200: #A7F3D0;
+  --color-green-300: #6EE7B7;
+  --color-green-400: #34D399;
+  --color-green-500: #10B981;
+  --color-green-600: #059669;
+  --color-green-700: #047857;
+  --color-green-800: #065F46;
+  --color-green-900: #064E3B;
+  --color-green-950: #022C22;
+
+  /* Brand Metallic Gold & Champagne Gold */
+  --color-amber-50: #FCF8EE;
+  --color-amber-100: #F7EFDA;
+  --color-amber-200: #EEDEB2;
+  --color-amber-300: #E5C882;
+  --color-amber-400: #DBB45C;
+  --color-amber-500: #D4A847;
+  --color-amber-600: #B08428;
+  --color-amber-700: #85611A;
+  --color-amber-800: #463310;
+  --color-amber-900: #241B09;
+  --color-amber-950: #120E05;
+
+  --color-yellow-50: #FCF8EE;
+  --color-yellow-100: #F7EFDA;
+  --color-yellow-200: #EEDEB2;
+  --color-yellow-300: #E5C882;
+  --color-yellow-400: #DBB45C;
+  --color-yellow-500: #D4A847;
+  --color-yellow-600: #B08428;
+  --color-yellow-700: #85611A;
+  --color-yellow-800: #463310;
+  --color-yellow-900: #241B09;
+  --color-yellow-950: #120E05;
+
+  --color-orange-50: #FCF8EE;
+  --color-orange-100: #F7EFDA;
+  --color-orange-200: #EEDEB2;
+  --color-orange-300: #E5C882;
+  --color-orange-400: #DBB45C;
+  --color-orange-500: #D4A847;
+  --color-orange-600: #B08428;
+  --color-orange-700: #85611A;
+  --color-orange-800: #463310;
+  --color-orange-900: #241B09;
+  --color-orange-950: #120E05;
+
+  /* Bearish / Downward Price & Alert Clarity -> Refined Financial Ruby / Crimson */
+  --color-rose-50: #FFF1F2;
+  --color-rose-100: #FFE4E6;
+  --color-rose-200: #FECDD3;
+  --color-rose-300: #FDA4AF;
+  --color-rose-400: #FB7185;
+  --color-rose-500: #F43F5E;
+  --color-rose-600: #E11D48;
+  --color-rose-700: #BE123C;
+  --color-rose-800: #881337;
+  --color-rose-900: #4C0519;
+  --color-rose-950: #28030E;
+
+  --color-red-50: #FEF2F2;
+  --color-red-100: #FEE2E2;
+  --color-red-200: #FECACA;
+  --color-red-300: #FCA5A5;
+  --color-red-400: #F87171;
+  --color-red-500: #EF4444;
+  --color-red-600: #DC2626;
+  --color-red-700: #B91C1C;
+  --color-red-800: #7F1D1D;
+  --color-red-900: #450A0A;
+  --color-red-950: #260505;
+
+  /* VIP / Secondary Accents -> Brushed Silver & Warm Platinum */
+  --color-purple-50: #F9FAFB;
+  --color-purple-100: #F3F4F6;
+  --color-purple-200: #E7E9EE;
+  --color-purple-300: #D6DAE2;
+  --color-purple-400: #B8BDC8;
+  --color-purple-500: #9398A4;
+  --color-purple-600: #6C707A;
+  --color-purple-700: #2C2D35;
+  --color-purple-800: #1A1B22;
+  --color-purple-900: #111217;
+  --color-purple-950: #070709;
+
+  --color-violet-50: #F9FAFB;
+  --color-violet-100: #F3F4F6;
+  --color-violet-200: #E7E9EE;
+  --color-violet-300: #D6DAE2;
+  --color-violet-400: #B8BDC8;
+  --color-violet-500: #9398A4;
+  --color-violet-600: #6C707A;
+  --color-violet-700: #2C2D35;
+  --color-violet-800: #1A1B22;
+  --color-violet-900: #111217;
+  --color-violet-950: #070709;
+
+  --color-pink-50: #F9FAFB;
+  --color-pink-100: #F3F4F6;
+  --color-pink-200: #E7E9EE;
+  --color-pink-300: #D6DAE2;
+  --color-pink-400: #B8BDC8;
+  --color-pink-500: #9398A4;
+  --color-pink-600: #6C707A;
+  --color-pink-700: #2C2D35;
+  --color-pink-800: #1A1B22;
+  --color-pink-900: #111217;
+  --color-pink-950: #070709;
+}
+
+/* --------------------------------------------------
+   GoldPulse Live (نبض الذهب مباشر) — Pure White & Radiant 24K Gold Palette
+   Primary Identity: Pure Crisp White (#FFFFFF), Radiant Glossy Gold
+                     (#D4AF37 / #F2CA52 / #FFF2B2 / #9A6B0E), Obsidian Ink (#141416)
+-------------------------------------------------- */
+:root,
+html.light,
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg-primary: #FFFFFF;
+  --bg-surface: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-alt: #F6F6F9;
+  --text-primary: #141416;
+  --text-secondary: #3B3936;
+  --text-muted: #6C6963;
+  --border-color: rgba(204, 198, 186, 0.55);
+  --gold-primary: #C99B35;
+  --gold-hover: #B08221;
+  --gold-dark: #8A6012;
+  --gold-light: #F3DC96;
+  --silver-primary: #6E7480;
+  --gp-text-primary: #141416;
+  --gp-text-secondary: #3B3936;
+  --gp-text-muted: #6C6963;
+  --gp-border-gold: rgba(201, 155, 53, 0.45);
+  --gp-surface-page: #F4F4F6;
+  --gp-surface-card: rgba(255, 255, 255, 0.80);
+  --gp-surface-card-subtle: rgba(255, 255, 255, 0.65);
+  --gp-surface-card-solid: #FFFFFF;
+  --gp-surface-nav: rgba(255, 255, 255, 0.86);
+  --gp-surface-nav-item: rgba(255, 255, 255, 0.55);
+  --gp-surface-nav-item-active: rgba(201, 155, 53, 0.14);
+  --gp-border-subtle: rgba(194, 188, 176, 0.36);
+  --gp-border-card: rgba(255, 255, 255, 0.92);
+  --gp-border-card-hover: rgba(201, 155, 53, 0.62);
+  --gp-border-silver: rgba(194, 188, 176, 0.42);
+  --gp-accent-gold: #C99B35;
+  --gp-accent-gold-hover: #9E731C;
+  --gp-accent-silver: #6E7480;
+  --gp-glass-blur: blur(26px);
+}
+
+html.dark,
+.dark {
+  color-scheme: dark;
+  --bg-primary: #110F0B;
+  --bg-surface: #17140E;
+  --bg-card: #1D1912;
+  --bg-alt: #252017;
+  --text-primary: #FAF6EC;
+  --text-secondary: #E0D6C1;
+  --text-muted: #A39880;
+  --border-color: rgba(212, 175, 55, 0.20);
+  --gold-primary: #E5B94C;
+  --gold-hover: #F5D77A;
+  --gold-dark: #9A6B0E;
+  --gold-light: #FFF0B2;
+  --silver-primary: #D6DAE2;
+  --gp-text-primary: #FAF6EC;
+  --gp-text-secondary: #E0D6C1;
+  --gp-text-muted: #A39880;
+  --gp-border-gold: rgba(229, 185, 76, 0.44);
+  --gp-surface-page: #110F0B;
+  --gp-surface-card: rgba(29, 25, 18, 0.96);
+  --gp-surface-card-subtle: rgba(37, 32, 23, 0.84);
+  --gp-surface-card-solid: #1D1912;
+  --gp-surface-nav: rgba(17, 15, 11, 0.94);
+  --gp-surface-nav-item: rgba(255, 255, 255, 0.05);
+  --gp-surface-nav-item-active: rgba(229, 185, 76, 0.18);
+  --gp-border-subtle: rgba(212, 175, 55, 0.16);
+  --gp-border-card: rgba(212, 175, 55, 0.18);
+  --gp-border-card-hover: rgba(229, 185, 76, 0.56);
+  --gp-border-silver: rgba(214, 218, 226, 0.24);
+  --gp-accent-gold: #E5B94C;
+  --gp-accent-gold-hover: #F5D77A;
+  --gp-accent-silver: #D6DAE2;
+  --gp-glass-blur: blur(20px);
+}
+
+@layer utilities {
+  /* Bento Grid & Card Utilities (Glossy Black & Metallic Charcoal) */
+  .bento-card {
+    background: linear-gradient(165deg, #13141B 0%, #0C0C10 100%);
+    border-radius: 1rem;
+    border: 1px solid rgba(214, 218, 226, 0.10);
+    padding: 1.25rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .bento-card-gold {
+    background: linear-gradient(140deg, rgba(212, 168, 71, 0.14) 0%, rgba(18, 19, 25, 0.96) 65%, rgba(10, 10, 14, 0.98) 100%);
+    border: 1px solid rgba(212, 168, 71, 0.48);
+    border-radius: 1rem;
+    padding: 1.25rem;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(237, 212, 148, 0.16);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #050506;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #262832;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #D4A847;
+  }
+
+  /* Refined Metallic Gold Glow */
+  .gold-glow {
+    box-shadow: 0 0 24px -4px rgba(212, 168, 71, 0.25);
+  }
+  .gold-glow-sm {
+    box-shadow: 0 0 12px -2px rgba(212, 168, 71, 0.28);
+  }
+
+  /* Rich Metallic Gold Gradient Text */
+  .gold-gradient-text,
+  .goldprice-text-gradient {
+    background: linear-gradient(135deg, #F6E6B8 0%, #E5C472 38%, #D4A847 72%, #926D1F 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Obsidian Glass Surface */
+  .glass-card {
+    background: rgba(16, 17, 22, 0.90);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .dark .glass-card {
+    background: rgba(16, 17, 22, 0.90);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  /* Direction Utilities (RTL/LTR) */
+  .dir-ltr {
+    direction: ltr !important;
+    text-align: left;
+  }
+  .dir-rtl {
+    direction: rtl !important;
+    text-align: right;
+  }
+}
+
+/* Base Root & Body Viewport Rules
+   IMPORTANT (iOS Safari / WebKit Fix): NEVER apply overflow-x: clip/hidden on BOTH html and body!
+   Dual overflow clipping on html+body breaks WebKit's root scrollport vs position:fixed viewport anchor,
+   causing fixed bottom bars to float mid-screen when scrolling or collapsing Safari toolbars.
+   Horizontal overflow clipping is applied strictly on .gp-app-shell inside #root. */
+html {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100dvh;
+}
+
+.gp-app-shell {
+  overflow-x: clip;
+  width: 100%;
+  max-width: 100%;
+}
+
+img, video, canvas, svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* --------------------------------------------------
+   GoldPulse Live Unified Typography System
+   - Arabic (RTL): Cairo (400 body, 600 headings, 700 primary H1)
+   - English (LTR): Inter (unchanged clean LTR hierarchy)
+   - Financial Numerals: Roboto Medium (500) + Cairo fallback,
+     tabular-nums + lining-nums for crisp, uncramped mobile & desktop pricing
+-------------------------------------------------- */
+:root {
+  --gp-font-ar: 'Tajawal', 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --gp-font-en: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --gp-font-num: 'Roboto', 'Tajawal', 'Cairo', system-ui, -apple-system, sans-serif;
+  --gp-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+/* Arabic RTL Base Typography (Cairo 400 / 600 / 700) */
+html[dir="rtl"] body,
+html[lang="ar"] body,
+html[dir="rtl"] button,
+html[dir="rtl"] input,
+html[dir="rtl"] textarea,
+html[dir="rtl"] select,
+html[dir="rtl"] .font-sans {
+  font-family: var(--gp-font-ar);
+}
+
+html[dir="rtl"] body,
+html[lang="ar"] body {
+  font-weight: 400;
+  line-height: 1.7;
+  letter-spacing: 0;
+  font-synthesis-weight: none;
+}
+
+html[dir="rtl"] p,
+html[lang="ar"] p,
+html[dir="rtl"] li,
+html[lang="ar"] li,
+html[dir="rtl"] dd {
+  line-height: 1.75;
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] h1,
+html[lang="ar"] h1 {
+  font-family: var(--gp-font-ar);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] :is(h2, h3, h4, h5, h6),
+html[lang="ar"] :is(h2, h3, h4, h5, h6) {
+  font-family: var(--gp-font-ar);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+/* Calm Arabic Weight Calibration (keeps Cairo balanced & crisp without heavy 800/900 bloat) */
+html[dir="rtl"] :is(.font-black, .font-extrabold):not(h1):not(h1 *) {
+  font-weight: 600;
+}
+
+html[dir="rtl"] :is(h1.font-black, h1.font-extrabold, h1 .font-black, h1 .font-extrabold) {
+  font-weight: 700;
+}
+
+html[dir="rtl"] :is(h2, h3, h4, h5, h6):is(.font-bold, .font-extrabold, .font-black) {
+  font-weight: 600;
+}
+
+html[dir="rtl"] :is(thead th, th) {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] :is(.gp-floating-glass-item, .goldprice-pill-active, .goldprice-btn-gold, .goldprice-btn-dark) {
+  font-weight: 600;
+}
+
+/* Prevent letter-spacing from breaking connected Arabic cursive glyphs */
+html[dir="rtl"] :is(.tracking-tighter, .tracking-tight, .tracking-wide, .tracking-wider, .tracking-widest):not(.gp-num):not(.tabular-nums):not(.font-mono):not([dir="ltr"]) {
+  letter-spacing: 0;
+}
+
+/* English LTR Base Typography (Preserved Unchanged) */
+html[dir="ltr"] body,
+html[lang="en"] body,
+html[dir="ltr"] button,
+html[dir="ltr"] input,
+html[dir="ltr"] textarea,
+html[dir="ltr"] select,
+html[dir="ltr"] .font-sans {
+  font-family: var(--gp-font-en);
+}
+
+/* Unified Financial & Numeric Typography
+   - Default (all numbers, tables, percentages, inputs): Roboto Medium (500) + tabular-nums
+   - Primary Featured Prices (.gp-num-primary ONLY): Roboto SemiBold (600) + tabular-nums
+   - Arabic currency units (ج.م / ر.س) automatically fall back to Cairo with zero distortion */
+html[dir="rtl"] :is(.gp-num, .tabular-nums, :not(code):not(pre).font-mono),
+html[dir="ltr"] :is(.gp-num, .tabular-nums, :not(code):not(pre).font-mono),
+.gp-num,
+.tabular-nums,
+:not(code):not(pre).font-mono,
+html[dir="rtl"] .tabular-nums.font-sans,
+html[dir="ltr"] .tabular-nums.font-sans,
+input[type="number"],
+input.gp-num {
+  font-family: var(--gp-font-num);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Override heavy Tailwind weight & tight tracking classes on regular numeric elements (excluding .gp-num-primary) */
+html[dir="rtl"] :is(.gp-num, .tabular-nums, :not(code):not(pre).font-mono):not(.gp-num-primary):is(.font-black, .font-extrabold, .font-bold, .font-semibold),
+html[dir="ltr"] :is(.gp-num, .tabular-nums, :not(code):not(pre).font-mono):not(.gp-num-primary):is(.font-black, .font-extrabold, .font-bold, .font-semibold),
+:is(.gp-num, .tabular-nums, :not(code):not(pre).font-mono):not(.gp-num-primary) :is(.font-black, .font-extrabold, .font-bold, .font-semibold) {
+  font-weight: 500;
+}
+
+/* Primary Featured Price Emphasis Tier (Roboto SemiBold 600 — applied selectively to key hero prices only) */
+html[dir="rtl"] .gp-num-primary,
+html[dir="ltr"] .gp-num-primary,
+html[dir="rtl"] .gp-num.gp-num-primary,
+html[dir="ltr"] .gp-num.gp-num-primary,
+.gp-num-primary,
+.gp-num-primary :is(.font-black, .font-extrabold, .font-bold, .font-semibold, .font-medium) {
+  font-family: var(--gp-font-num);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Strictly Scoped Mobile Gold Prices Section Numeric Hierarchy (Roboto 700 Primary / Roboto 600 Secondary)
+   Zero effect on typography or numerals anywhere else on the site */
+html[dir="rtl"] .gp-mobile-gold-prices .gp-mg-num-main,
+html[dir="ltr"] .gp-mobile-gold-prices .gp-mg-num-main,
+.gp-mobile-gold-prices .gp-mg-num-main {
+  font-family: 'Roboto', 'Cairo', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] .gp-mobile-gold-prices .gp-mg-num-sub,
+html[dir="ltr"] .gp-mobile-gold-prices .gp-mg-num-sub,
+.gp-mobile-gold-prices .gp-mg-num-sub {
+  font-family: 'Roboto', 'Cairo', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.gp-mobile-sagha-gap-card {
+  background: linear-gradient(180deg, rgba(19, 20, 26, 0.96) 0%, rgba(13, 14, 19, 0.98) 100%);
+  border: 1px solid rgba(201, 162, 75, 0.30);
+}
+
+.gp-mobile-sagha-gap-highlight {
+  color: #DFBE6F;
+  font-weight: 700;
+}
+
+html.light .gp-mobile-sagha-gap-card {
+  background: linear-gradient(180deg, #FFFDF8 0%, #F7EFE0 100%) !important;
+  border: 1px solid rgba(184, 137, 45, 0.35) !important;
+}
+
+html.light .gp-mobile-sagha-gap-highlight {
+  color: #876014 !important;
+}
+
+html.light .gp-mobile-gold-prices .gp-mg-k21-main {
+  color: #8A6112 !important;
+}
+
+html.light .gp-mobile-gold-prices .gp-mobile-tax-notice {
+  background: #F5EFE1 !important;
+  border-color: rgba(154, 107, 18, 0.25) !important;
+  color: #3D3629 !important;
+}
+
+:is(.gp-num, .tabular-nums, :not(code):not(pre).font-mono):is(.tracking-tighter, .tracking-tight) {
+  letter-spacing: 0;
+}
+
+/* Mixed Arabic + digit/symbol labels (e.g. عيار 21, 8 جرام عيار 21, نقاء 875, BTC/USD, XAU الذهب):
+   Roboto draws Western digits & ticker codes cleanly while Arabic characters stay 100% Cairo */
+html[dir="rtl"] .gp-mixed-num,
+.gp-mixed-num {
+  font-family: var(--gp-font-num);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  letter-spacing: 0;
+}
+
+svg text.gp-num,
+svg text.tabular-nums,
+.recharts-cartesian-axis-tick-value,
+.recharts-tooltip-item-value {
+  font-family: var(--gp-font-num);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+  font-weight: 500;
+}
+
+/* Strictly scoped GoldPulse Live Community typography (Native System UI stack matching Facebook, Threads & Telegram:
+   Segoe UI on Windows, Roboto/Noto Sans Arabic on Android, SF Pro Arabic on iOS/macOS — 0ms font load).
+   ZERO effect on global GoldPulse Live fonts outside .gp-community-scope */
+html[dir="rtl"] .gp-community-scope,
+.gp-community-scope[dir="rtl"],
+html[dir="rtl"] .gp-community-scope :is(button, input, textarea, select),
+.gp-community-scope[dir="rtl"] :is(button, input, textarea, select) {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Arabic', Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+html[dir="ltr"] .gp-community-scope,
+.gp-community-scope[dir="ltr"],
+html[dir="ltr"] .gp-community-scope :is(button, input, textarea, select),
+.gp-community-scope[dir="ltr"] :is(button, input, textarea, select) {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.48;
+}
+
+.gp-community-scope .gp-comm-num {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* GoldPulse Live x Threads Community Scoped Theme Tokens (Obsidian Dark & Warm Ivory Light) */
+.gp-community-scope {
+  --comm-canvas: #050506;
+  --comm-surface: #0B0B0F;
+  --comm-column: #111217;
+  --comm-elevated: #171820;
+  --comm-pill: #1C1D26;
+  --comm-hover: rgba(255, 255, 255, 0.055);
+  --comm-glass: rgba(11, 11, 15, 0.90);
+  --comm-line: rgba(214, 218, 226, 0.095);
+  --comm-line-strong: rgba(214, 218, 226, 0.17);
+  --comm-spine: #2E313B;
+  --comm-ink: #F6F7F9;
+  --comm-ink-2: #D2D6DF;
+  --comm-muted: #848B98;
+  --comm-btn-bg: #F6F7F9;
+  --comm-btn-fg: #0B0B0F;
+  --comm-blue: #0095F6;
+  --comm-blue-soft: rgba(0, 149, 246, 0.16);
+  --comm-heart: #FF3040;
+  --comm-col-shadow: 0 22px 58px rgba(0, 0, 0, 0.58);
+  --comm-pop-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.10);
+  color: var(--comm-ink);
+}
+
+html.light .gp-community-scope,
+html[data-theme="light"] .gp-community-scope {
+  --comm-canvas: #FFFFFF;
+  --comm-surface: #FFFFFF;
+  --comm-column: #FFFFFF;
+  --comm-elevated: #FFFDF7;
+  --comm-pill: #FBF6E8;
+  --comm-hover: rgba(212, 175, 55, 0.08);
+  --comm-glass: rgba(255, 255, 255, 0.96);
+  --comm-line: rgba(212, 175, 55, 0.22);
+  --comm-line-strong: rgba(212, 175, 55, 0.42);
+  --comm-spine: #EDE0BA;
+  --comm-ink: #141416;
+  --comm-ink-2: #3B372E;
+  --comm-muted: #706856;
+  --comm-btn-bg: #D4AF37;
+  --comm-btn-fg: #1A1405;
+  --comm-blue: #0095F6;
+  --comm-blue-soft: rgba(0, 149, 246, 0.12);
+  --comm-heart: #FF3040;
+  --comm-col-shadow: 0 14px 40px rgba(212, 175, 55, 0.10);
+  --comm-pop-shadow: 0 14px 36px rgba(20, 18, 14, 0.12), 0 0 0 1px rgba(212, 175, 55, 0.28);
+}
+
+.gp-community-scope .gp-comm-no-sb::-webkit-scrollbar {
+  display: none;
+}
+.gp-community-scope .gp-comm-no-sb {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.gp-community-scope .gp-comm-btn-primary {
+  background-color: var(--comm-btn-bg) !important;
+  color: var(--comm-btn-fg) !important;
+}
+.gp-community-scope .gp-comm-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.gp-community-scope .gp-comm-btn-outline {
+  background-color: transparent;
+  border: 1px solid var(--comm-line-strong);
+  color: var(--comm-ink);
+}
+html.light .gp-community-scope .gp-comm-btn-outline {
+  border-color: rgba(23, 22, 20, 0.22);
+  color: #141413;
+}
+.gp-community-scope .gp-comm-btn-outline:hover {
+  background-color: var(--comm-hover);
+}
+
+@keyframes gpCommHeartBurst {
+  0% { transform: scale(0.35); opacity: 0; }
+  28% { transform: scale(1.18); opacity: 1; }
+  68% { transform: scale(0.95); opacity: 1; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+.gp-comm-heart-burst {
+  animation: gpCommHeartBurst 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes gpCommDockPop {
+  from { opacity: 0; transform: translateY(7px) scale(0.93); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.gp-comm-dock-pop {
+  animation: gpCommDockPop 0.17s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Preserve true monospace strictly for code & formula blocks */
+code,
+pre,
+code.font-mono,
+pre.font-mono,
+code .font-mono,
+pre .font-mono {
+  font-family: var(--gp-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  transition: background-color 0.25s ease, color 0.25s ease;
+  line-height: 1.65;
+}
+
+/* Animations */
+@keyframes ticker {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-ticker {
+  display: inline-flex;
+  white-space: nowrap;
+  animation: ticker 40s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-shimmer,
+.dark .skeleton-shimmer {
+  background: linear-gradient(90deg, #111217 25%, #1E2029 50%, #111217 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-slideUp {
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out forwards;
+}
+
+/* Hide scrollbar for clean horizontal scrolls */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* --------------------------------------------------
+   Mobile-First & Universal Responsive Utilities
+   Capacitor 8 SystemBars injects --safe-area-inset-*; fall back to env(safe-area-inset-*)
+-------------------------------------------------- */
+:root {
+  --gp-safe-top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px));
+  --gp-safe-bottom: max(var(--safe-area-inset-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  --gp-safe-left: max(var(--safe-area-inset-left, 0px), env(safe-area-inset-left, 0px));
+  --gp-safe-right: max(var(--safe-area-inset-right, 0px), env(safe-area-inset-right, 0px));
+  --gp-radius-panel: 1.125rem;
+  --gp-radius-card: 0.875rem;
+  --gp-radius-control: 0.75rem;
+  --gp-bottom-nav-h: 86px;
+  --gp-bottom-nav-total-height: calc(86px + var(--gp-safe-bottom, 0px));
+  --gp-bottom-nav-clearance: calc(var(--gp-bottom-nav-total-height) + var(--gp-sticky-ad-height, 0px) + 18px);
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --gp-bottom-nav-h: 0px;
+    --gp-bottom-nav-total-height: 0px;
+    --gp-bottom-nav-clearance: calc(var(--gp-sticky-ad-height, 0px) + 24px);
+  }
+}
+.pt-safe {
+  padding-top: var(--gp-safe-top, 0px);
+}
+.pb-safe {
+  padding-bottom: var(--gp-safe-bottom, 0px);
+}
+.pl-safe {
+  padding-left: var(--gp-safe-left, 0px);
+}
+.pr-safe {
+  padding-right: var(--gp-safe-right, 0px);
+}
+
+/* Unified Mobile & Desktop Header Control Button */
+.gp-header-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 9999px;
+  background-color: #111217;
+  border: 1px solid rgba(214, 218, 226, 0.12);
+  color: #E5E7EC;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.gp-header-icon-btn:hover {
+  background-color: #171820;
+  border-color: rgba(201, 162, 75, 0.48);
+  color: #F6F7F9;
+}
+.gp-header-icon-btn:active {
+  transform: scale(0.95);
+}
+html.light .gp-header-icon-btn {
+  background-color: #FFFDF9 !important;
+  border-color: #E2D4B7 !important;
+  color: #171614 !important;
+  box-shadow: 0 1px 4px rgba(140, 108, 42, 0.06);
+}
+html.light .gp-header-icon-btn:hover {
+  background-color: #F6EFE0 !important;
+  border-color: rgba(184, 137, 45, 0.55) !important;
+}
+
+/* Docked Mobile Bottom Navigation Surface (Portaled directly to document.body, GPU-composited for iOS Safari & Android WebView) */
+.gp-bottom-dock {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  top: auto !important;
+  width: 100%;
+  background: linear-gradient(180deg, rgba(14, 15, 20, 0.98) 0%, rgba(7, 7, 10, 0.995) 100%);
+  border-top: 1px solid rgba(212, 168, 71, 0.22);
+  box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.gp-bottom-dock[data-keyboard-open="true"] {
+  transform: translate3d(0, 110%, 0) !important;
+  -webkit-transform: translate3d(0, 110%, 0) !important;
+  opacity: 0;
+  pointer-events: none;
+}
+html.light .gp-bottom-dock {
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.985) 0%, rgba(247, 241, 228, 0.995) 100%) !important;
+  border-top: 1px solid rgba(184, 137, 45, 0.28) !important;
+  box-shadow: 0 -4px 18px rgba(140, 108, 42, 0.09), inset 0 1px 0 #FFFFFF !important;
+}
+
+/* Responsive Direct Messages Split/Full-Screen Shell accounting for Mobile Bottom Dock */
+.gp-comm-dm-shell {
+  height: calc(100dvh - 102px - var(--gp-bottom-nav-total-height, 86px));
+  min-height: 360px;
+}
+.gp-comm-dm-shell[data-mobile-thread="true"] {
+  height: calc(100dvh - 58px - var(--gp-bottom-nav-total-height, 86px));
+  min-height: 360px;
+}
+@media (min-width: 1024px) {
+  .gp-comm-dm-shell,
+  .gp-comm-dm-shell[data-mobile-thread="true"] {
+    height: calc(100dvh - 128px);
+    min-height: 540px;
+    max-height: 840px;
+  }
+}
+
+/* --------------------------------------------------
+   Floating Glass Header Navigation (Desktop Pill)
+-------------------------------------------------- */
+.gp-floating-glass-nav {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  gap: 0.15rem;
+  padding: 0.2rem 0.3rem;
+  background: linear-gradient(180deg, rgba(19, 20, 27, 0.82) 0%, rgba(10, 10, 14, 0.88) 100%);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(212, 168, 71, 0.22);
+  border-radius: 9999px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.gp-floating-glass-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #C4C8D2;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+@media (min-width: 1280px) {
+  .gp-floating-glass-nav {
+    gap: 0.15rem;
+    padding: 0.22rem 0.3rem;
+  }
+
+  .gp-floating-glass-item {
+    padding: 0.32rem 0.52rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .gp-floating-glass-item {
+    gap: 0.35rem;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+}
+
+.gp-floating-glass-item:hover {
+  color: #F6F7F9;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(214, 218, 226, 0.12);
+}
+
+.gp-floating-glass-item-active {
+  color: #F2DF9F !important;
+  background: linear-gradient(135deg, rgba(212, 168, 71, 0.22) 0%, rgba(142, 105, 30, 0.14) 100%) !important;
+  border-color: rgba(212, 168, 71, 0.52) !important;
+  box-shadow: inset 0 1px 0 rgba(246, 230, 184, 0.24), 0 2px 10px rgba(212, 168, 71, 0.14);
+}
+
+/* Eliminate iOS Safari auto-zoom on input focus */
+@media screen and (max-width: 768px) {
+  input,
+  select,
+  textarea,
+  input[type="text"],
+  input[type="password"],
+  input[type="email"],
+  input[type="number"],
+  input[type="search"],
+  input[type="tel"] {
+    font-size: 16px !important;
+  }
+}
+
+.table-responsive-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 360px) {
+  .xs-stack {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+}
+
+/* --------------------------------------------------
+   GoldPulse Live Dark Theme Surface System
+   (Deep Black, Glossy Black, Metallic Charcoal & Rich Gold)
+-------------------------------------------------- */
+.goldprice-page-bg {
+  background-color: #050506;
+  background-image:
+    radial-gradient(ellipse 88% 46% at 50% -10%, rgba(212, 168, 71, 0.085), transparent 68%),
+    radial-gradient(ellipse 55% 38% at 14% 18%, rgba(214, 218, 226, 0.035), transparent 65%),
+    radial-gradient(ellipse 60% 42% at 86% 26%, rgba(201, 152, 54, 0.06), transparent 68%),
+    linear-gradient(180deg, #060608 0%, #050506 48%, #07070A 100%);
+}
+
+/* Primary Glossy Obsidian & Metallic Charcoal Panel */
+.goldprice-panel {
+  background: linear-gradient(162deg, rgba(20, 21, 28, 0.97) 0%, rgba(10, 10, 14, 0.99) 100%);
+  border: 1px solid rgba(214, 218, 226, 0.10);
+  border-radius: 1.25rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+@media (min-width: 1024px) {
+  .goldprice-panel {
+    background: linear-gradient(162deg, rgba(20, 21, 28, 0.95) 0%, rgba(10, 10, 14, 0.98) 100%);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+}
+
+.goldprice-panel-gold {
+  background: linear-gradient(145deg, rgba(212, 168, 71, 0.15) 0%, rgba(19, 20, 26, 0.96) 55%, rgba(9, 9, 13, 0.99) 100%);
+  border: 1px solid rgba(212, 168, 71, 0.48);
+  border-radius: 1.25rem;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(242, 223, 159, 0.18);
+}
+
+/* Glossy Black & Charcoal Financial Card */
+.goldprice-card {
+  background: linear-gradient(165deg, rgba(20, 21, 28, 0.95) 0%, rgba(10, 10, 14, 0.98) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(214, 218, 226, 0.10);
+  border-radius: 1.25rem;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.64), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.goldprice-card:hover {
+  border-color: rgba(212, 168, 71, 0.44);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.76), inset 0 1px 0 rgba(242, 223, 159, 0.12);
+}
+
+/* Highlighted Gold Card / Row */
+.goldprice-card-gold {
+  background: linear-gradient(138deg, rgba(212, 168, 71, 0.16) 0%, rgba(18, 19, 25, 0.97) 100%);
+  border: 1px solid rgba(212, 168, 71, 0.55);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.66), inset 0 1px 0 rgba(242, 223, 159, 0.18);
+}
+
+/* Active Metallic Gold Pill Button (Navbar & Tabs) */
+.goldprice-pill-active {
+  background: linear-gradient(135deg, #F0DA9B 0%, #D4A847 50%, #9E7620 100%);
+  color: #070709 !important;
+  font-weight: 800;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.40);
+  border: 1px solid rgba(240, 218, 155, 0.52);
+}
+
+/* Rich Metallic Gold Action Button */
+.goldprice-btn-gold {
+  background: linear-gradient(135deg, #F0DA9B 0%, #D4A847 50%, #9E7620 100%);
+  color: #070709;
+  font-weight: 800;
+  border-radius: 0.875rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.goldprice-btn-gold:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 6px 22px rgba(212, 168, 71, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+/* Obsidian Glass Dark Button */
+.goldprice-btn-dark {
+  background: rgba(18, 19, 25, 0.94);
+  border: 1px solid rgba(214, 218, 226, 0.14);
+  color: #F6F7F9;
+  font-weight: 700;
+  border-radius: 0.875rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.goldprice-btn-dark:hover {
+  background: rgba(27, 28, 36, 0.98);
+  border-color: rgba(212, 168, 71, 0.45);
+}
+
+/* Institutional 3D Metallic Gold Frame — Desktop 21K Table Row */
+.goldprice-table-row-21k {
+  position: relative;
+  background: linear-gradient(90deg, #15130E 0%, #1E1A12 50%, #15130E 100%);
+  border-top: 1.5px solid rgba(212, 168, 71, 0.65);
+  border-bottom: 1.5px solid rgba(212, 168, 71, 0.58);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 218, 155, 0.35),
+    inset 0 -1px 0 rgba(142, 105, 30, 0.50),
+    inset 2.5px 0 0 #D4A847,
+    inset -2.5px 0 0 #D4A847,
+    0 4px 16px rgba(0, 0, 0, 0.68);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.goldprice-table-row-21k:hover {
+  background: linear-gradient(90deg, #1A1711 0%, #252016 50%, #1A1711 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 218, 155, 0.48),
+    inset 0 -1px 0 rgba(142, 105, 30, 0.60),
+    inset 3px 0 0 #E6C473,
+    inset -3px 0 0 #E6C473,
+    0 6px 20px rgba(0, 0, 0, 0.80);
+}
+
+/* Institutional 3D Metallic Gold Frame — Mobile 21K Karat Card */
+.goldprice-card-21k-3d {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  background: linear-gradient(162deg, #1A1711 0%, #12100C 56%, #0B0A08 100%);
+  border: 1.5px solid rgba(212, 168, 71, 0.65);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 218, 155, 0.40),
+    inset 0 -2px 0 rgba(142, 105, 30, 0.48),
+    inset 0 0 0 1px rgba(212, 168, 71, 0.16),
+    0 6px 20px rgba(0, 0, 0, 0.80),
+    0 2px 0 rgba(142, 105, 30, 0.36);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.goldprice-card-21k-3d:hover {
+  border-color: rgba(240, 218, 155, 0.84);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 218, 155, 0.52),
+    inset 0 -2px 0 rgba(142, 105, 30, 0.58),
+    inset 0 0 0 1px rgba(240, 218, 155, 0.24),
+    0 8px 22px rgba(0, 0, 0, 0.86),
+    0 2px 0 rgba(212, 168, 71, 0.48);
+}
+
+.goldprice-glow-gold {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.68), 0 0 20px rgba(212, 168, 71, 0.18);
+}
+
+/* --------------------------------------------------
+   Floating Glass Mobile Bottom Navigation
+-------------------------------------------------- */
+.gp-nav-glass {
+  background: linear-gradient(180deg, rgba(18, 19, 26, 0.78) 0%, rgba(9, 9, 13, 0.86) 100%);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  border: 1px solid rgba(212, 168, 71, 0.28);
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, 0.75),
+    0 -4px 24px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    inset 0 -1px 0 rgba(212, 168, 71, 0.14);
+}
+
+.gp-nav-wave-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(212, 168, 71, 0.28) 0%,
+    rgba(212, 168, 71, 0.14) 60%,
+    rgba(20, 16, 10, 0.42) 100%
+  );
+  border: 1px solid rgba(240, 218, 155, 0.52);
+  box-shadow:
+    inset 0 1px 0 rgba(248, 234, 190, 0.42),
+    0 4px 16px rgba(212, 168, 71, 0.22);
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+
+.gp-nav-icon-3d {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.78));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+}
+
+.gp-nav-icon-3d-active {
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.88)) drop-shadow(0 0 6px rgba(212, 168, 71, 0.26));
+}
+
+/* ==========================================================================
+   DARK THEME HARMONIZATION FOR LEGACY LIGHT ADMIN / ACADEMY PANELS
+   Prevents discordant white boxes inside Dark Mode while preserving switch knobs
+   ========================================================================== */
+html.dark :is(.bg-white, .bg-gray-50, .bg-gray-100):not(.rounded-full):not(.w-4):not(.w-5):not(.h-4):not(.h-5):not(.w-3):not(.h-3):not(.al-sagha-surface *):not([data-preserve-light="true"]) {
+  background-color: #121319 !important;
+}
+
+html.dark :is(.border-gray-100, .border-gray-200, .border-gray-300):not(.al-sagha-surface *) {
+  border-color: rgba(214, 218, 226, 0.12) !important;
+}
+
+html.dark :is(.text-gray-900, .text-gray-800, .text-gray-700):not(.al-sagha-surface *):not(.goldprice-btn-gold):not(.goldprice-pill-active) {
+  color: #F4F5F8 !important;
+}
+
+html.dark :is(.text-gray-600, .text-gray-500):not(.al-sagha-surface *) {
+  color: #9CA3B0 !important;
+}
+
+/* ==========================================================================
+   GoldPulse Live (نبض الذهب مباشر) — 3D LIQUID CRYSTAL GLASS & REAL 3D 24K GOLD
+   - Sunlit Gallery White & Marble-Light Atmospheric Backdrop (ZERO yellow/mustard!)
+   - Physical 5mm Thick Beveled Optical Crystal Glass Cards (frosted specular refraction)
+   - True 3D Mirror-Polished Solid 24K Metallic Gold Buttons, Coins & Orbs
+   ========================================================================== */
+@keyframes gplGoldSheen {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes gplFloatSlow {
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+
+.gpl-float-slow {
+  animation: gplFloatSlow 7s ease-in-out infinite;
+}
+
+.gpl-gold-bar {
+  background: linear-gradient(90deg, #8E6516 0%, #DFBA5D 22%, #FFFDF2 50%, #C99B38 76%, #8E6516 100%);
+  background-size: 200% 100%;
+  animation: gplGoldSheen 8s ease-in-out infinite;
+}
+
+/* True 3D Mirror-Polished 24K Metallic Gold Button (Chrome-Gold Reflection Bands — ZERO Mustard!) */
+.gpl-gold3d-btn,
+.gpl-radiant-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    #FFFDF2 0%,
+    #F5E2A3 15%,
+    #DFBA5D 46%,
+    #B08221 56%,
+    #CCA03E 80%,
+    #F3DC96 100%
+  ) !important;
+  color: #241804 !important;
+  font-weight: 800;
+  border: 1px solid rgba(255, 250, 232, 0.90) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -2.5px 4px rgba(102, 69, 10, 0.52),
+    0 3px 0 #8B6214,
+    0 12px 26px -6px rgba(138, 98, 22, 0.42),
+    0 4px 10px rgba(0, 0, 0, 0.08) !important;
+  text-shadow: 0 1px 0 rgba(255, 250, 230, 0.65);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+.gpl-gold3d-btn::after,
+.gpl-radiant-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.62) 48%,
+    rgba(255, 255, 255, 0.12) 56%,
+    transparent 75%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.gpl-gold3d-btn:hover,
+.gpl-radiant-btn:hover {
+  transform: translateY(-1.5px);
+  filter: brightness(1.03);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -2.5px 4px rgba(102, 69, 10, 0.50),
+    0 4px 0 #8B6214,
+    0 16px 32px -6px rgba(138, 98, 22, 0.52),
+    0 6px 14px rgba(0, 0, 0, 0.10) !important;
+}
+.gpl-gold3d-btn:hover::after,
+.gpl-radiant-btn:hover::after {
+  transform: translateX(130%);
+}
+.gpl-gold3d-btn:active,
+.gpl-radiant-btn:active {
+  transform: translateY(1.5px);
+  box-shadow:
+    inset 0 1px 2px rgba(102, 69, 10, 0.35),
+    0 1px 0 #8B6214,
+    0 4px 12px rgba(138, 98, 22, 0.32) !important;
+}
+
+/* Compact 3D Mirror-Gold Pill Badge */
+.gpl-gold3d-pill {
+  background: linear-gradient(180deg, #FFFCE8 0%, #EFCF7C 35%, #BA8D2A 68%, #EAD082 100%);
+  color: #241804 !important;
+  border: 1px solid rgba(255, 252, 236, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1.5px 2px rgba(102, 69, 10, 0.42),
+    0 3px 10px rgba(138, 98, 22, 0.28);
+}
+
+/* Raised 3D Mirror-Polished Solid Gold Circular Orb (Active Nav & Tool Icons) */
+.gpl-gold3d-orb {
+  background: radial-gradient(circle at 32% 24%, #FFFDF4 0%, #F5E09D 24%, #D2A644 56%, #8F6415 86%, #DFB95E 100%);
+  color: #241804 !important;
+  border: 1.5px solid rgba(255, 252, 238, 0.92);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.94),
+    inset 0 -3px 5px rgba(96, 63, 10, 0.56),
+    0 3px 0 #885F12,
+    0 10px 22px -4px rgba(138, 98, 22, 0.45);
+}
+
+/* Metallic Specular 24K Gold Text */
+.gpl-gold3d-text,
+.gpl-radiant-text {
+  background: linear-gradient(180deg, #B88A26 0%, #DFBA5D 36%, #8E6212 72%, #C99D3B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Physical 5mm Thick Beveled Optical Crystal Glass Card */
+.gpl-crystal-slab,
+.gpl-white-card {
+  position: relative;
+  background: linear-gradient(
+    148deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.62) 52%,
+    rgba(248, 248, 251, 0.78) 100%
+  );
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 1.75rem;
+  box-shadow:
+    0 0 0 1px rgba(190, 176, 144, 0.24),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    inset 2px 0 4px rgba(255, 255, 255, 0.80),
+    inset 0 -3px 7px rgba(175, 165, 144, 0.20),
+    inset -2px 0 4px rgba(208, 200, 182, 0.16),
+    0 20px 48px -16px rgba(24, 24, 27, 0.11),
+    0 8px 20px -8px rgba(145, 120, 62, 0.10);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease;
+}
+.gpl-crystal-slab:hover,
+.gpl-white-card:hover {
+  box-shadow:
+    0 0 0 1px rgba(207, 166, 75, 0.42),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    inset 2px 0 5px rgba(255, 255, 255, 0.90),
+    inset 0 -3px 7px rgba(175, 165, 144, 0.22),
+    0 26px 56px -14px rgba(24, 24, 27, 0.13),
+    0 12px 26px -8px rgba(164, 126, 40, 0.18);
+}
+
+/* Elevated Gold-Refracted Crystal Showcase Card */
+.gpl-crystal-gold-slab,
+.gpl-gold-rim-card {
+  position: relative;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 254, 250, 0.72) 55%,
+    rgba(248, 243, 232, 0.80) 100%
+  );
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  border-radius: 1.75rem;
+  box-shadow:
+    0 0 0 1.5px rgba(207, 166, 75, 0.36),
+    inset 0 2px 4px rgba(255, 255, 255, 1),
+    inset 0 -3px 8px rgba(188, 152, 72, 0.20),
+    0 24px 54px -14px rgba(24, 24, 27, 0.12),
+    0 10px 28px -8px rgba(168, 128, 36, 0.16);
+}
+
+/* Frosted Translucent Crystal Pill / Inner Tile */
+.gpl-crystal-pill {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.90) 0%, rgba(249, 249, 251, 0.68) 100%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.94);
+  box-shadow:
+    0 0 0 1px rgba(190, 178, 152, 0.24),
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 4px rgba(175, 165, 144, 0.14),
+    0 8px 20px -8px rgba(24, 24, 27, 0.09);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.gpl-crystal-pill:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 1px rgba(207, 166, 75, 0.46),
+    inset 0 1.5px 2px rgba(255, 255, 255, 1),
+    0 12px 24px -8px rgba(154, 116, 32, 0.18);
+}
+
+/* Faceted Crystal Emerald & Ruby Live Change Gems */
+.gpl-emerald-gem {
+  background: linear-gradient(180deg, #34D399 0%, #10B981 48%, #047857 100%);
+  color: #FFFFFF !important;
+  border: 1px solid rgba(209, 250, 229, 0.85);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
+    inset 0 -2px 3px rgba(2, 44, 34, 0.45),
+    0 6px 14px -3px rgba(5, 150, 105, 0.42);
+}
+
+.gpl-ruby-gem {
+  background: linear-gradient(180deg, #FB7185 0%, #E11D48 50%, #9F1239 100%);
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 228, 230, 0.85);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -2px 3px rgba(76, 5, 25, 0.45),
+    0 6px 14px -3px rgba(225, 29, 72, 0.38);
+}
+
+/* Mobile Floating Crystal Capsule Bottom Dock */
+.gpl-crystal-dock {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(246, 246, 249, 0.78) 100%) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.96) !important;
+  box-shadow:
+    0 0 0 1px rgba(190, 178, 152, 0.30),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    inset 0 -3px 6px rgba(175, 165, 144, 0.22),
+    0 18px 40px -10px rgba(24, 24, 27, 0.18),
+    0 6px 18px -6px rgba(154, 116, 32, 0.16) !important;
+}
+
+/* Dark Mode Counterpart for Crystal Glass Slabs */
+html.dark .gpl-crystal-slab,
+html.dark .gpl-white-card,
+html.dark .gpl-crystal-gold-slab,
+html.dark .gpl-gold-rim-card {
+  background: linear-gradient(148deg, rgba(32, 28, 22, 0.88) 0%, rgba(20, 18, 14, 0.78) 100%);
+  border-color: rgba(229, 185, 76, 0.26);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 245, 210, 0.14),
+    0 20px 48px -12px rgba(0, 0, 0, 0.65);
+}
+html.dark .gpl-crystal-pill {
+  background: rgba(34, 30, 23, 0.82);
+  border-color: rgba(229, 185, 76, 0.22);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Global Sunlit White Marble-Crystal Studio Canvas (Gives Real Depth Behind Glass!) */
+html,
+body,
+#root,
+.gp-app-shell {
+  overflow-x: clip;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+html.light body,
+html.light .goldprice-page-bg {
+  background-color: #F4F4F6 !important;
+  background-image:
+    radial-gradient(ellipse 68% 42% at 15% 6%, rgba(255, 255, 255, 0.96), transparent 64%),
+    radial-gradient(ellipse 56% 40% at 86% 12%, rgba(235, 224, 198, 0.34), transparent 64%),
+    radial-gradient(ellipse 64% 45% at 50% 48%, rgba(255, 255, 255, 0.88), transparent 72%),
+    radial-gradient(ellipse 55% 38% at 18% 82%, rgba(228, 222, 210, 0.36), transparent 68%),
+    linear-gradient(135deg, #FFFFFF 0%, #F4F3F1 42%, #F9F9FB 72%, #EFEEEA 100%) !important;
+  background-attachment: fixed;
+  color: #18181B;
+}
+
+/* Automatically Elevate ALL Existing Subpage Cards into 3D Liquid Crystal Glass */
+html.light .goldprice-panel,
+html.light .goldprice-card,
+html.light .bento-card {
+  background: linear-gradient(148deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.64) 55%, rgba(248, 248, 251, 0.78) 100%) !important;
+  backdrop-filter: blur(22px) saturate(155%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.94) !important;
+  box-shadow:
+    0 0 0 1px rgba(190, 178, 152, 0.24),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    inset 0 -3px 6px rgba(175, 165, 144, 0.16),
+    0 18px 42px -14px rgba(24, 24, 27, 0.10) !important;
+  color: #18181B;
+}
+
+html.light .goldprice-card:hover,
+html.light .bento-card:hover {
+  box-shadow:
+    0 0 0 1px rgba(207, 166, 75, 0.42),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    0 22px 48px -14px rgba(154, 116, 32, 0.16) !important;
+}
+
+html.light .goldprice-panel-gold,
+html.light .goldprice-card-gold,
+html.light .bento-card-gold {
+  background: linear-gradient(148deg, rgba(255, 255, 255, 0.92) 0%, rgba(252, 249, 242, 0.76) 100%) !important;
+  backdrop-filter: blur(24px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.96) !important;
+  box-shadow:
+    0 0 0 1.5px rgba(207, 166, 75, 0.36),
+    inset 0 2px 3px rgba(255, 255, 255, 1),
+    0 18px 44px -14px rgba(164, 126, 40, 0.18) !important;
+}
+
+html.light .glass-card {
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 0 0 1px rgba(190, 178, 152, 0.24), 0 14px 36px -12px rgba(24, 24, 27, 0.10) !important;
+}
+
+html.light .gold-gradient-text,
+html.light .goldprice-text-gradient {
+  background: linear-gradient(180deg, #B88A26 0%, #DFBA5D 36%, #8E6212 72%, #C99D3B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Global Subpage Gold Buttons -> True 3D Mirror-Polished Solid 24K Gold */
+html.light .goldprice-btn-gold,
+html.light .goldprice-pill-active {
+  background: linear-gradient(180deg, #FFFDF2 0%, #F5E2A3 15%, #DFBA5D 46%, #B08221 56%, #CCA03E 80%, #F3DC96 100%) !important;
+  color: #241804 !important;
+  border: 1px solid rgba(255, 250, 232, 0.90) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 3px rgba(102, 69, 10, 0.48),
+    0 2.5px 0 #8B6214,
+    0 10px 22px -6px rgba(138, 98, 22, 0.36) !important;
+}
+
+html.light .goldprice-btn-dark {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92) 0%, rgba(247, 247, 250, 0.72) 100%) !important;
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  color: #18181B !important;
+  box-shadow: 0 0 0 1px rgba(190, 178, 152, 0.28), inset 0 1.5px 2px #FFFFFF, 0 6px 16px -6px rgba(24, 24, 27, 0.10) !important;
+}
+
+html.light .goldprice-btn-dark:hover {
+  box-shadow: 0 0 0 1px rgba(207, 166, 75, 0.55), inset 0 1.5px 2px #FFFFFF, 0 10px 22px -6px rgba(154, 116, 32, 0.18) !important;
+}
+
+html.light .goldprice-table-row-21k {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.90) 0%, rgba(249, 244, 232, 0.85) 50%, rgba(255, 255, 255, 0.90) 100%) !important;
+  border-top: 1.5px solid rgba(207, 166, 75, 0.58) !important;
+  border-bottom: 1.5px solid rgba(207, 166, 75, 0.52) !important;
+  box-shadow:
+    inset 3px 0 0 #C99B38,
+    inset -3px 0 0 #C99B38,
+    0 4px 16px rgba(154, 116, 32, 0.10) !important;
+}
+
+html.light .goldprice-table-row-21k:hover {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 238, 220, 0.92) 50%, rgba(255, 255, 255, 0.96) 100%) !important;
+}
+
+html.light .goldprice-card-21k-3d {
+  background: linear-gradient(158deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 246, 237, 0.82) 100%) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.96) !important;
+  box-shadow:
+    0 0 0 1.5px rgba(207, 166, 75, 0.45),
+    0 12px 28px -8px rgba(154, 116, 32, 0.18),
+    inset 0 2px 3px #FFFFFF !important;
+}
+
+/* Header & Footer in Liquid Crystal Glass Mode */
+html.light header.sticky {
+  background: transparent !important;
+  border-bottom-color: transparent !important;
+  box-shadow: none !important;
+}
+
+html.light footer {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(247, 247, 250, 0.92) 100%) !important;
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  border-top-color: rgba(255, 255, 255, 0.95) !important;
+  color: #18181B !important;
+}
+
+html.light .gp-bottom-dock {
+  background: transparent !important;
+  border-top: none !important;
+  box-shadow: none !important;
+}
+
+/* Primary & Surface Dark Canvas Utilities -> Translucent Crystal Glass */
+html.light :is(
+  .bg-\[\#050506\], .bg-\[\#060608\], .bg-\[\#070709\], .bg-\[\#07070A\], .bg-\[\#08080B\],
+  .bg-black, .bg-zinc-950, .bg-slate-950, .bg-neutral-950, .bg-gray-950
+):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+}
+
+html.light :is(
+  .bg-\[\#0A0A0D\], .bg-\[\#0A0A0E\], .bg-\[\#0B0B0E\], .bg-\[\#0B0B0F\], .bg-\[\#0C0C0E\], .bg-\[\#0C0C10\],
+  .bg-\[\#0C0D12\], .bg-\[\#0D0D11\], .bg-\[\#0D0D12\], .bg-\[\#0D0D14\], .bg-\[\#0E0E13\],
+  .bg-\[\#081226\], .bg-\[\#081226\]\/98, .bg-\[\#060E1E\], .bg-\[\#0A1628\],
+  .bg-zinc-900, .bg-slate-900, .bg-gray-900, .bg-neutral-900
+):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  background-color: rgba(255, 255, 255, 0.84) !important;
+}
+
+html.light :is(
+  .bg-\[\#111115\], .bg-\[\#111217\], .bg-\[\#121216\], .bg-\[\#121318\], .bg-\[\#121319\],
+  .bg-\[\#141418\], .bg-\[\#141418\]\/95, .bg-\[\#14151C\], .bg-\[\#17171D\], .bg-\[\#181921\],
+  .bg-\[\#1A1A20\], .bg-\[\#1A1B22\], .bg-\[\#1C1C22\], .bg-\[\#1E1E24\], .bg-\[\#1E1E26\],
+  .bg-\[\#22222A\], .bg-\[\#25252D\], .bg-\[\#13264A\], .bg-\[\#132850\], .bg-\[\#071022\],
+  .bg-\[\#16130C\], .bg-\[\#16130C\]\/95,
+  .bg-zinc-800, .bg-slate-800, .bg-gray-800, .bg-gray-800\/50, .bg-gray-800\/40, .bg-gray-700, .bg-neutral-800
+):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+html.light :is(
+  .bg-\[\#050506\]\/95, .bg-\[\#050506\]\/90, .bg-\[\#050506\]\/85, .bg-\[\#050506\]\/80, .bg-\[\#050506\]\/75, .bg-\[\#050506\]\/70, .bg-\[\#050506\]\/60, .bg-\[\#050506\]\/50, .bg-\[\#050506\]\/40,
+  .bg-\[\#070709\]\/95, .bg-\[\#070709\]\/90, .bg-\[\#070709\]\/80, .bg-\[\#070709\]\/75,
+  .bg-\[\#0A0A0D\]\/96, .bg-\[\#0A0A0D\]\/95, .bg-\[\#0A0A0D\]\/90, .bg-\[\#0A0A0D\]\/85, .bg-\[\#0A0A0D\]\/80, .bg-\[\#0A0A0D\]\/70, .bg-\[\#0A0A0D\]\/60, .bg-\[\#0A0A0D\]\/50,
+  .bg-\[\#0B0B0E\]\/98, .bg-\[\#0B0B0E\]\/95, .bg-\[\#0B0B0F\]\/95, .bg-\[\#0B0B0F\]\/90, .bg-\[\#0B0B0F\]\/85, .bg-\[\#0B0B0F\]\/80, .bg-\[\#0B0B0F\]\/70,
+  .bg-\[\#111115\]\/98, .bg-\[\#111115\]\/95, .bg-\[\#111115\]\/90, .bg-\[\#111115\]\/85, .bg-\[\#111115\]\/80, .bg-\[\#111115\]\/70, .bg-\[\#111115\]\/60, .bg-\[\#111115\]\/50, .bg-\[\#111115\]\/40, .bg-\[\#111115\]\/30, .bg-\[\#111115\]\/20, .bg-\[\#111115\]\/10,
+  .bg-\[\#17171D\]\/70, .bg-\[\#17171D\]\/90, .bg-\[\#17171D\]\/95,
+  .bg-\[\#16130C\]\/90, .bg-\[\#16130C\]\/85, .bg-\[\#16130C\]\/80, .bg-\[\#16130C\]\/70, .bg-\[\#16130C\]\/60, .bg-\[\#16130C\]\/50,
+  .bg-black\/90, .bg-black\/85, .bg-black\/80, .bg-black\/75, .bg-black\/70, .bg-black\/60, .bg-black\/50, .bg-black\/40, .bg-black\/30, .bg-black\/20,
+  .bg-gray-900\/95, .bg-gray-900\/90, .bg-gray-900\/80, .bg-slate-900\/90, .bg-slate-900\/80
+):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  background-color: rgba(255, 255, 255, 0.84) !important;
+}
+
+html.light :is(.bg-white\/5, .bg-white\/\[0\.03\], .bg-white\/\[0\.04\], .bg-white\/\[0\.06\], .bg-white\/10):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  background-color: rgba(255, 255, 255, 0.65) !important;
+}
+
+html.light :is(
+  .hover\:bg-white\/5, .hover\:bg-white\/\[0\.03\], .hover\:bg-white\/\[0\.04\], .hover\:bg-white\/\[0\.06\], .hover\:bg-white\/10,
+  .hover\:bg-\[\#17171D\], .hover\:bg-\[\#111115\], .hover\:bg-\[\#13264A\], .hover\:bg-\[\#1E1E26\],
+  .hover\:bg-\[\#25252D\], .hover\:bg-\[\#1C1C22\], .hover\:bg-\[\#070709\], .hover\:bg-\[\#16130C\],
+  .hover\:bg-gray-800, .hover\:bg-gray-700
+):hover:not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+html.light :is(
+  .from-\[\#0A0A0D\], .from-\[\#0A0A0D\]\/96, .from-\[\#0B0B0F\], .from-\[\#0D0D12\], .from-\[\#050506\],
+  .from-\[\#070709\], .from-\[\#111115\], .from-\[\#111217\], .from-\[\#17171D\], .from-\[\#16130C\],
+  .from-gray-900, .from-slate-900, .from-zinc-900, .from-black
+):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  --tw-gradient-from: #FFFFFF !important;
+  --tw-gradient-via: #FFFFFF !important;
+  --tw-gradient-to: #FFFDF5 !important;
+}
+
+html.light :is(
+  .via-\[\#0A0A0D\], .via-\[\#0B0B0F\], .via-\[\#050506\], .via-\[\#070709\], .via-\[\#07070A\], .via-\[\#07070A\]\/96,
+  .via-\[\#111115\], .via-\[\#17171D\], .via-\[\#16130C\], .via-gray-900, .via-slate-900
+):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  --tw-gradient-via: #FFFFFF !important;
+}
+
+html.light :is(
+  .to-\[\#0A0A0D\], .to-\[\#0B0B0F\], .to-\[\#050506\], .to-\[\#040405\], .to-\[\#070709\], .to-\[\#050506\]\/96,
+  .to-\[\#111115\], .to-\[\#17171D\], .to-\[\#16130C\], .to-gray-900, .to-slate-900, .to-black
+):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  --tw-gradient-to: #FFFDF6 !important;
+}
+
+html.light :is(
+  .border-white\/5, .border-white\/8, .border-white\/10, .border-white\/12, .border-white\/15, .border-white\/20, .border-white\/25, .border-white\/30,
+  .border-sky-400\/15, .border-sky-400\/20, .border-sky-400\/25,
+  .border-zinc-800, .border-slate-800, .border-gray-800, .border-gray-700
+):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  border-color: rgba(202, 196, 184, 0.48) !important;
+}
+
+html.light :is(.divide-white\/5, .divide-white\/8, .divide-white\/10, .divide-gray-800) > :not(:last-child) {
+  border-color: rgba(202, 196, 184, 0.42) !important;
+}
+
+/* Modal Backdrops stay Smoky Translucent Glass in Pure White Mode */
+html.light .fixed.inset-0:is(
+  .bg-black\/90, .bg-black\/85, .bg-black\/80, .bg-black\/75, .bg-black\/70, .bg-black\/60, .bg-black\/50,
+  .bg-\[\#050506\]\/90, .bg-\[\#050506\]\/85, .bg-\[\#050506\]\/80, .bg-\[\#050506\]\/75, .bg-\[\#050506\]\/70,
+  .bg-\[\#070709\]\/85, .bg-\[\#070709\]\/80
+) {
+  background-color: rgba(20, 18, 14, 0.48) !important;
+}
+
+/* Light-on-Dark Inks -> High-Contrast Obsidian Ink on Pure White (preserving white text on solid accent buttons) */
+html.light :is(
+  .text-white, .text-\[\#F5F6F8\], .text-\[\#F6F7F9\], .text-\[\#F5F7FA\], .text-\[\#E5E7EC\], .text-\[\#E2E4EA\],
+  .text-zinc-100, .text-zinc-200, .text-slate-100, .text-slate-200, .text-gray-100, .text-gray-200
+):not(.al-sagha-surface *):not([data-preserve-dark="true"] *):not(:is(
+  .bg-\[\#B38728\], .bg-\[\#B8892D\], .bg-\[\#B8860B\], .bg-\[\#8C6A22\], .bg-\[\#15803D\], .bg-\[\#047857\], .bg-\[\#1E40AF\], .bg-\[\#254E7A\], .bg-\[\#B91C1C\],
+  .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-green-700, .bg-red-600, .bg-red-700, .bg-rose-600, .bg-blue-600, .bg-blue-700, .bg-amber-600,
+  [data-on-accent="true"], .gpl-emerald-gem, .gpl-ruby-gem, .al-sagha-btn-primary, .al-sagha-btn-blue, .al-sagha-btn-whatsapp
+)):not(:is(
+  .bg-\[\#B38728\], .bg-\[\#B8892D\], .bg-\[\#B8860B\], .bg-\[\#8C6A22\], .bg-\[\#15803D\], .bg-\[\#047857\], .bg-\[\#1E40AF\], .bg-\[\#254E7A\], .bg-\[\#B91C1C\],
+  .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-green-700, .bg-red-600, .bg-red-700, .bg-rose-600, .bg-blue-600, .bg-blue-700, .bg-amber-600,
+  [data-on-accent="true"], .gpl-emerald-gem, .gpl-ruby-gem, .al-sagha-btn-primary, .al-sagha-btn-blue, .al-sagha-btn-whatsapp
+) *) {
+  color: #141416 !important;
+}
+
+html.light :is(
+  .text-\[\#D4D7DE\], .text-\[\#D6DAE2\], .text-\[\#C8CBD2\], .text-\[\#D0D4DC\], .text-\[\#B8BDC8\], .text-\[\#B0B5BF\],
+  .text-zinc-300, .text-slate-300, .text-gray-300
+):not(.al-sagha-surface *):not([data-preserve-dark="true"] *):not(:is(
+  .bg-\[\#B38728\], .bg-\[\#B8892D\], .bg-\[\#B8860B\], .bg-\[\#15803D\], .bg-\[\#047857\], .bg-\[\#1E40AF\], .bg-\[\#254E7A\],
+  .bg-emerald-600, .bg-red-600, .bg-blue-600, [data-on-accent="true"]
+) *) {
+  color: #3B372E !important;
+}
+
+html.light :is(
+  .text-\[\#A1A7B3\], .text-\[\#8A8F99\], .text-\[\#8E94A0\], .text-zinc-400, .text-slate-400, .text-gray-400
+):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  color: #6B6352 !important;
+}
+
+html.light :is(
+  .text-\[\#D4AF37\], .text-\[\#D4A847\], .text-\[\#DFBE6F\], .text-\[\#E6CE8A\], .text-\[\#F0DC9E\],
+  .text-\[\#F2DF9F\], .text-\[\#F5C443\], .text-\[\#C9A24B\], .text-amber-300, .text-amber-400, .text-yellow-400
+):not(.al-sagha-surface *):not(.goldprice-pill-active):not(.goldprice-btn-gold):not(.gpl-radiant-btn) {
+  color: #9A6B0E !important;
+}
+
+/* Bullish / Bearish Text Contrast in Light Mode */
+html.light :is(.text-emerald-300, .text-emerald-400, .text-green-400):not(.al-sagha-surface *) {
+  color: #047857 !important;
+}
+
+html.light :is(.text-rose-300, .text-rose-400, .text-red-400):not(.al-sagha-surface *) {
+  color: #BE123C !important;
+}
+
+/* Native Form Controls & Tables outside Al-Sagha */
+html.light :is(input, select, textarea):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  color: #171614;
+  border-color: #DFD2B7;
+}
+
+html.light :is(input, select, textarea):focus:not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+  border-color: #B8892D;
+}
+
+html.light select option {
+  background-color: #FFFFFF;
+  color: #171614;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ticker,
+  .skeleton-shimmer,
+  .animate-slideUp,
+  .animate-fadeIn,
+  .animate-pulse,
+  .animate-ping,
+  .gp-nav-wave-pill,
+  .gp-nav-icon-3d,
+  .bento-card,
+  .bento-card-gold,
+  .goldprice-card,
+  .goldprice-btn-gold,
+  .goldprice-btn-dark,
+  .goldprice-table-row-21k,
+  .goldprice-card-21k-3d {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Mobile WebView / Touch Viewport Unified Design System & Scroll Jank Mitigation */
+@media (max-width: 1023px) {
+  .goldprice-page-bg {
+    background-attachment: scroll !important;
+  }
+
+  .goldprice-panel,
+  .bento-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: linear-gradient(162deg, #13141B 0%, #0A0A0E 100%);
+    border-radius: var(--gp-radius-panel, 1.125rem);
+    border-color: rgba(214, 218, 226, 0.10);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .goldprice-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: linear-gradient(165deg, #14151D 0%, #0B0B10 100%);
+    border-radius: var(--gp-radius-card, 0.875rem);
+    border-color: rgba(214, 218, 226, 0.10);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  .goldprice-panel-gold,
+  .goldprice-card-gold {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(242, 223, 159, 0.16);
+  }
+
+  .gp-nav-glass {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: linear-gradient(180deg, rgba(18, 19, 26, 0.96) 0%, rgba(9, 9, 13, 0.98) 100%);
+  }
+
+  html.light .goldprice-panel,
+  html.light .goldprice-card,
+  html.light .bento-card {
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    background: linear-gradient(148deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.66) 55%, rgba(248, 248, 251, 0.80) 100%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.94) !important;
+    box-shadow:
+      0 0 0 1px rgba(190, 178, 152, 0.24),
+      inset 0 2px 3px rgba(255, 255, 255, 1),
+      inset 0 -3px 6px rgba(175, 165, 144, 0.16),
+      0 14px 32px -12px rgba(24, 24, 27, 0.12) !important;
+  }
+
+  html.light .goldprice-panel-gold,
+  html.light .goldprice-card-gold {
+    backdrop-filter: blur(20px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(165%) !important;
+  }
+}
+
+/* Gentle Spatial Float for Ambient 3D Crystal Orbs */
+@keyframes gplCrystalFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(2deg);
+  }
+}
+
+.gpl-crystal-float {
+  animation: gplCrystalFloat 7.5s ease-in-out infinite;
+}
+
+.gpl-crystal-float-delayed {
+  animation: gplCrystalFloat 9.2s ease-in-out 2s infinite;
+}

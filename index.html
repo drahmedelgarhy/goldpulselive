@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="light" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="نبض الذهب مباشر" />
+    <meta name="application-name" content="نبض الذهب مباشر | GoldPulse Live" />
+    <script>
+      /* ES5-safe Legacy Browser Runtime Polyfills */
+      (function () {
+        if (typeof globalThis === 'undefined') {
+          try { window.globalThis = window; } catch (_) {}
+        }
+        if (typeof Object.hasOwn !== 'function') {
+          Object.hasOwn = function (obj, prop) {
+            return obj != null && Object.prototype.hasOwnProperty.call(Object(obj), prop);
+          };
+        }
+        if (typeof window.structuredClone !== 'function') {
+          window.structuredClone = function (value) {
+            if (value === null || typeof value !== 'object') return value;
+            if (value instanceof Date) return new Date(value.getTime());
+            if (value instanceof RegExp) return new RegExp(value.source, value.flags);
+            try { return JSON.parse(JSON.stringify(value)); } catch (_) { return value; }
+          };
+        }
+        if (!Array.prototype.at) {
+          Object.defineProperty(Array.prototype, 'at', {
+            value: function (n) {
+              n = Math.trunc(n) || 0;
+              if (n < 0) n += this.length;
+              if (n < 0 || n >= this.length) return undefined;
+              return this[n];
+            },
+            writable: true, enumerable: false, configurable: true
+          });
+        }
+        if (!String.prototype.at) {
+          Object.defineProperty(String.prototype, 'at', {
+            value: function (n) {
+              n = Math.trunc(n) || 0;
+              if (n < 0) n += this.length;
+              if (n < 0 || n >= this.length) return undefined;
+              return this.charAt(n);
+            },
+            writable: true, enumerable: false, configurable: true
+          });
+        }
+        if (!String.prototype.replaceAll) {
+          Object.defineProperty(String.prototype, 'replaceAll', {
+            value: function (search, replacement) {
+              if (search instanceof RegExp) {
+                if (!search.global) throw new TypeError('replaceAll called with non-global RegExp');
+                return this.replace(search, replacement);
+              }
+              return this.split(String(search)).join(String(replacement));
+            },
+            writable: true, enumerable: false, configurable: true
+          });
+        }
+      })();
+    </script>
+    <script>
+      /* Pure White & Radiant Gold Default Theme Boot */
+      (function () {
+        try {
+          var key = 'goldpulselive_theme_preference';
+          var pref = localStorage.getItem(key);
+          if (pref !== 'light' && pref !== 'dark' && pref !== 'auto') {
+            pref = 'light';
+          }
+          var resolved = pref === 'dark' ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.classList.remove('light', 'dark');
+          root.classList.add(resolved);
+          root.dataset.theme = resolved;
+          root.dataset.themePreference = pref;
+          root.style.colorScheme = resolved;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) {
+            meta.setAttribute('content', resolved === 'light' ? '#FFFFFF' : '#12100C');
+          }
+        } catch (_) {
+          document.documentElement.classList.remove('dark');
+          document.documentElement.classList.add('light');
+        }
+      })();
+    </script>
+    <script>
+      /* Pre-React Boot Watchdog & Diagnostics Bridge */
+      (function () {
+        var bootStartMs = Date.now();
+        var state = {
+          bootStartMs: bootStartMs,
+          mounted: false,
+          startupDurationMs: 0,
+          errors: [],
+          failedResources: [],
+          slowTimer: null,
+          stallTimer: null,
+        };
+
+        function sanitizeMsg(raw) {
+          return String(raw || '')
+            .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, 'Bearer [redacted]')
+            .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
+            .slice(0, 220);
+        }
+
+        function isArabicUi() {
+          try {
+            var lang = document.documentElement.lang || localStorage.getItem('goldpulse_lang') || 'ar';
+            return lang !== 'en';
+          } catch (_) {
+            return true;
+          }
+        }
+
+        function makeBootErrorId() {
+          var t = Date.now().toString(36).toUpperCase().slice(-6);
+          var r = Math.random().toString(36).slice(2, 6).toUpperCase();
+          return 'GPL-BOOT-' + t + '-' + (r || '0000');
+        }
+
+        function safeRetryReload(clean) {
+          var tasks = [];
+          if (clean) {
+            try {
+              if ('caches' in window && window.caches && window.caches.keys) {
+                tasks.push(window.caches.keys().then(function (keys) {
+                  return Promise.all(keys.map(function (k) { return window.caches.delete(k); }));
+                }).catch(function () {}));
+              }
+              if ('serviceWorker' in navigator && navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                tasks.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                }).catch(function () {}));
+              }
+            } catch (_) {}
+          }
+          var done = false;
+          function go() { if (!done) { done = true; window.location.reload(); } }
+          window.setTimeout(go, 1200);
+          if (tasks.length && typeof Promise !== 'undefined') {
+            Promise.all(tasks).then(go, go);
+          } else {
+            go();
+          }
+        }
+
+        function renderRecoveryScreen(reason, stage, errorId, forceOverwrite) {
+          if (state.mounted) return;
+          var root = document.getElementById('root');
+          if (!root) return;
+          var stillPlaceholder = !!document.getElementById('gp-boot-slow-hint') || root.children.length === 0;
+          if (!stillPlaceholder && !forceOverwrite) return;
+          var ar = isArabicUi();
+          var diagId = errorId || makeBootErrorId();
+          var diagStage = sanitizeMsg(stage || 'boot_init').slice(0, 48);
+          root.innerHTML =
+            '<div dir="' + (ar ? 'rtl' : 'ltr') + '" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#FFFFFF;color:#141416;font-family:Tajawal,Cairo,system-ui,sans-serif;padding:28px 20px;text-align:center;box-sizing:border-box;">' +
+              '<img src="/brand/goldpulselive-emblem.svg" alt="نبض الذهب مباشر" width="64" height="64" style="width:64px;height:64px;" />' +
+              '<div style="font-size:19px;font-weight:800;color:#141416;">' +
+                (ar ? 'تعذر إكمال تحميل نبض الذهب مباشر' : 'Unable to Finish Loading GoldPulse Live') +
+              '</div>' +
+              '<div style="max-width:360px;font-size:13.5px;line-height:1.7;color:#5A5343;">' +
+                (ar ? 'حدث تأخير مؤقت أثناء تشغيل الواجهة. يمكنك إعادة المحاولة أو تنظيف الكاش.' : 'A temporary loading issue occurred. Tap Retry or Clean Reload below.') +
+              '</div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:6px;">' +
+                '<button id="gp-boot-retry-btn" type="button" style="padding:12px 24px;border-radius:999px;border:none;background:linear-gradient(135deg,#D4AF37,#F1CF66,#B8860B);color:#1A1405;font-weight:800;font-size:13px;cursor:pointer;">' +
+                  (ar ? 'إعادة المحاولة' : 'Retry') +
+                '</button>' +
+                '<button id="gp-boot-clean-btn" type="button" style="padding:12px 22px;border-radius:999px;border:1px solid #E5CE86;background:#FFFDF7;color:#7A580A;font-weight:700;font-size:13px;cursor:pointer;">' +
+                  (ar ? 'تنظيف الكاش وإعادة التشغيل' : 'Clean Reload') +
+                '</button>' +
+              '</div>' +
+              '<div dir="ltr" style="font-size:11px;color:#8E7D57;font-family:ui-monospace,monospace;">' + diagId + ' · ' + diagStage + '</div>' +
+            '</div>';
+          var retryBtn = document.getElementById('gp-boot-retry-btn');
+          var cleanBtn = document.getElementById('gp-boot-clean-btn');
+          if (retryBtn) retryBtn.onclick = function () { safeRetryReload(false); };
+          if (cleanBtn) cleanBtn.onclick = function () { safeRetryReload(true); };
+        }
+
+        state.slowTimer = window.setTimeout(function () {
+          if (state.mounted) return;
+          var hintEl = document.getElementById('gp-boot-slow-hint');
+          if (hintEl) hintEl.style.display = 'flex';
+        }, 7000);
+        state.stallTimer = window.setTimeout(function () {
+          if (!state.mounted) renderRecoveryScreen('boot_watchdog_timeout_22s', 'boot_watchdog_timeout_22s');
+        }, 22000);
+
+        window.__GP_BOOT__ = {
+          state: state,
+          markMounted: function () {
+            if (state.mounted) return state.startupDurationMs;
+            state.mounted = true;
+            state.startupDurationMs = Math.max(1, Date.now() - state.bootStartMs);
+            if (state.slowTimer) { window.clearTimeout(state.slowTimer); state.slowTimer = null; }
+            if (state.stallTimer) { window.clearTimeout(state.stallTimer); state.stallTimer = null; }
+            return state.startupDurationMs;
+          },
+          showFatalRecovery: function (reason, stack, meta) {
+            state.mounted = false;
+            renderRecoveryScreen(reason || 'react_mount_exception', (meta && meta.stage) || 'react_mount_exception', meta && meta.errorId, true);
+          },
+          requestCleanReload: function () { safeRetryReload(true); },
+        };
+      })();
+    </script>
+    <style>
+      html, body, #root { margin: 0; padding: 0; min-height: 100%; background-color: #FFFFFF; color: #141416; color-scheme: light; }
+      html.light, html.light body { background-color: #FFFFFF; color: #141416; color-scheme: light; }
+      html.dark, html.dark body { background-color: #12100C; color: #FAF6EC; color-scheme: dark; }
+      @keyframes gpBootSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(220%); } }
+    </style>
+    <meta name="description" content="نبض الذهب مباشر (goldpulselive.com): سعر الذهب لحظة بلحظة في مصر والسعودية والإمارات والعالم لعيارات 24 و21 و18، الجنيه الذهب، السبائك، التحليل الفني المباشر، تحليل الشارت بالذكاء الاصطناعي، ومجتمع نبض الذهب." />
+    <script>
+      (function () {
+        if (typeof window === 'undefined') return;
+        window.__GP_DEFERRED_PWA_PROMPT__ = window.__GP_DEFERRED_PWA_PROMPT__ || null;
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          window.__GP_DEFERRED_PWA_PROMPT__ = e;
+          try { window.dispatchEvent(new Event('gp:pwa-prompt-ready')); } catch (_) {}
+        });
+        window.addEventListener('appinstalled', function () {
+          window.__GP_DEFERRED_PWA_PROMPT__ = null;
+          window.__GP_PWA_INSTALLED__ = true;
+          try { window.dispatchEvent(new Event('gp:pwa-installed')); } catch (_) {}
+        });
+      })();
+    </script>
+    <link rel="canonical" href="https://goldpulselive.com/" />
+    <link rel="alternate" hreflang="ar" href="https://goldpulselive.com/" />
+    <link rel="alternate" hreflang="en" href="https://goldpulselive.com/en" />
+    <link rel="alternate" hreflang="x-default" href="https://goldpulselive.com/" />
+    <link rel="icon" href="/favicon.ico?v=gpl1" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=gpl1" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=gpl1" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=gpl1" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=gpl1" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="نبض الذهب مباشر | GoldPulse Live" />
+    <meta property="og:url" content="https://goldpulselive.com/" />
+    <meta property="og:locale" content="ar_AR" />
+    <meta property="og:title" content="نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات" />
+    <meta property="og:description" content="تابع سعر الذهب لحظة بلحظة في مصر والسعودية والإمارات والعالم مع التحليل الفني المباشر ومحلل الشارت بالذكاء الاصطناعي ومجتمع نبض الذهب." />
+    <meta property="og:image" content="https://goldpulselive.com/og-goldpulselive.png?v=gpl1" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات" />
+    <meta name="twitter:description" content="تابع سعر الذهب لحظة بلحظة في مصر والسعودية والإمارات والعالم مع التحليل الفني المباشر ومحلل الشارت بالذكاء الاصطناعي ومجتمع نبض الذهب." />
+    <meta name="twitter:image" content="https://goldpulselive.com/og-goldpulselive.png?v=gpl1" />
+    <title>نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700&display=swap" />
+  </head>
+  <body class="bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased selection:bg-[#D4AF37]/25 selection:text-[#141416]">
+    <!--GP_SSR_INIT_SLOT-->
+    <div id="root"><!--GP_SSR_ROOT_START-->
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#FFFFFF;color:#141416;font-family:'Tajawal','Cairo',system-ui,sans-serif;padding:24px;text-align:center;box-sizing:border-box;">
+        <div style="width:68px;height:68px;border-radius:22px;border:1.5px solid rgba(212,175,55,0.45);background:linear-gradient(145deg,#FFFFFF,#FFFDF5,#FBF2D5);box-shadow:0 10px 30px rgba(212,175,55,0.18);display:flex;align-items:center;justify-content:center;padding:8px;">
+          <img src="/brand/goldpulselive-emblem.svg" alt="نبض الذهب مباشر" width="50" height="50" style="width:50px;height:50px;object-fit:contain;" />
+        </div>
+        <div style="font-size:17px;font-weight:800;color:#141416;">نبض الذهب مباشر — GoldPulse Live</div>
+        <div style="width:160px;height:3.5px;border-radius:999px;background:#F4EBD0;overflow:hidden;">
+          <div style="width:45%;height:100%;border-radius:999px;background:linear-gradient(90deg,#B8860B,#F1CF66,#D4AF37);animation:gpBootSlide 1.3s ease-in-out infinite;"></div>
+        </div>
+        <div style="font-size:13px;color:#6E634C;font-weight:500;">جارٍ تحميل أسعار الذهب المباشرة في مصر والسعودية والإمارات...</div>
+        <div id="gp-boot-slow-hint" style="display:none;flex-direction:column;align-items:center;gap:10px;margin-top:8px;">
+          <div style="font-size:12px;color:#9A6B0E;">ما زال التحميل جارياً — اضغط لإعادة المحاولة إذا كان الاتصال بطيئاً</div>
+          <button type="button" onclick="window.location.reload()" style="padding:9px 20px;border-radius:999px;border:1px solid #D4AF37;background:#FFFDF6;color:#7A580A;font-weight:700;font-size:12px;cursor:pointer;">إعادة المحاولة / Retry</button>
+        </div>
+      </div>
+    <!--GP_SSR_ROOT_END--></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

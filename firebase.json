@@ -1,0 +1,17 @@
+{
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "GoldPulse Live",
+        "supportEmail": "ahmed.elgarhy10@gmail.com",
+        "authorizedRedirectUris": [
+          "https://goldpulselive-76a8a.firebaseapp.com/__/auth/handler",
+          "https://goldpulselive.com/__/auth/handler",
+          "https://www.goldpulselive.com/__/auth/handler",
+          "http://localhost"
+        ]
+      }
+    }
+  }
+}
