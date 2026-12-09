@@ -7,17 +7,20 @@ import {
   Coins,
   Globe,
   Scale,
+  Search,
+  X,
 } from 'lucide-react';
 import { useAppConfig } from '../../providers/AppConfigProvider';
 import { useMarketData } from '../../providers/MarketDataProvider';
 import {
-  ALL_COUNTRIES,
   TROY_OUNCE_GRAMS,
   getCountryBySlug,
+  getOrderedCountries,
+  normalizeCountrySearchText,
   type CountryInfo,
 } from '../../data/countriesData';
 import { EgyptFairPriceGapCard } from './EgyptFairPriceGapCard';
-import { ArabFlagIcon } from '../brand/Gold3DAssets';
+import { CountryFlag } from '../common/CountryFlag';
 import { buildLocalizedPath } from '../../utils/localeUrl';
 
 export interface DynamicCountryGoldBoardProps {
@@ -37,23 +40,6 @@ const GRAM_WEIGHTS = [
   { grams: 50, labelAr: '50 جم', labelEn: '50g' },
   { grams: 100, labelAr: '100 جم', labelEn: '100g' },
   { grams: 1000, labelAr: '1 كيلو', labelEn: '1kg' },
-];
-
-const PICKER_COUNTRY_SLUGS = [
-  'egypt',
-  'saudi-arabia',
-  'uae',
-  'kuwait',
-  'qatar',
-  'jordan',
-  'bahrain',
-  'oman',
-  'morocco',
-  'algeria',
-  'iraq',
-  'tunisia',
-  'lebanon',
-  'united-states',
 ];
 
 function fmt(val: number, decimals = 2): string {
@@ -76,6 +62,8 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
   const { assets, liveMarketAssets, egyptGoldPrices, egyptLocalSnapshot, getExchangeRate } = useMarketData();
 
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [countrySearch, setCountrySearch] = useState('');
+  const [regionFilter, setRegionFilter] = useState<'all' | 'arab' | 'europe' | 'asia' | 'americas' | 'other'>('all');
   const [weightKarat, setWeightKarat] = useState<24 | 22 | 21 | 18>(selectedCountry === 'egypt' ? 21 : 24);
   const [customGrams, setCustomGrams] = useState<string>('1');
   const pickerRef = useRef<HTMLDivElement | null>(null);
@@ -83,6 +71,12 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
   useEffect(() => {
     setWeightKarat(selectedCountry === 'egypt' ? 21 : 24);
   }, [selectedCountry]);
+
+  useEffect(() => {
+    if (!pickerOpen) {
+      setCountrySearch('');
+    }
+  }, [pickerOpen]);
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
@@ -102,9 +96,6 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
   );
 
   const isEgypt = countryInfo.slug === 'egypt';
-  const isSaudi = countryInfo.slug === 'saudi-arabia';
-  const isUae = countryInfo.slug === 'uae';
-  const vectorFlagCode: 'EG' | 'SA' | 'AE' | null = isEgypt ? 'EG' : isSaudi ? 'SA' : isUae ? 'AE' : null;
 
   const xauAsset = liveMarketAssets.find((a) => a.symbol === 'XAU/USD') || assets['XAU/USD'];
   const xauUsd = xauAsset?.price || 0;
@@ -262,13 +253,46 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
   const parsedCustomGrams = Math.max(0, Number.parseFloat(customGrams.replace(',', '.')) || 0);
   const customTotalLocal = parsedCustomGrams * activeWeightUnitPrice;
 
-  const pickerCountries = useMemo(
-    () =>
-      PICKER_COUNTRY_SLUGS.map((slug) => ALL_COUNTRIES.find((c) => c.slug === slug)).filter(
-        (c): c is CountryInfo => Boolean(c)
-      ),
-    []
+  const allOrderedCountries = useMemo(() => getOrderedCountries(), []);
+
+  const regionCounts = useMemo(
+    () => ({
+      all: allOrderedCountries.length,
+      arab: allOrderedCountries.filter((c) => c.region === 'arab').length,
+      europe: allOrderedCountries.filter((c) => c.region === 'europe').length,
+      asia: allOrderedCountries.filter((c) => c.region === 'asia').length,
+      americas: allOrderedCountries.filter(
+        (c) => c.region === 'north-america' || c.region === 'south-america'
+      ).length,
+      other: allOrderedCountries.filter(
+        (c) => c.region === 'africa' || c.region === 'oceania' || c.region === 'rest-of-world'
+      ).length,
+    }),
+    [allOrderedCountries]
   );
+
+  const visibleCountries = useMemo(() => {
+    const q = normalizeCountrySearchText(countrySearch);
+    if (q) {
+      return allOrderedCountries.filter((c) =>
+        [c.nameAr, c.nameEn, c.currencyCode, c.currencyNameAr, c.currencyNameEn, c.slug].some((h) =>
+          normalizeCountrySearchText(h).includes(q)
+        )
+      );
+    }
+    if (regionFilter === 'all') return allOrderedCountries;
+    if (regionFilter === 'arab') return allOrderedCountries.filter((c) => c.region === 'arab');
+    if (regionFilter === 'europe') return allOrderedCountries.filter((c) => c.region === 'europe');
+    if (regionFilter === 'asia') return allOrderedCountries.filter((c) => c.region === 'asia');
+    if (regionFilter === 'americas') {
+      return allOrderedCountries.filter(
+        (c) => c.region === 'north-america' || c.region === 'south-america'
+      );
+    }
+    return allOrderedCountries.filter(
+      (c) => c.region === 'africa' || c.region === 'oceania' || c.region === 'rest-of-world'
+    );
+  }, [allOrderedCountries, countrySearch, regionFilter]);
 
   const DirArrow = isAr ? ArrowUpLeft : ArrowUpRight;
 
@@ -279,7 +303,7 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
       className="space-y-3.5 sm:space-y-4 min-w-0 max-w-full scroll-mt-24"
     >
       <div className="gpl-crystal-slab !rounded-[1.45rem] p-3 sm:p-5 space-y-3.5 min-w-0 max-w-full">
-        {/* TOP BAR: CLICKABLE COUNTRY FLAG BUTTON (Tap Egypt Flag -> Pick ANY Country!) */}
+        {/* TOP BAR: CLICKABLE COUNTRY FLAG BUTTON (Tap Flag -> Pick ANY of 66 Countries!) */}
         <div ref={pickerRef} className="relative flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D5CFC2]/50 dark:border-white/10 min-w-0">
           <div className="flex items-center gap-2 min-w-0 max-w-full flex-wrap">
             {/* Clickable Country Flag Button */}
@@ -289,11 +313,11 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
               aria-expanded={pickerOpen}
               className="gpl-gold3d-btn inline-flex items-center gap-2 px-3 py-2 rounded-full text-xs sm:text-sm cursor-pointer shrink-0"
             >
-              {vectorFlagCode ? (
-                <ArabFlagIcon code={vectorFlagCode} className="w-5 h-3.5" />
-              ) : (
-                <span className="text-base leading-none">{countryInfo.flag}</span>
-              )}
+              <CountryFlag
+                flag={countryInfo.flag}
+                alt={isAr ? countryInfo.nameAr : countryInfo.nameEn}
+                className="w-5 h-3.5"
+              />
               <span>{isAr ? countryInfo.nameAr : countryInfo.nameEn}</span>
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${pickerOpen ? 'rotate-180' : ''}`} />
             </button>
@@ -303,7 +327,7 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
                 {isAr ? `أسعار الذهب في ${countryInfo.nameAr}` : `${countryInfo.nameEn} Gold Prices`}
               </h2>
               <p className="text-[10px] sm:text-[11px] font-bold text-[#6E6A62] truncate">
-                {isAr ? 'اضغط على العلم لاختيار أي دولة أخرى' : 'Tap flag to switch country'}
+                {isAr ? `اضغط لاختيار أي دولة (${allOrderedCountries.length} دولة حول العالم)` : `Tap to pick any country (${allOrderedCountries.length} worldwide)`}
               </p>
             </div>
           </div>
@@ -312,9 +336,10 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
           <div className="flex flex-wrap items-center gap-1.5 max-w-full">
             <div className="hidden md:flex items-center gap-1.5">
               {[
-                { slug: 'egypt', code: 'EG' as const, ar: 'مصر', en: 'Egypt' },
-                { slug: 'saudi-arabia', code: 'SA' as const, ar: 'السعودية', en: 'KSA' },
-                { slug: 'uae', code: 'AE' as const, ar: 'الإمارات', en: 'UAE' },
+                { slug: 'egypt', iso2: 'eg', ar: 'مصر', en: 'Egypt' },
+                { slug: 'saudi-arabia', iso2: 'sa', ar: 'السعودية', en: 'KSA' },
+                { slug: 'uae', iso2: 'ae', ar: 'الإمارات', en: 'UAE' },
+                { slug: 'usa', iso2: 'us', ar: 'أمريكا', en: 'USA' },
               ].map((c) => (
                 <button
                   key={c.slug}
@@ -329,7 +354,7 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
                       : 'gpl-crystal-pill text-[#33312E] dark:text-[#DDD2BA]'
                   }`}
                 >
-                  <ArabFlagIcon code={c.code} className="w-4 h-3" />
+                  <CountryFlag iso2={c.iso2} alt={isAr ? c.ar : c.en} className="w-4 h-3" />
                   <span>{isAr ? c.ar : c.en}</span>
                 </button>
               ))}
@@ -348,12 +373,14 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
             </a>
           </div>
 
-          {/* POPOVER CRYSTAL COUNTRY FLAG PICKER (Opens when clicking the Country Flag!) */}
+          {/* POPOVER CRYSTAL COUNTRY FLAG PICKER (All 66 World Countries + Search + Region Tabs!) */}
           {pickerOpen && (
-            <div className="absolute top-full inset-x-0 mt-2 z-30 gpl-crystal-slab !bg-white/95 dark:!bg-[#191610]/95 p-3 shadow-2xl space-y-2.5">
-              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-[#D5CFC2]/50 dark:border-white/10">
+            <div className="absolute top-full inset-x-0 mt-2 z-30 gpl-crystal-slab !bg-white/95 dark:!bg-[#191610]/95 p-3 sm:p-4 shadow-2xl space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#D5CFC2]/50 dark:border-white/10">
                 <span className="text-xs font-black text-[#141416] dark:text-[#FFFDF7]">
-                  {isAr ? 'اختر الدولة لعرض جميع العيارات والأسعار:' : 'Choose a country:'}
+                  {isAr
+                    ? `اختر الدولة (${allOrderedCountries.length} دولة حول العالم):`
+                    : `Select Country (${allOrderedCountries.length} Worldwide):`}
                 </span>
                 <button
                   type="button"
@@ -361,37 +388,114 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
                     setPickerOpen(false);
                     onNavigateAllCountries();
                   }}
-                  className="text-[11px] font-extrabold text-[#8A6214] inline-flex items-center gap-1 cursor-pointer"
+                  className="text-[11px] font-extrabold text-[#18181B] dark:text-[#E4E4E7] hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Globe className="w-3.5 h-3.5" />
-                  <span>{isAr ? 'كل الدول (60+)' : 'All 60+'}</span>
+                  <span>{isAr ? 'صفحة كل الدول' : 'Full Global Table'}</span>
                 </button>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-60 overflow-y-auto">
-                {pickerCountries.map((c) => {
-                  const active = selectedCountry === c.slug;
-                  const code: 'EG' | 'SA' | 'AE' | null =
-                    c.slug === 'egypt' ? 'EG' : c.slug === 'saudi-arabia' ? 'SA' : c.slug === 'uae' ? 'AE' : null;
-                  return (
-                    <button
-                      key={c.slug}
-                      type="button"
-                      onClick={() => {
-                        onSelectCountry(c.slug);
-                        setPickerOpen(false);
-                      }}
-                      className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-extrabold text-start transition cursor-pointer ${
-                        active
-                          ? 'gpl-gold3d-pill'
-                          : 'bg-white/75 dark:bg-white/[0.05] border border-[#D5CFC2]/50 hover:border-[#C99B35]/60 text-[#18181B] dark:text-[#FFFDF7]'
-                      }`}
-                    >
-                      {code ? <ArabFlagIcon code={code} className="w-4 h-3" /> : <span className="text-sm">{c.flag}</span>}
-                      <span className="truncate">{isAr ? c.nameAr : c.nameEn}</span>
-                    </button>
-                  );
-                })}
+
+              {/* Search Input */}
+              <div className="relative flex items-center">
+                <Search
+                  className={`w-3.5 h-3.5 text-[#6E6A62] absolute pointer-events-none ${
+                    isAr ? 'right-3' : 'left-3'
+                  }`}
+                />
+                <input
+                  type="text"
+                  value={countrySearch}
+                  onChange={(e) => setCountrySearch(e.target.value)}
+                  placeholder={
+                    isAr
+                      ? 'ابحث عن أي دولة أو عملة (مثال: أمريكا، تركيا، ألمانيا، الهند، EUR، TRY)...'
+                      : 'Search country or currency (USA, UK, Turkey, Germany, EUR...)'
+                  }
+                  className={`w-full rounded-xl bg-white/90 dark:bg-white/[0.06] border border-[#D5CFC2]/75 dark:border-white/15 focus:border-[#18181B] dark:focus:border-white/40 outline-none py-1.5 text-xs font-bold text-[#141416] dark:text-[#FFFDF7] placeholder:text-[#7A756D] ${
+                    isAr ? 'pr-8 pl-8' : 'pl-8 pr-8'
+                  }`}
+                />
+                {countrySearch && (
+                  <button
+                    type="button"
+                    onClick={() => setCountrySearch('')}
+                    aria-label={isAr ? 'مسح البحث' : 'Clear search'}
+                    className={`absolute text-[#6E6A62] hover:text-[#141416] dark:hover:text-white p-0.5 cursor-pointer ${
+                      isAr ? 'left-2.5' : 'right-2.5'
+                    }`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
+
+              {/* Continent / Region Tabs */}
+              {!countrySearch.trim() && (
+                <div className="flex flex-wrap items-center gap-1">
+                  {([
+                    { id: 'all', ar: `الكل (${regionCounts.all})`, en: `All (${regionCounts.all})` },
+                    { id: 'arab', ar: `العربية (${regionCounts.arab})`, en: `Arab (${regionCounts.arab})` },
+                    { id: 'europe', ar: `أوروبا (${regionCounts.europe})`, en: `Europe (${regionCounts.europe})` },
+                    { id: 'asia', ar: `آسيا (${regionCounts.asia})`, en: `Asia (${regionCounts.asia})` },
+                    { id: 'americas', ar: `الأمريكتان (${regionCounts.americas})`, en: `Americas (${regionCounts.americas})` },
+                    { id: 'other', ar: `أفريقيا وأوقيانوسيا (${regionCounts.other})`, en: `Africa & Oceania (${regionCounts.other})` },
+                  ] as const).map((tab) => {
+                    const isTabActive = regionFilter === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setRegionFilter(tab.id)}
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition cursor-pointer ${
+                          isTabActive
+                            ? 'gpl-gold3d-pill'
+                            : 'gpl-crystal-pill text-[#33312E] dark:text-[#DDD2BA]'
+                        }`}
+                      >
+                        {isAr ? tab.ar : tab.en}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Countries Grid */}
+              {visibleCountries.length === 0 ? (
+                <div className="py-6 text-center text-xs font-bold text-[#6E6A62]">
+                  {isAr ? 'لا توجد دولة مطابقة لبحثك' : 'No matching country found'}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-1.5 max-h-72 overflow-y-auto p-1">
+                  {visibleCountries.map((c) => {
+                    const active = selectedCountry === c.slug;
+                    return (
+                      <button
+                        key={c.slug}
+                        type="button"
+                        onClick={() => {
+                          onSelectCountry(c.slug);
+                          setPickerOpen(false);
+                        }}
+                        className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-extrabold text-start transition cursor-pointer min-w-0 ${
+                          active
+                            ? 'gpl-gold3d-pill'
+                            : 'bg-white/75 dark:bg-white/[0.05] border border-[#D5CFC2]/50 hover:border-[#18181B]/45 text-[#18181B] dark:text-[#FFFDF7]'
+                        }`}
+                      >
+                        <CountryFlag
+                          flag={c.flag}
+                          alt={isAr ? c.nameAr : c.nameEn}
+                          className="w-5 h-3.5"
+                        />
+                        <span className="truncate flex-1">{isAr ? c.nameAr : c.nameEn}</span>
+                        <span dir="ltr" className="text-[9.5px] font-bold opacity-70 shrink-0">
+                          {c.currencyCode}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

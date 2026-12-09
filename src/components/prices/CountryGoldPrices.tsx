@@ -32,6 +32,7 @@ import { APP_CONFIG } from '../../config/appConfig';
 import { CountrySelectorDropdown } from '../home/CountrySelectorDropdown';
 import { InContentNativeAd } from '../ads/InContentNativeAd';
 import { ga4Service } from '../../services/ga4Service';
+import { CountryFlag } from '../common/CountryFlag';
 
 // Sub-components
 import { CountryBreadcrumb } from './CountryBreadcrumb';
@@ -581,9 +582,11 @@ export const CountryGoldPrices: React.FC<CountryGoldPricesProps> = ({
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-3 flex-wrap">
-              <span className="text-3xl sm:text-4xl" aria-hidden="true">
-                {country.flag}
-              </span>
+              <CountryFlag
+                flag={country.flag}
+                alt={isAr ? country.nameAr : country.nameEn}
+                className="w-8 h-6"
+              />
               <span>
                 {isAr
                   ? `أسعار الذهب في ${country.nameAr} اليوم`

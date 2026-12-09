@@ -8,6 +8,7 @@ import {
   normalizeCountrySearchText,
 } from '../../data/countriesData';
 import { useAppConfig } from '../../providers/AppConfigProvider';
+import { CountryFlag } from '../common/CountryFlag';
 
 export interface CountrySelectorDropdownProps {
   selectedSlug: string;
@@ -174,9 +175,11 @@ export const CountrySelectorDropdown: React.FC<CountrySelectorDropdownProps> = (
           {compact ? (
             <Globe className="w-3.5 h-3.5 text-[#C9A24B] shrink-0" aria-hidden="true" />
           ) : (
-            <span className="text-sm leading-none shrink-0" aria-hidden="true">
-              {selectedCountry.flag}
-            </span>
+            <CountryFlag
+              flag={selectedCountry.flag}
+              alt={isAr ? selectedCountry.nameAr : selectedCountry.nameEn}
+              className="w-4 h-3"
+            />
           )}
           <span className="font-extrabold text-[#F5F6F8] truncate max-w-[68px] min-[390px]:max-w-[92px] sm:max-w-[110px]">
             {isAr ? selectedCountry.nameAr : selectedCountry.nameEn}
@@ -261,9 +264,11 @@ export const CountrySelectorDropdown: React.FC<CountrySelectorDropdownProps> = (
                         }`}
                       >
                         <span className="inline-flex items-center gap-2 min-w-0 truncate">
-                          <span className="text-base leading-none shrink-0" aria-hidden="true">
-                            {country.flag}
-                          </span>
+                          <CountryFlag
+                            flag={country.flag}
+                            alt={isAr ? country.nameAr : country.nameEn}
+                            className="w-4 h-3"
+                          />
                           <span className="truncate">
                             {isAr ? country.nameAr : country.nameEn}
                           </span>

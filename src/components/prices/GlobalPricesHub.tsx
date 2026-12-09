@@ -23,6 +23,7 @@ import { updateHeadMetaData } from '../../utils/seo';
 import { buildLocalizedPath } from '../../utils/localeUrl';
 import { APP_CONFIG } from '../../config/appConfig';
 import { InContentNativeAd } from '../ads/InContentNativeAd';
+import { CountryFlag } from '../common/CountryFlag';
 
 interface GlobalPricesHubProps {
   onNavigateToGold: (slug: string) => void;
@@ -475,9 +476,7 @@ const CountryCard: React.FC<CountryCardProps> = ({
         {/* Top Header: Flag, Currency Badge */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="text-3xl sm:text-4xl shadow-sm rounded-lg leading-none">
-              {country.flag}
-            </span>
+            <CountryFlag flag={country.flag} alt={country.nameAr} className="w-8 h-6" />
             <div>
               <h3 className="font-black text-sm sm:text-base text-white transition-colors leading-snug">
                 {country.nameAr}

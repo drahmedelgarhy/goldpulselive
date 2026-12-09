@@ -32,6 +32,7 @@ import { GoldPriceLogo } from './brand/GoldPriceLogo';
 import { UserAvatar } from './UserAvatar';
 import { CommunityDmIcon } from './community/CommunityDmIcon';
 import { ThemeSwitcher } from './common/ThemeSwitcher';
+import { CountryFlag } from './common/CountryFlag';
 import { useAppConfig } from '../providers/AppConfigProvider';
 
 interface HeaderProps {
@@ -257,8 +258,8 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 } w-[340px] rounded-3xl p-3.5 z-50 ${dropdownSurface}`}
               >
                 <div className="px-2 pb-2 mb-2 border-b border-black/5 flex items-center justify-between">
-                  <span className="text-[11px] font-extrabold text-[#7D580E]">
-                    {isAr ? 'الأسواق العربية المباشرة' : 'Primary Arab Gold Markets'}
+                  <span className="text-[11px] font-extrabold text-[#18181B] dark:text-[#E4E4E7]">
+                    {isAr ? 'أسواق الذهب المباشرة (66 دولة)' : 'Live World Gold Markets (66)'}
                   </span>
                   <span className="gpl-gold3d-pill text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
                     {isAr ? 'لحظة بلحظة' : 'LIVE'}
@@ -269,6 +270,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                     { flag: '🇪🇬', titleAr: 'أسعار الذهب في مصر', subAr: 'عيار 21 · 24 · 18 · الجنيه الذهب', titleEn: 'Egypt Gold Prices', subEn: '21K · 24K · 18K · Gold Pound', tab: 'gold', slug: 'egypt' },
                     { flag: '🇸🇦', titleAr: 'أسعار الذهب في السعودية', subAr: 'تحديث مباشر بالريال السعودي (SAR)', titleEn: 'Saudi Arabia Gold Prices', subEn: 'Live SAR rates per gram', tab: 'gold', slug: 'saudi-arabia' },
                     { flag: '🇦🇪', titleAr: 'أسعار الذهب في الإمارات', subAr: 'تحديث مباشر بالدرهم الإماراتي (AED)', titleEn: 'UAE Gold Prices', subEn: 'Live Dubai & UAE AED rates', tab: 'gold', slug: 'uae' },
+                    { flag: '🇺🇸', titleAr: 'أسعار الذهب في أمريكا', subAr: 'الأونصة والعيارات بالدولار (USD)', titleEn: 'USA Gold Prices (USD)', subEn: 'Live USD spot & bullion rates', tab: 'gold', slug: 'usa' },
                   ].map((c) => (
                     <button
                       key={c.slug}
@@ -276,7 +278,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                       onClick={() => navigate(c.tab, c.slug)}
                       className="gpl-crystal-pill w-full flex items-center gap-3 p-2.5 rounded-2xl text-start cursor-pointer"
                     >
-                      <span className="text-xl leading-none">{c.flag}</span>
+                      <CountryFlag flag={c.flag} alt={isAr ? c.titleAr : c.titleEn} className="w-6 h-4" />
                       <div className="min-w-0">
                         <div className="text-xs sm:text-sm font-extrabold">{isAr ? c.titleAr : c.titleEn}</div>
                         <div className="text-[11px] text-[#66635C]">{isAr ? c.subAr : c.subEn}</div>

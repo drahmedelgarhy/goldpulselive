@@ -17,7 +17,11 @@ import {
 } from 'lucide-react';
 import { useMarketData } from '../../providers/MarketDataProvider';
 import { useAppConfig } from '../../providers/AppConfigProvider';
-import { TROY_OUNCE_GRAMS } from '../../data/countriesData';
+import {
+  TROY_OUNCE_GRAMS,
+  getCountryBySlug,
+  getOrderedCountries,
+} from '../../data/countriesData';
 import {
   fetchTechnicalSummary,
   useGoldDirectionPulse,
@@ -28,8 +32,8 @@ import { HomepageNewsSection } from '../news/HomepageNewsSection';
 import { DynamicCountryGoldBoard } from './DynamicCountryGoldBoard';
 import { LivePortfolioHomeWidget } from './LivePortfolioHomeWidget';
 import { AssetMiniIcon } from '../layout/AssetMiniIcon';
+import { CountryFlag } from '../common/CountryFlag';
 import {
-  ArabFlagIcon,
   FloatingCrystalOrbs,
   Gold3DTechnicalGauge,
 } from '../brand/Gold3DAssets';
@@ -43,8 +47,6 @@ export interface GoldPulseLiveHomeProps {
   onStartChartWithFile?: (file: File) => void;
   onNavigateToNewsArticle: (slug: string) => void;
 }
-
-type FocusCountry = 'egypt' | 'saudi-arabia' | 'uae';
 
 interface CommunityPreviewPost {
   id: string;
@@ -121,7 +123,7 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
 
   const [selectedCountry, setSelectedCountry] = useState<string>('egypt');
   const [chartSymbol, setChartSymbol] = useState<ChartMarketSymbol>('XAU/USD');
-  const [calcCountry, setCalcCountry] = useState<FocusCountry>('egypt');
+  const [calcCountry, setCalcCountry] = useState<string>('egypt');
   const [calcKarat, setCalcKarat] = useState<24 | 22 | 21 | 18>(21);
   const [calcGrams, setCalcGrams] = useState<string>('10');
   const [calcMakingFee, setCalcMakingFee] = useState<string>('0');
@@ -132,10 +134,8 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
 
   const handleSelectCountry = (slug: string) => {
     setSelectedCountry(slug);
-    if (slug === 'egypt' || slug === 'saudi-arabia' || slug === 'uae') {
-      setCalcCountry(slug);
-      setCalcKarat(slug === 'egypt' ? 21 : 24);
-    }
+    setCalcCountry(slug);
+    setCalcKarat(slug === 'egypt' ? 21 : 24);
   };
 
   // Switch the interactive chart directly when tapping any of the top 4 market cards
@@ -179,67 +179,50 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
 
   const egpRate = (usdEgpAsset?.price && usdEgpAsset.price > 0 ? usdEgpAsset.price : 0) || getExchangeRate('EGP', 50.15);
   const egpPct = usdEgpAsset?.changePercent ?? 0;
-  const sarRate = getExchangeRate('SAR', 3.75);
-  const aedRate = getExchangeRate('AED', 3.6725);
   const eurRate = eurAsset?.price || 0;
   const eurPct = eurAsset?.changePercent ?? 0;
 
-  const marketCards = useMemo(() => {
+  const allCountries = useMemo(() => getOrderedCountries(), []);
+
+  const calcMarket = useMemo(() => {
+    const c = getCountryBySlug(calcCountry) || getCountryBySlug('egypt')!;
     const gramUsd24 = xauUsd > 0 ? xauUsd / TROY_OUNCE_GRAMS : 0;
-    const findEgKarat = (k: string) =>
-      egyptGoldPrices.find((p) => String(p.karat).includes(k));
-    const eg24Sell = findEgKarat('24')?.sellPrice || gramUsd24 * egpRate;
-    const eg22Sell = findEgKarat('22')?.sellPrice || eg24Sell * (22 / 24);
-    const eg21Sell = findEgKarat('21')?.sellPrice || eg24Sell * (21 / 24);
-    const eg18Sell = findEgKarat('18')?.sellPrice || eg24Sell * (18 / 24);
-
-    const ksa24 = gramUsd24 * sarRate;
-    const uae24 = gramUsd24 * aedRate;
-
-    return {
-      egypt: {
-        slug: 'egypt' as FocusCountry,
-        code: 'EG' as const,
-        nameAr: 'مصر',
-        nameEn: 'Egypt',
-        currencyAr: 'ج.م',
-        currencyEn: 'EGP',
+    if (c.slug === 'egypt') {
+      const findEgKarat = (k: string) =>
+        egyptGoldPrices.find((p) => String(p.karat).includes(k));
+      const eg24Sell = findEgKarat('24')?.sellPrice || gramUsd24 * egpRate;
+      const eg22Sell = findEgKarat('22')?.sellPrice || eg24Sell * (22 / 24);
+      const eg21Sell = findEgKarat('21')?.sellPrice || eg24Sell * (21 / 24);
+      const eg18Sell = findEgKarat('18')?.sellPrice || eg24Sell * (18 / 24);
+      return {
+        slug: c.slug,
+        nameAr: c.nameAr,
+        nameEn: c.nameEn,
+        currencyAr: c.symbolNative || c.currencyCode,
+        currencyEn: c.currencyCode,
         decimals: 0,
         k24: eg24Sell,
         k22: eg22Sell,
         k21: eg21Sell,
         k18: eg18Sell,
-      },
-      'saudi-arabia': {
-        slug: 'saudi-arabia' as FocusCountry,
-        code: 'SA' as const,
-        nameAr: 'السعودية',
-        nameEn: 'Saudi Arabia',
-        currencyAr: 'ر.س',
-        currencyEn: 'SAR',
-        decimals: 2,
-        k24: ksa24,
-        k22: ksa24 * (22 / 24),
-        k21: ksa24 * (21 / 24),
-        k18: ksa24 * (18 / 24),
-      },
-      uae: {
-        slug: 'uae' as FocusCountry,
-        code: 'AE' as const,
-        nameAr: 'الإمارات',
-        nameEn: 'UAE',
-        currencyAr: 'د.إ',
-        currencyEn: 'AED',
-        decimals: 2,
-        k24: uae24,
-        k22: uae24 * (22 / 24),
-        k21: uae24 * (21 / 24),
-        k18: uae24 * (18 / 24),
-      },
-    };
-  }, [xauUsd, egpRate, sarRate, aedRate, egyptGoldPrices]);
+      };
+    }
 
-  const calcMarket = marketCards[calcCountry];
+    const fx = getExchangeRate(c.currencyCode, c.defaultExchangeRate);
+    const k24 = gramUsd24 * fx;
+    return {
+      slug: c.slug,
+      nameAr: c.nameAr,
+      nameEn: c.nameEn,
+      currencyAr: c.symbolNative || c.currencyCode,
+      currencyEn: c.currencyCode,
+      decimals: c.currencyDecimals ?? 2,
+      k24,
+      k22: k24 * (22 / 24),
+      k21: k24 * (21 / 24),
+      k18: k24 * (18 / 24),
+    };
+  }, [calcCountry, xauUsd, egpRate, egyptGoldPrices, getExchangeRate]);
   const calcUnitPrice =
     calcKarat === 24
       ? calcMarket.k24
@@ -546,26 +529,57 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5">
-              {(['egypt', 'saudi-arabia', 'uae'] as FocusCountry[]).map((slug) => {
-                const m = marketCards[slug];
-                const active = calcCountry === slug;
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 min-w-0">
+              {([
+                { slug: 'egypt', iso2: 'eg', nameAr: 'مصر', nameEn: 'Egypt' },
+                { slug: 'saudi-arabia', iso2: 'sa', nameAr: 'السعودية', nameEn: 'KSA' },
+                { slug: 'uae', iso2: 'ae', nameAr: 'الإمارات', nameEn: 'UAE' },
+              ] as const).map((m) => {
+                const active = calcCountry === m.slug;
                 return (
                   <button
-                    key={slug}
+                    key={m.slug}
                     type="button"
-                    onClick={() => setCalcCountry(slug)}
-                    className={`inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-full text-[11px] font-extrabold transition cursor-pointer ${
+                    onClick={() => {
+                      setCalcCountry(m.slug);
+                      setCalcKarat(m.slug === 'egypt' ? 21 : 24);
+                    }}
+                    className={`inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-full text-[11px] font-extrabold transition cursor-pointer min-w-0 ${
                       active
                         ? 'gpl-gold3d-btn'
                         : 'gpl-crystal-pill text-[#2B2926] dark:text-[#E5DAC2]'
                     }`}
                   >
-                    <ArabFlagIcon code={m.code} className="w-4 h-3" />
+                    <CountryFlag iso2={m.iso2} alt={isAr ? m.nameAr : m.nameEn} className="w-4 h-3" />
                     <span className="truncate">{isAr ? m.nameAr : m.nameEn}</span>
                   </button>
                 );
               })}
+
+              <select
+                aria-label={isAr ? 'اختر أي دولة للحاسبة' : 'Select calculator country'}
+                value={calcCountry}
+                onChange={(e) => {
+                  const slug = e.target.value;
+                  setCalcCountry(slug);
+                  setCalcKarat(slug === 'egypt' ? 21 : 24);
+                }}
+                className={`py-2 px-2 rounded-full text-[11px] font-extrabold outline-none transition cursor-pointer truncate min-w-0 ${
+                  !['egypt', 'saudi-arabia', 'uae'].includes(calcCountry)
+                    ? 'gpl-gold3d-btn !text-white'
+                    : 'gpl-crystal-pill text-[#2B2926] dark:text-[#E5DAC2]'
+                }`}
+              >
+                {allCountries.map((c) => (
+                  <option
+                    key={c.slug}
+                    value={c.slug}
+                    className="bg-white text-[#141416] dark:bg-[#18181B] dark:text-[#FFFDF7]"
+                  >
+                    {isAr ? `${c.nameAr} (${c.currencyCode})` : `${c.nameEn} (${c.currencyCode})`}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div className="grid grid-cols-4 gap-1.5">
