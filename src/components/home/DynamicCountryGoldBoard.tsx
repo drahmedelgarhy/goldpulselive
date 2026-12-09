@@ -280,8 +280,8 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
     >
       <div className="gpl-crystal-slab !rounded-[1.45rem] p-3 sm:p-5 space-y-3.5 min-w-0 max-w-full">
         {/* TOP BAR: CLICKABLE COUNTRY FLAG BUTTON (Tap Egypt Flag -> Pick ANY Country!) */}
-        <div ref={pickerRef} className="relative flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D5CFC2]/50 dark:border-white/10">
-          <div className="flex items-center gap-2 min-w-0">
+        <div ref={pickerRef} className="relative flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D5CFC2]/50 dark:border-white/10 min-w-0">
+          <div className="flex items-center gap-2 min-w-0 max-w-full flex-wrap">
             {/* Clickable Country Flag Button */}
             <button
               type="button"
@@ -309,7 +309,7 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
           </div>
 
           {/* Quick Flag Shortcuts on larger screens + Full Page link */}
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 max-w-full">
             <div className="hidden md:flex items-center gap-1.5">
               {[
                 { slug: 'egypt', code: 'EG' as const, ar: 'مصر', en: 'Egypt' },

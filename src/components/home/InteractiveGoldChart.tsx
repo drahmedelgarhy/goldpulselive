@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useId } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useId, useRef } from 'react';
 import { useMarketData } from '../../providers/MarketDataProvider';
 import { useAppConfig, useTheme } from '../../providers/AppConfigProvider';
 import { fetchMarketHistory, HistoryPoint, HistoryRange } from '../../services/marketHistoryService';
@@ -141,17 +141,29 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
     { id: 'ALL', labelAr: 'الكل', labelEn: 'ALL' },
   ];
 
+  const reqIdRef = useRef(0);
+
   const loadHistory = useCallback(async () => {
+    const reqId = ++reqIdRef.current;
+    const requestedSymbol = activeSymbol;
     setLoading(true);
     setHoveredIdx(null);
     const res = await fetchMarketHistory({
-      symbol: activeSymbol,
+      symbol: requestedSymbol,
       range: timeframe,
       currency: 'USD',
       unit: assetMeta.unit,
     });
 
-    if (res.success && Array.isArray(res.points) && res.points.length > 0) {
+    if (reqId !== reqIdRef.current) return;
+
+    const returnedSym = (res.symbol || requestedSymbol).toUpperCase();
+    if (
+      res.success &&
+      returnedSym === requestedSymbol.toUpperCase() &&
+      Array.isArray(res.points) &&
+      res.points.length > 0
+    ) {
       setPoints(res.points);
       setSourceName(res.source || '');
       setCachedFlag(Boolean(res.cached));
@@ -168,46 +180,54 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
   }, [activeSymbol, assetMeta.unit, timeframe]);
 
   useEffect(() => {
+    setPoints([]);
     void loadHistory();
   }, [loadHistory]);
 
   const series = useMemo(() => {
     if (points.length > 0) {
-      const mapped = points.map((pt) => {
-        const d = new Date(pt.timestamp);
-        const label =
-          timeframe === '1D'
-            ? d.toLocaleTimeString(isAr ? 'ar-EG-u-nu-latn' : 'en-US', { hour: '2-digit', minute: '2-digit' })
-            : timeframe === '1Y' || timeframe === 'ALL'
-              ? d.toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en-US', { year: '2-digit', month: 'short', day: 'numeric' })
-              : d.toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en-US', { month: 'short', day: 'numeric' });
-        const rawP = typeof pt.close === 'number' && pt.close > 0 ? pt.close : pt.price;
-        return {
-          price: Number(rawP.toFixed(assetMeta.decimals)),
-          label,
-        };
-      });
+      const mapped = points
+        .map((pt) => {
+          const d = new Date(pt.timestamp);
+          const label =
+            timeframe === '1D'
+              ? d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+              : timeframe === '1Y' || timeframe === 'ALL'
+                ? d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+                : d.toLocaleDateString('en-US', { day: '2-digit', month: 'short' });
+          const rawP = typeof pt.close === 'number' && pt.close > 0 ? pt.close : pt.price;
+          return {
+            price: Number(rawP.toFixed(assetMeta.decimals)),
+            label,
+          };
+        })
+        .filter((pt) => Number.isFinite(pt.price) && pt.price > 0);
 
       if (livePrice > 0 && mapped.length > 0) {
-        mapped[mapped.length - 1] = {
-          price: Number(livePrice.toFixed(assetMeta.decimals)),
-          label: isAr ? 'الآن' : 'Live',
-        };
+        const prevEnd = mapped[mapped.length - 1].price;
+        if (prevEnd > 0 && livePrice / prevEnd > 0.5 && livePrice / prevEnd < 2.0) {
+          mapped[mapped.length - 1] = {
+            price: Number(livePrice.toFixed(assetMeta.decimals)),
+            label: isAr ? 'الآن' : 'Live',
+          };
+        }
       }
       return mapped;
     }
 
-    // Fallback to live asset sparkline if external historical feed has no candles for an FX pair
-    const spark = basicAsset?.sparkline;
+    // Fallback to live asset sparkline only when not loading and sparkline exists
+    const spark = !loading ? basicAsset?.sparkline : undefined;
     if (Array.isArray(spark) && spark.length >= 4) {
-      return spark.map((v, i) => ({
-        price: Number(Number(v).toFixed(assetMeta.decimals)),
-        label: i === spark.length - 1 ? (isAr ? 'الآن' : 'Live') : `#${i + 1}`,
-      }));
+      return spark
+        .map((v, i) => ({
+          price: Number(Number(v).toFixed(assetMeta.decimals)),
+          label: i === spark.length - 1 ? (isAr ? 'الآن' : 'Live') : `#${i + 1}`,
+        }))
+        .filter((pt) => Number.isFinite(pt.price) && pt.price > 0);
     }
 
     return [];
-  }, [points, timeframe, isAr, livePrice, assetMeta.decimals, basicAsset?.sparkline]);
+  }, [points, timeframe, isAr, livePrice, assetMeta.decimals, basicAsset?.sparkline, loading]);
 
   const fmtPrice = (val: number) =>
     `${assetMeta.prefix}${val.toLocaleString('en-US', {
@@ -229,7 +249,7 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
   const rawMax = prices.length ? Math.max(...prices) : 1;
   const span = rawMax - rawMin;
   const margin = span > 0 ? span * 0.14 : Math.max(0.01, Math.abs(rawMax) * 0.01);
-  const minVal = rawMin - margin;
+  const minVal = rawMin >= 0 ? Math.max(0, rawMin - margin) : rawMin - margin;
   const maxVal = rawMax + margin;
   const range = maxVal - minVal || 1;
 
@@ -398,8 +418,8 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
           >
             <defs>
               <linearGradient id={`chartArea_${uid}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={isLight ? '#D4A847' : '#E5BE62'} stopOpacity="0.42" />
-                <stop offset="68%" stopColor={isLight ? '#E8CF8E' : '#8C6A22'} stopOpacity="0.14" />
+                <stop offset="0%" stopColor={isLight ? '#18181B' : '#F4F4F6'} stopOpacity={isLight ? '0.16' : '0.24'} />
+                <stop offset="68%" stopColor={isLight ? '#18181B' : '#A1A1AA'} stopOpacity={isLight ? '0.06' : '0.08'} />
                 <stop offset="100%" stopColor={isLight ? '#FFFFFF' : '#050506'} stopOpacity="0" />
               </linearGradient>
             </defs>
@@ -412,14 +432,14 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
                   y1={t.y}
                   x2={padL + plotW}
                   y2={t.y}
-                  stroke={isLight ? 'rgba(166,128,48,0.18)' : 'rgba(214,218,226,0.14)'}
+                  stroke={isLight ? 'rgba(24,24,27,0.12)' : 'rgba(244,244,246,0.12)'}
                   strokeDasharray="3 4"
                   strokeWidth="1"
                 />
                 <text
                   x={padL + plotW + 6}
                   y={t.y + 4}
-                  fill={isLight ? '#5C564B' : '#8E94A0'}
+                  fill={isLight ? '#52525B' : '#A1A1AA'}
                   fontSize="10"
                   fontWeight="700"
                   className="gp-num tabular-nums"
@@ -433,7 +453,7 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
             ))}
 
             {/* X-Axis Labels */}
-            {xTickIndices.map((idx) => {
+            {xTickIndices.map((idx, posIdx) => {
               const pt = coords[idx];
               if (!pt) return null;
               return (
@@ -441,8 +461,8 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
                   key={idx}
                   x={pt.x}
                   y={height - 5}
-                  textAnchor="middle"
-                  fill={isLight ? '#5C564B' : '#8E94A0'}
+                  textAnchor={posIdx === 0 ? 'start' : posIdx === xTickIndices.length - 1 ? 'end' : 'middle'}
+                  fill={isLight ? '#52525B' : '#A1A1AA'}
                   fontSize="10"
                   fontWeight="700"
                   className="gp-num tabular-nums"
@@ -452,14 +472,14 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
               );
             })}
 
-            {/* Translucent 24K Gold Area Fill */}
+            {/* Translucent Obsidian Area Fill */}
             <path d={areaPath} fill={`url(#chartArea_${uid})`} />
 
-            {/* Smooth Metallic Gold Curve */}
+            {/* Smooth High-Contrast Curve */}
             <path
               d={linePath}
               fill="none"
-              stroke={isLight ? '#B08221' : '#E6C473'}
+              stroke={isLight ? '#18181B' : '#F4F4F6'}
               strokeWidth="2.6"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -473,15 +493,15 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
                   y1={padT}
                   x2={activePt.x}
                   y2={padT + plotH}
-                  stroke="rgba(176,130,33,0.55)"
+                  stroke={isLight ? 'rgba(24,24,27,0.45)' : 'rgba(244,244,246,0.45)'}
                   strokeDasharray="3 3"
                 />
                 <circle
                   cx={activePt.x}
                   cy={activePt.y}
                   r="5.5"
-                  fill="#FFFFFF"
-                  stroke="#B08221"
+                  fill={isLight ? '#FFFFFF' : '#18181B'}
+                  stroke={isLight ? '#18181B' : '#F4F4F6'}
                   strokeWidth="2.5"
                 />
               </g>
@@ -490,8 +510,20 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
             {/* Terminal Live Beacon */}
             {lastPt && (
               <>
-                <circle cx={lastPt.x} cy={lastPt.y} r="9" fill="rgba(212,168,71,0.28)" />
-                <circle cx={lastPt.x} cy={lastPt.y} r="4.8" fill="#D4A847" stroke="#FFFFFF" strokeWidth="2" />
+                <circle
+                  cx={lastPt.x}
+                  cy={lastPt.y}
+                  r="9"
+                  fill={isLight ? 'rgba(24,24,27,0.18)' : 'rgba(244,244,246,0.22)'}
+                />
+                <circle
+                  cx={lastPt.x}
+                  cy={lastPt.y}
+                  r="4.8"
+                  fill={isLight ? '#18181B' : '#F4F4F6'}
+                  stroke={isLight ? '#FFFFFF' : '#18181B'}
+                  strokeWidth="2"
+                />
               </>
             )}
 
@@ -514,11 +546,11 @@ export const InteractiveGoldChart: React.FC<InteractiveGoldChartProps> = ({
 
         {/* Crystal Floating Tooltip */}
         {activePt && (
-          <div className="pointer-events-none absolute top-2 left-2 gpl-crystal-pill !border-[#C99B35]/65 rounded-xl px-2.5 py-1 flex items-center gap-2 text-xs">
+          <div className="pointer-events-none absolute top-2 left-2 gpl-crystal-pill !border-[#18181B]/35 dark:!border-white/25 rounded-xl px-2.5 py-1 flex items-center gap-2 text-xs">
             <span className="gp-num font-black text-[#141416] dark:text-[#FFFDF7]">
               {fmtPrice(activePt.price)}
             </span>
-            <span className="text-[10.5px] font-bold text-[#7B5610]">{activePt.label}</span>
+            <span className="text-[10.5px] font-bold text-[#18181B] dark:text-[#E4E4E7]">{activePt.label}</span>
           </div>
         )}
       </div>

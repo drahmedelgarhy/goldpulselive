@@ -16,22 +16,30 @@ export class DataNormalizer {
       high?: number;
       low?: number;
       prevClose?: number;
+      changePercent?: number;
       volume?: string;
       providerName?: string;
     } = {}
   ): MarketAsset {
-    const prevClose = metadata.prevClose ?? existing?.prevClose;
-    const oldPrice = existing?.price || rawPrice;
-
     // Decimal precision logic: Forex majors 4 decimals, crypto/metals 2 decimals
     const isForexMajor = symbol.includes('EUR') || symbol.includes('GBP') || symbol.includes('JPY') || symbol.includes('CHF') || symbol.includes('AUD') || symbol.includes('CAD') || symbol.includes('NZD');
     const decimals = isForexMajor ? 4 : rawPrice < 100 && !symbol.includes('XAG') ? 2 : 2;
 
     const roundedPrice = Number(rawPrice.toFixed(decimals));
-    const diff = prevClose !== undefined && prevClose > 0 ? roundedPrice - prevClose : existing?.change || 0;
-    const changePercent = prevClose !== undefined && prevClose > 0 
-      ? Number(((diff / prevClose) * 100).toFixed(2)) 
-      : existing?.changePercent || 0;
+    let prevClose = metadata.prevClose ?? existing?.prevClose;
+    let diff = existing?.change || 0;
+    let changePercent = existing?.changePercent || 0;
+
+    if (prevClose !== undefined && prevClose > 0) {
+      diff = Number((roundedPrice - prevClose).toFixed(decimals));
+      changePercent = Number(((diff / prevClose) * 100).toFixed(2));
+    } else if (typeof metadata.changePercent === 'number' && Number.isFinite(metadata.changePercent)) {
+      changePercent = Number(metadata.changePercent.toFixed(2));
+      if (changePercent !== -100 && roundedPrice > 0) {
+        prevClose = Number((roundedPrice / (1 + changePercent / 100)).toFixed(decimals));
+        diff = Number((roundedPrice - prevClose).toFixed(decimals));
+      }
+    }
 
     const now = new Date().toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 

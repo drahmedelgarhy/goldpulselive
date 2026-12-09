@@ -209,11 +209,15 @@ export class PriceService {
           this.updateSingleAssetPrice('XAU/USD', d.goldOunceUsd, {
             providerName: d.activeProvider || providerName,
             latencyMs,
+            prevClose: typeof d.goldPrevCloseUsd === 'number' && d.goldPrevCloseUsd > 0 ? d.goldPrevCloseUsd : undefined,
+            changePercent: typeof d.goldChangePercent === 'number' && Number.isFinite(d.goldChangePercent) ? d.goldChangePercent : undefined,
           });
           if (typeof d.silverOunceUsd === 'number' && isPlausibleAssetPrice('XAG/USD', d.silverOunceUsd)) {
             this.updateSingleAssetPrice('XAG/USD', d.silverOunceUsd, {
               providerName: d.activeProvider || providerName,
               latencyMs,
+              prevClose: typeof d.silverPrevCloseUsd === 'number' && d.silverPrevCloseUsd > 0 ? d.silverPrevCloseUsd : undefined,
+              changePercent: typeof d.silverChangePercent === 'number' && Number.isFinite(d.silverChangePercent) ? d.silverChangePercent : undefined,
             });
           }
           if (typeof d.platinumOunceUsd === 'number' && isPlausibleAssetPrice('XPT/USD', d.platinumOunceUsd)) {
@@ -240,6 +244,13 @@ export class PriceService {
             if (typeof d.currencies.AED === 'number' && d.currencies.AED > 0) {
               this.rawCurrencyRates.AED = d.currencies.AED;
               this.updateSingleAssetPrice('USD/AED', d.currencies.AED, { providerName: d.activeProvider || providerName });
+            }
+            if (typeof d.currencies.EUR === 'number' && d.currencies.EUR > 0) {
+              this.rawCurrencyRates.EUR = d.currencies.EUR;
+              this.updateSingleAssetPrice('EUR/USD', 1 / d.currencies.EUR, {
+                providerName: d.activeProvider || providerName,
+                changePercent: typeof d.eurChangePercent === 'number' && Number.isFinite(d.eurChangePercent) ? d.eurChangePercent : undefined,
+              });
             }
           }
         } else if (typeof d.price === 'number' && isPlausibleAssetPrice('XAU/USD', d.price)) {
@@ -367,7 +378,7 @@ export class PriceService {
       try {
         const cryptoEndpoints = [
           { url: '/api/markets/crypto', name: 'GoldPulse Live Backend Crypto Proxy', timeoutMs: 5000 },
-          { url: 'https://api.binance.com/api/v3/ticker/price?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22%5D', name: 'Binance Public Ticker', timeoutMs: 4000 },
+          { url: 'https://data-api.binance.vision/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22%5D', name: 'Binance Public 24h Ticker', timeoutMs: 4000 },
           { url: 'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd', name: 'CoinGecko Public Price', timeoutMs: 4000 },
         ];
 
@@ -376,21 +387,37 @@ export class PriceService {
           if (Array.isArray(cryptoRes.data.items)) {
             for (const item of cryptoRes.data.items) {
               const sym = String(item?.symbol || '').toUpperCase();
+              const pct = typeof item?.changePercent === 'number' && Number.isFinite(item.changePercent) ? item.changePercent : undefined;
               if (sym === 'BTC' && typeof item.price === 'number' && item.price > 0) {
-                this.updateSingleAssetPrice('BTC/USD', item.price, { providerName: cryptoRes.data.activeProvider || cryptoRes.providerUsed });
+                this.updateSingleAssetPrice('BTC/USD', item.price, {
+                  providerName: cryptoRes.data.activeProvider || cryptoRes.providerUsed,
+                  changePercent: pct,
+                });
               }
               if (sym === 'ETH' && typeof item.price === 'number' && item.price > 0) {
-                this.updateSingleAssetPrice('ETH/USD', item.price, { providerName: cryptoRes.data.activeProvider || cryptoRes.providerUsed });
+                this.updateSingleAssetPrice('ETH/USD', item.price, {
+                  providerName: cryptoRes.data.activeProvider || cryptoRes.providerUsed,
+                  changePercent: pct,
+                });
               }
             }
           } else if (Array.isArray(cryptoRes.data)) {
             for (const tick of cryptoRes.data) {
-              const p = parseFloat(tick?.price);
+              const p = parseFloat(tick?.lastPrice ?? tick?.price);
+              const pct = parseFloat(tick?.priceChangePercent || '0');
+              const meta = {
+                providerName: cryptoRes.providerUsed,
+                changePercent: Number.isFinite(pct) ? pct : undefined,
+                open: parseFloat(tick?.openPrice || '0') || undefined,
+                high: parseFloat(tick?.highPrice || '0') || undefined,
+                low: parseFloat(tick?.lowPrice || '0') || undefined,
+                prevClose: parseFloat(tick?.prevClosePrice || '0') || undefined,
+              };
               if (tick?.symbol === 'BTCUSDT' && Number.isFinite(p) && p > 0) {
-                this.updateSingleAssetPrice('BTC/USD', p, { providerName: cryptoRes.providerUsed });
+                this.updateSingleAssetPrice('BTC/USD', p, meta);
               }
               if (tick?.symbol === 'ETHUSDT' && Number.isFinite(p) && p > 0) {
-                this.updateSingleAssetPrice('ETH/USD', p, { providerName: cryptoRes.providerUsed });
+                this.updateSingleAssetPrice('ETH/USD', p, meta);
               }
             }
           } else {
@@ -556,6 +583,7 @@ export class PriceService {
       high?: number;
       low?: number;
       prevClose?: number;
+      changePercent?: number;
       latencyMs?: number;
     } = {}
   ): void {
@@ -564,7 +592,15 @@ export class PriceService {
     if (!isPlausibleAssetPrice(symbol, newPrice)) return;
 
     const prevPrice = existing.price;
-    if (Math.abs(prevPrice - newPrice) < 0.00001 && meta.open === undefined && meta.high === undefined) return;
+    if (
+      Math.abs(prevPrice - newPrice) < 0.00001 &&
+      meta.open === undefined &&
+      meta.high === undefined &&
+      meta.prevClose === undefined &&
+      meta.changePercent === undefined
+    ) {
+      return;
+    }
 
     const direction: 'up' | 'down' | 'neutral' = newPrice > prevPrice ? 'up' : newPrice < prevPrice ? 'down' : 'neutral';
 

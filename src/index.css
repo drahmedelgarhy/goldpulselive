@@ -1254,30 +1254,21 @@ html.dark :is(.text-gray-600, .text-gray-500):not(.al-sagha-surface *) {
   animation: gplGoldSheen 8s ease-in-out infinite;
 }
 
-/* True 3D Mirror-Polished 24K Metallic Gold Button (Chrome-Gold Reflection Bands — ZERO Mustard!) */
+/* Sleek 3D Obsidian Glass-Black CTA Button (High Contrast on Liquid Crystal Glass) */
 .gpl-gold3d-btn,
 .gpl-radiant-btn {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(
-    180deg,
-    #FFFDF2 0%,
-    #F5E2A3 15%,
-    #DFBA5D 46%,
-    #B08221 56%,
-    #CCA03E 80%,
-    #F3DC96 100%
-  ) !important;
-  color: #241804 !important;
+  background: linear-gradient(180deg, #27272A 0%, #161619 52%, #09090B 100%) !important;
+  color: #FFFFFF !important;
   font-weight: 800;
-  border: 1px solid rgba(255, 250, 232, 0.90) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
-    inset 0 -2.5px 4px rgba(102, 69, 10, 0.52),
-    0 3px 0 #8B6214,
-    0 12px 26px -6px rgba(138, 98, 22, 0.42),
-    0 4px 10px rgba(0, 0, 0, 0.08) !important;
-  text-shadow: 0 1px 0 rgba(255, 250, 230, 0.65);
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.65),
+    0 8px 20px -6px rgba(9, 9, 11, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.14) !important;
+  text-shadow: none;
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
 }
 .gpl-gold3d-btn::after,
@@ -1288,8 +1279,8 @@ html.dark :is(.text-gray-600, .text-gray-500):not(.al-sagha-surface *) {
   background: linear-gradient(
     115deg,
     transparent 20%,
-    rgba(255, 255, 255, 0.62) 48%,
-    rgba(255, 255, 255, 0.12) 56%,
+    rgba(255, 255, 255, 0.22) 48%,
+    rgba(255, 255, 255, 0.06) 56%,
     transparent 75%
   );
   transform: translateX(-130%);
@@ -1299,13 +1290,12 @@ html.dark :is(.text-gray-600, .text-gray-500):not(.al-sagha-surface *) {
 .gpl-gold3d-btn:hover,
 .gpl-radiant-btn:hover {
   transform: translateY(-1.5px);
-  filter: brightness(1.03);
+  filter: brightness(1.08);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 1),
-    inset 0 -2.5px 4px rgba(102, 69, 10, 0.50),
-    0 4px 0 #8B6214,
-    0 16px 32px -6px rgba(138, 98, 22, 0.52),
-    0 6px 14px rgba(0, 0, 0, 0.10) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.65),
+    0 12px 26px -6px rgba(9, 9, 11, 0.44),
+    0 4px 10px rgba(0, 0, 0, 0.16) !important;
 }
 .gpl-gold3d-btn:hover::after,
 .gpl-radiant-btn:hover::after {
@@ -1315,32 +1305,35 @@ html.dark :is(.text-gray-600, .text-gray-500):not(.al-sagha-surface *) {
 .gpl-radiant-btn:active {
   transform: translateY(1.5px);
   box-shadow:
-    inset 0 1px 2px rgba(102, 69, 10, 0.35),
-    0 1px 0 #8B6214,
-    0 4px 12px rgba(138, 98, 22, 0.32) !important;
+    inset 0 1px 2px rgba(0, 0, 0, 0.5),
+    0 4px 12px rgba(9, 9, 11, 0.28) !important;
 }
 
-/* Compact 3D Mirror-Gold Pill Badge */
+/* Compact 3D Obsidian Black Pill Badge */
 .gpl-gold3d-pill {
-  background: linear-gradient(180deg, #FFFCE8 0%, #EFCF7C 35%, #BA8D2A 68%, #EAD082 100%);
-  color: #241804 !important;
-  border: 1px solid rgba(255, 252, 236, 0.85);
+  background: linear-gradient(180deg, #27272A 0%, #141417 55%, #09090B 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1.5px 2px rgba(102, 69, 10, 0.42),
-    0 3px 10px rgba(138, 98, 22, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 4px 12px -2px rgba(9, 9, 11, 0.28) !important;
 }
 
-/* Raised 3D Mirror-Polished Solid Gold Circular Orb (Active Nav & Tool Icons) */
+/* Raised 3D Obsidian Circular Orb (Active Nav & Tool Icons) */
 .gpl-gold3d-orb {
-  background: radial-gradient(circle at 32% 24%, #FFFDF4 0%, #F5E09D 24%, #D2A644 56%, #8F6415 86%, #DFB95E 100%);
-  color: #241804 !important;
-  border: 1.5px solid rgba(255, 252, 238, 0.92);
+  background: radial-gradient(circle at 32% 24%, #3F3F46 0%, #18181B 58%, #09090B 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
   box-shadow:
-    inset 0 2px 3px rgba(255, 255, 255, 0.94),
-    inset 0 -3px 5px rgba(96, 63, 10, 0.56),
-    0 3px 0 #885F12,
-    0 10px 22px -4px rgba(138, 98, 22, 0.45);
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.26),
+    0 8px 18px -4px rgba(9, 9, 11, 0.38) !important;
+}
+
+html.dark .gpl-gold3d-btn,
+html.dark .gpl-radiant-btn,
+html.dark .gpl-gold3d-pill,
+html.dark .gpl-gold3d-orb {
+  border-color: rgba(255, 255, 255, 0.28) !important;
 }
 
 /* Metallic Specular 24K Gold Text */
@@ -1558,17 +1551,16 @@ html.light .goldprice-text-gradient {
   -webkit-text-fill-color: transparent;
 }
 
-/* Global Subpage Gold Buttons -> True 3D Mirror-Polished Solid 24K Gold */
+/* Global Subpage Accent Buttons -> Sleek 3D Obsidian Black on Crystal Glass */
 html.light .goldprice-btn-gold,
 html.light .goldprice-pill-active {
-  background: linear-gradient(180deg, #FFFDF2 0%, #F5E2A3 15%, #DFBA5D 46%, #B08221 56%, #CCA03E 80%, #F3DC96 100%) !important;
-  color: #241804 !important;
-  border: 1px solid rgba(255, 250, 232, 0.90) !important;
+  background: linear-gradient(180deg, #27272A 0%, #161619 52%, #09090B 100%) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
-    inset 0 -2px 3px rgba(102, 69, 10, 0.48),
-    0 2.5px 0 #8B6214,
-    0 10px 22px -6px rgba(138, 98, 22, 0.36) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1.5px 3px rgba(0, 0, 0, 0.65),
+    0 8px 18px -6px rgba(9, 9, 11, 0.34) !important;
 }
 
 html.light .goldprice-btn-dark {
@@ -1734,13 +1726,20 @@ html.light :is(
 ):not(.al-sagha-surface *):not([data-preserve-dark="true"] *):not(:is(
   .bg-\[\#B38728\], .bg-\[\#B8892D\], .bg-\[\#B8860B\], .bg-\[\#8C6A22\], .bg-\[\#15803D\], .bg-\[\#047857\], .bg-\[\#1E40AF\], .bg-\[\#254E7A\], .bg-\[\#B91C1C\],
   .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-green-700, .bg-red-600, .bg-red-700, .bg-rose-600, .bg-blue-600, .bg-blue-700, .bg-amber-600,
-  [data-on-accent="true"], .gpl-emerald-gem, .gpl-ruby-gem, .al-sagha-btn-primary, .al-sagha-btn-blue, .al-sagha-btn-whatsapp
+  [data-on-accent="true"], .gpl-emerald-gem, .gpl-ruby-gem, .al-sagha-btn-primary, .al-sagha-btn-blue, .al-sagha-btn-whatsapp,
+  .gpl-gold3d-btn, .gpl-radiant-btn, .gpl-gold3d-pill, .gpl-gold3d-orb, .goldprice-btn-gold, .goldprice-pill-active
 )):not(:is(
   .bg-\[\#B38728\], .bg-\[\#B8892D\], .bg-\[\#B8860B\], .bg-\[\#8C6A22\], .bg-\[\#15803D\], .bg-\[\#047857\], .bg-\[\#1E40AF\], .bg-\[\#254E7A\], .bg-\[\#B91C1C\],
   .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-green-700, .bg-red-600, .bg-red-700, .bg-rose-600, .bg-blue-600, .bg-blue-700, .bg-amber-600,
-  [data-on-accent="true"], .gpl-emerald-gem, .gpl-ruby-gem, .al-sagha-btn-primary, .al-sagha-btn-blue, .al-sagha-btn-whatsapp
+  [data-on-accent="true"], .gpl-emerald-gem, .gpl-ruby-gem, .al-sagha-btn-primary, .al-sagha-btn-blue, .al-sagha-btn-whatsapp,
+  .gpl-gold3d-btn, .gpl-radiant-btn, .gpl-gold3d-pill, .gpl-gold3d-orb, .goldprice-btn-gold, .goldprice-pill-active
 ) *) {
   color: #141416 !important;
+}
+
+html.light :is(.gpl-gold3d-btn, .gpl-radiant-btn, .gpl-gold3d-pill, .gpl-gold3d-orb, .goldprice-btn-gold, .goldprice-pill-active),
+html.light :is(.gpl-gold3d-btn, .gpl-radiant-btn, .gpl-gold3d-pill, .gpl-gold3d-orb, .goldprice-btn-gold, .goldprice-pill-active) :where(span, svg, strong, b) {
+  color: #FFFFFF !important;
 }
 
 html.light :is(

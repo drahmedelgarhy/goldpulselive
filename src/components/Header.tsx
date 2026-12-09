@@ -189,9 +189,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   const isMoreActive = ['tools', 'news', 'library', 'al-sagha', 'forex', 'crypto-hub', 'portfolio', 'watchlist'].includes(activeTab);
 
   const navPillClass = (active: boolean) =>
-    `inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-bold transition-all duration-200 rounded-full whitespace-nowrap cursor-pointer no-underline ${
+    `inline-flex items-center gap-1.5 px-2.5 2xl:px-3.5 py-1.5 text-xs 2xl:text-[13px] font-bold transition-all duration-200 rounded-full whitespace-nowrap cursor-pointer no-underline ${
       active
-        ? 'gpl-crystal-pill text-[#18181B] dark:text-[#F5E2A3] ring-1 ring-[#CFA64B]/45'
+        ? 'gpl-crystal-pill text-[#18181B] dark:text-[#F5E2A3] ring-1 ring-[#18181B]/20 dark:ring-[#CFA64B]/45'
         : isLight
           ? 'text-[#3F3D38] hover:text-[#18181B] hover:bg-white/75'
           : 'text-[#E0D6C1] hover:text-[#F2CA52] hover:bg-white/5'
@@ -202,9 +202,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     : 'bg-[#1A1610]/96 backdrop-blur-2xl border border-[#D4AF37]/30 shadow-2xl text-[#FAF6EC]';
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 w-full px-2 sm:px-6 lg:px-8 pt-2 sm:pt-3 pb-1">
+    <header ref={headerRef} className="sticky top-0 z-40 w-full px-2 sm:px-4 lg:px-6 pt-2 sm:pt-3 pb-1">
       <div
-        className={`max-w-7xl mx-auto h-[58px] sm:h-[68px] px-2.5 sm:px-5 rounded-full flex items-center justify-between gap-1.5 sm:gap-3 ${
+        className={`max-w-7xl w-full min-w-0 box-border mx-auto h-[58px] sm:h-[66px] px-3 sm:px-4 rounded-full flex items-center justify-between gap-1.5 sm:gap-2.5 ${
           isLight
             ? 'gpl-crystal-slab'
             : 'bg-[#17140E]/90 backdrop-blur-2xl border border-[#D4AF37]/30 shadow-2xl'
@@ -217,15 +217,15 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             e.preventDefault();
             navigate('home');
           }}
-          className="shrink-0 no-underline focus:outline-none"
+          className="shrink-0 no-underline focus:outline-none min-w-0"
         >
-          <GoldPriceLogo showPulse language={language} />
+          <GoldPriceLogo showPulse hideSubtext language={language} />
         </a>
 
         {/* Desktop Floating Crystal Navigation */}
         <nav
           aria-label={isAr ? 'القائمة الرئيسية' : 'Main Navigation'}
-          className="hidden lg:flex items-center gap-1 xl:gap-1.5"
+          className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 min-w-0"
         >
           <a
             href={buildLocalizedPath('/', language)}
@@ -569,10 +569,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             <button
               type="button"
               onClick={() => onOpenAuth('login')}
-              className="gpl-gold3d-btn px-3 sm:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-[13px] cursor-pointer whitespace-nowrap"
+              className="gpl-gold3d-btn px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0"
             >
-              <span className="sm:hidden">{isAr ? 'دخول' : 'Login'}</span>
-              <span className="hidden sm:inline">{isAr ? 'دخول' : 'Sign In'}</span>
+              <span>{isAr ? 'دخول' : 'Sign In'}</span>
             </button>
           )}
 
@@ -581,7 +580,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               type="button"
               onClick={onOpenAllSections}
               aria-label={isAr ? 'كل الأقسام' : 'All Sections'}
-              className="gpl-crystal-pill lg:hidden w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer shrink-0"
+              className="gpl-crystal-pill xl:hidden w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer shrink-0"
             >
               <Menu className="w-4 h-4 text-[#18181B] dark:text-[#FAF6EC]" />
             </button>

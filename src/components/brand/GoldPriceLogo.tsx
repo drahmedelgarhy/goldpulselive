@@ -276,7 +276,7 @@ export const GoldPriceLogo: React.FC<GoldPriceLogoProps> = ({
               نبض <span className="gpl-gold3d-text">الذهب</span>
             </span>
             <span className="gpl-gold3d-pill hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-extrabold">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#3D2704] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               مباشر
             </span>
           </div>

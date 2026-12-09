@@ -168,22 +168,29 @@ export const Gold3DTechnicalGauge: React.FC<{
   const circ = 2 * Math.PI * r;
   const dash = (clamped / 100) * circ;
 
+  const arcColors =
+    direction === 'bearish'
+      ? { c0: '#FDA4AF', c1: '#FB7185', c2: '#E11D48', c3: '#9F1239', glow: '#E11D48' }
+      : direction === 'neutral'
+        ? { c0: '#A1A1AA', c1: '#52525B', c2: '#27272A', c3: '#09090B', glow: '#27272A' }
+        : { c0: '#A7F3D0', c1: '#34D399', c2: '#059669', c3: '#047857', glow: '#059669' };
+
   return (
     <div className="relative inline-flex items-center justify-center select-none" style={{ width: size, height: size }}>
       <svg viewBox="0 0 140 140" className="w-full h-full overflow-visible" aria-hidden="true">
         <defs>
           <linearGradient id={`tGold_${uid}`} x1="15" y1="15" x2="125" y2="125" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#FFF7D6" />
-            <stop offset="28%" stopColor="#E9C76C" />
-            <stop offset="62%" stopColor="#B88926" />
-            <stop offset="100%" stopColor="#F4DC94" />
+            <stop offset="0%" stopColor={arcColors.c0} />
+            <stop offset="28%" stopColor={arcColors.c1} />
+            <stop offset="62%" stopColor={arcColors.c2} />
+            <stop offset="100%" stopColor={arcColors.c3} />
           </linearGradient>
           <linearGradient id={`tGlass_${uid}`} x1="0" y1="0" x2="140" y2="140" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
             <stop offset="100%" stopColor="#E6E4DF" stopOpacity="0.6" />
           </linearGradient>
           <filter id={`tGlow_${uid}`} x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#9E731C" floodOpacity="0.26" />
+            <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor={arcColors.glow} floodOpacity="0.28" />
           </filter>
         </defs>
 
@@ -214,7 +221,7 @@ export const Gold3DTechnicalGauge: React.FC<{
           strokeWidth="1"
         />
 
-        {/* Mirror-Polished 24K Gold Active Arc */}
+        {/* 3D Direction-Colored Crystal Arc */}
         <g transform="rotate(-90 70 70)" filter={`url(#tGlow_${uid})`}>
           <circle
             cx="70"
@@ -226,7 +233,7 @@ export const Gold3DTechnicalGauge: React.FC<{
             strokeLinecap="round"
             strokeDasharray={`${dash} ${circ}`}
           />
-          {/* Specular White Light Ridge on the Gold Arc */}
+          {/* Specular White Light Ridge on the Active Arc */}
           <circle
             cx="70"
             cy="70"

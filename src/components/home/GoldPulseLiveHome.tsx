@@ -18,7 +18,11 @@ import {
 import { useMarketData } from '../../providers/MarketDataProvider';
 import { useAppConfig } from '../../providers/AppConfigProvider';
 import { TROY_OUNCE_GRAMS } from '../../data/countriesData';
-import { useGoldDirectionPulse } from '../../services/technicalSummaryService';
+import {
+  fetchTechnicalSummary,
+  useGoldDirectionPulse,
+  type TechnicalSummaryDto,
+} from '../../services/technicalSummaryService';
 import { InteractiveGoldChart, type ChartMarketSymbol } from './InteractiveGoldChart';
 import { HomepageNewsSection } from '../news/HomepageNewsSection';
 import { DynamicCountryGoldBoard } from './DynamicCountryGoldBoard';
@@ -85,7 +89,35 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
     lastUpdated,
   } = useMarketData();
 
-  const { direction: techDirection, score: techScore, summary: techSummary } = useGoldDirectionPulse(true);
+  const { direction: pulseDirection, score: pulseScore, summary: pulseSummary } = useGoldDirectionPulse(true);
+
+  const [homeTechTf, setHomeTechTf] = useState<'15M' | '1H' | '4H' | '1D'>('4H');
+  const [tfSummary, setTfSummary] = useState<TechnicalSummaryDto | null>(null);
+  const [techLoading, setTechLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadTf = async (force = false) => {
+      setTechLoading(true);
+      const res = await fetchTechnicalSummary('XAU/USD', homeTechTf, force);
+      if (active) {
+        if (res) setTfSummary(res);
+        setTechLoading(false);
+      }
+    };
+    void loadTf(false);
+    const timer = window.setInterval(() => {
+      void loadTf(true);
+    }, 45_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [homeTechTf]);
+
+  const techSummary = homeTechTf === '4H' ? (tfSummary || pulseSummary) : tfSummary;
+  const techDirection = techSummary?.verdict?.direction ?? pulseDirection;
+  const techScore = techSummary?.verdict?.score ?? pulseScore;
 
   const [selectedCountry, setSelectedCountry] = useState<string>('egypt');
   const [chartSymbol, setChartSymbol] = useState<ChartMarketSymbol>('XAU/USD');
@@ -237,13 +269,15 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
           : 'Neutral');
 
   const gaugePercent =
-    typeof techScore === 'number' && Number.isFinite(techScore)
-      ? Math.max(12, Math.min(94, Math.round(50 + techScore * 4)))
-      : techDirection === 'bullish'
-        ? 78
-        : techDirection === 'bearish'
-          ? 26
-          : 54;
+    typeof techSummary?.verdict?.signalStrength === 'number' && Number.isFinite(techSummary.verdict.signalStrength)
+      ? Math.max(15, Math.min(96, Math.round(techSummary.verdict.signalStrength)))
+      : typeof techScore === 'number' && Number.isFinite(techScore)
+        ? Math.max(15, Math.min(95, Math.round(50 + Math.abs(techScore) * 0.45)))
+        : techDirection === 'bullish'
+          ? 76
+          : techDirection === 'bearish'
+            ? 74
+            : 52;
 
   const xauUp = xauPct >= 0;
   const xagUp = xagPct >= 0;
@@ -605,19 +639,43 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
         {/* Live Technical Analysis + Live Community (2 clean cards — ZERO AI Chart!) */}
         <div className="lg:col-span-7 grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
           {/* Technical Analysis Card */}
-          <div className="gpl-crystal-slab p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="gpl-crystal-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold text-[#7B5610] dark:text-[#F3DC96]">
-                  <Activity className="w-3.5 h-3.5 text-[#9E731C]" />
+          <div className="gpl-crystal-slab p-4 sm:p-5 flex flex-col justify-between gap-3.5 min-w-0 max-w-full">
+            <div className="space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                <span className="gpl-crystal-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold text-[#18181B] dark:text-[#F4F4F6]">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      techLoading ? 'bg-amber-500 animate-ping' : 'bg-emerald-500 animate-pulse'
+                    }`}
+                  />
+                  <Activity className="w-3.5 h-3.5 text-[#18181B] dark:text-[#F4F4F6]" />
                   <span>{isAr ? 'التحليل الفني المباشر' : 'LIVE TECHNICAL'}</span>
+                  <span dir="ltr" className="text-[9.5px] font-bold text-[#6E6A62]">
+                    • XAU
+                  </span>
                 </span>
-                <span dir="ltr" className="text-[10.5px] font-bold text-[#6E6A62]">
-                  XAU/USD • 4H
-                </span>
+                <div className="flex flex-wrap items-center gap-1" dir="ltr">
+                  {(['15M', '1H', '4H', '1D'] as const).map((tf) => {
+                    const active = homeTechTf === tf;
+                    return (
+                      <button
+                        key={tf}
+                        type="button"
+                        onClick={() => setHomeTechTf(tf)}
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-black transition cursor-pointer ${
+                          active
+                            ? 'gpl-gold3d-pill'
+                            : 'gpl-crystal-pill text-[#52525B] dark:text-[#D4D4D8] hover:text-[#18181B]'
+                        }`}
+                      >
+                        {tf}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div className="flex justify-center">
+              <div className={`flex justify-center transition-opacity ${techLoading ? 'opacity-65' : 'opacity-100'}`}>
                 <Gold3DTechnicalGauge
                   percent={gaugePercent}
                   label={techVerdictShort}
@@ -626,23 +684,71 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
                 />
               </div>
 
+              {techSummary && (() => {
+                const rsiRow = techSummary.indicatorsTable?.find((r) => r.id === 'rsi14');
+                const macdRow = techSummary.indicatorsTable?.find((r) => r.id === 'macd');
+                const bullCnt = techSummary.verdict?.bullishCount ?? 0;
+                const bearCnt = techSummary.verdict?.bearishCount ?? 0;
+                return (
+                  <div className="grid grid-cols-3 gap-1.5 text-center min-w-0">
+                    <div className="gpl-crystal-pill rounded-xl py-1.5 px-1 min-w-0">
+                      <div className="text-[9.5px] font-bold text-[#6E6A62]">RSI(14)</div>
+                      <div
+                        dir="ltr"
+                        className={`gp-num text-[11px] font-black truncate ${
+                          rsiRow?.status === 'bullish'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : rsiRow?.status === 'bearish'
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-[#141416] dark:text-[#FFFDF7]'
+                        }`}
+                      >
+                        {rsiRow?.value ?? '—'}
+                      </div>
+                    </div>
+                    <div className="gpl-crystal-pill rounded-xl py-1.5 px-1 min-w-0">
+                      <div className="text-[9.5px] font-bold text-[#6E6A62]">MACD</div>
+                      <div
+                        className={`text-[10.5px] font-black truncate ${
+                          macdRow?.status === 'bullish'
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : macdRow?.status === 'bearish'
+                              ? 'text-rose-600 dark:text-rose-400'
+                              : 'text-[#141416] dark:text-[#FFFDF7]'
+                        }`}
+                      >
+                        {isAr ? (macdRow?.signalAr ?? 'متوازن') : (macdRow?.signalEn ?? 'Neutral')}
+                      </div>
+                    </div>
+                    <div className="gpl-crystal-pill rounded-xl py-1.5 px-1 min-w-0">
+                      <div className="text-[9.5px] font-bold text-[#6E6A62]">{isAr ? 'الإجماع' : 'Signals'}</div>
+                      <div dir="ltr" className="gp-num text-[10.5px] font-black truncate text-[#141416] dark:text-[#FFFDF7]">
+                        <span className="text-emerald-700 dark:text-emerald-400">{bullCnt}↑</span>
+                        <span className="mx-1 text-[#9CA3AF]">/</span>
+                        <span className="text-rose-600 dark:text-rose-400">{bearCnt}↓</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {techSummary?.pivots && (
-                <div className="grid grid-cols-3 gap-1.5 text-center">
-                  <div className="gpl-crystal-pill rounded-xl py-1.5 px-1">
+                <div className="grid grid-cols-3 gap-1.5 text-center min-w-0">
+                  <div className="gpl-crystal-pill rounded-xl py-1.5 px-1 min-w-0">
                     <div className="text-[9.5px] font-bold text-[#6E6A62]">{isAr ? 'دعم S1' : 'S1'}</div>
-                    <div dir="ltr" className="gp-num text-[11px] font-black text-emerald-700">
+                    <div dir="ltr" className="gp-num text-[11px] font-black text-emerald-700 truncate">
                       ${formatNum(techSummary.pivots.s1, 0)}
                     </div>
                   </div>
-                  <div className="gpl-crystal-pill rounded-xl py-1.5 px-1">
-                    <div className="text-[9.5px] font-bold text-[#8A6214]">Pivot</div>
-                    <div dir="ltr" className="gp-num text-[11px] font-black text-[#141416] dark:text-[#FFFDF7]">
+                  <div className="gpl-crystal-pill rounded-xl py-1.5 px-1 min-w-0">
+                    <div className="text-[9.5px] font-bold text-[#18181B] dark:text-[#E4E4E7]">Pivot</div>
+                    <div dir="ltr" className="gp-num text-[11px] font-black text-[#141416] dark:text-[#FFFDF7] truncate">
                       ${formatNum(techSummary.pivots.pivot, 0)}
                     </div>
                   </div>
-                  <div className="gpl-crystal-pill rounded-xl py-1.5 px-1">
+                  <div className="gpl-crystal-pill rounded-xl py-1.5 px-1 min-w-0">
                     <div className="text-[9.5px] font-bold text-[#6E6A62]">{isAr ? 'مقاومة R1' : 'R1'}</div>
-                    <div dir="ltr" className="gp-num text-[11px] font-black text-rose-600">
+                    <div dir="ltr" className="gp-num text-[11px] font-black text-rose-600 truncate">
                       ${formatNum(techSummary.pivots.r1, 0)}
                     </div>
                   </div>
@@ -653,11 +759,11 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
             <button
               type="button"
               onClick={() => onNavigateTab('technical')}
-              className="gpl-crystal-pill w-full py-2.5 px-3 rounded-full text-xs font-extrabold text-[#18181B] dark:text-[#FFFDF7] flex items-center justify-center gap-1.5 cursor-pointer"
+              className="gpl-gold3d-btn w-full py-2.5 px-3 rounded-full text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Activity className="w-3.5 h-3.5 text-[#9E731C]" />
+              <Activity className="w-3.5 h-3.5 text-white shrink-0" />
               <span>{isAr ? 'غرفة التحليل الفني' : 'Technical Analysis'}</span>
-              <DirArrow className="w-3.5 h-3.5 text-[#9E731C]" />
+              <DirArrow className="w-3.5 h-3.5 text-white shrink-0" />
             </button>
           </div>
 

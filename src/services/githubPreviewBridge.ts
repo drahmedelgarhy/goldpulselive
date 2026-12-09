@@ -1,5 +1,6 @@
 import { ALL_COUNTRIES, TROY_OUNCE_GRAMS } from '../data/countriesData';
 import { getAppBasePrefix, withBasePath } from '../utils/localeUrl';
+import { computeLiveTechnicalSummary, type OhlcvCandle } from '../../server/ai/nativeTechnicalEngine';
 
 const USERS_DB_KEY = 'goldpulse_preview_users_db';
 const LOCAL_GOLD_STATE_KEY = 'goldpulse_preview_local_gold_state';
@@ -461,6 +462,8 @@ export function installGithubPreviewBridge(): void {
     xag: 45.828,
     xpt: 1357.6,
     xpd: 935.5,
+    goldPrevClose: 0,
+    silverPrevClose: 0,
     rates: {
       USD: 1,
       EGP: 53.9759,
@@ -489,7 +492,7 @@ export function installGithubPreviewBridge(): void {
     return snapshotPromises[name];
   };
 
-  // Seed initial market values from exported authentic snapshots immediately
+  // Seed initial market values & 24h prevCloses from exported authentic snapshots immediately
   void loadSnapshot('metals.json').then((m) => {
     if (m && typeof m.goldOunceUsd === 'number' && m.goldOunceUsd > 0) {
       LIVE.xau = m.goldOunceUsd;
@@ -502,6 +505,16 @@ export function installGithubPreviewBridge(): void {
     if (fx && fx.rates && typeof fx.rates === 'object') {
       LIVE.rates = { ...LIVE.rates, ...fx.rates };
     }
+  });
+  void loadSnapshot('history/xag-usd-1d.json').then((h) => {
+    const pts = Array.isArray(h?.points) ? h.points : [];
+    const p0 = Number(pts[0]?.price || pts[0]?.close || 0);
+    if (p0 > 0) LIVE.silverPrevClose = p0;
+  });
+  void loadSnapshot('history/xau-usd-1d.json').then((h) => {
+    const pts = Array.isArray(h?.points) ? h.points : [];
+    const p0 = Number(pts[0]?.price || pts[0]?.close || 0);
+    if (p0 > 0) LIVE.goldPrevClose = p0;
   });
 
   const refreshLiveMetals = () => {
@@ -539,7 +552,7 @@ export function installGithubPreviewBridge(): void {
 
   const refreshLiveCrypto = () => {
     const symbols = encodeURIComponent(
-      '["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","ADAUSDT","DOGEUSDT","AVAXUSDT","LINKUSDT","TRXUSDT"]'
+      '["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","ADAUSDT","DOGEUSDT","AVAXUSDT","LINKUSDT","TRXUSDT","PAXGUSDT","EURUSDT"]'
     );
     return origFetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${symbols}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -741,12 +754,40 @@ export function installGithubPreviewBridge(): void {
     const egp = Number(LIVE.rates.EGP || 53.98);
     const sar = Number(LIVE.rates.SAR || 3.75);
     const aed = Number(LIVE.rates.AED || 3.6725);
+    const eur = Number(LIVE.rates.EUR || 0.92);
+    const goldPct =
+      typeof LIVE.cryptoTickers.PAXG?.changePercent === 'number' &&
+      Number.isFinite(LIVE.cryptoTickers.PAXG.changePercent)
+        ? r2(LIVE.cryptoTickers.PAXG.changePercent)
+        : LIVE.goldPrevClose > 0
+          ? r2(((LIVE.xau - LIVE.goldPrevClose) / LIVE.goldPrevClose) * 100)
+          : 0;
+    const goldPrevCloseUsd =
+      LIVE.goldPrevClose > 0
+        ? r2(LIVE.goldPrevClose)
+        : goldPct !== -100
+          ? r2(LIVE.xau / (1 + goldPct / 100))
+          : r2(LIVE.xau);
+    const silverPrevCloseUsd = LIVE.silverPrevClose > 0 ? r2(LIVE.silverPrevClose) : r2(LIVE.xag);
+    const silverChangePercent =
+      silverPrevCloseUsd > 0 ? r2(((LIVE.xag - silverPrevCloseUsd) / silverPrevCloseUsd) * 100) : 0;
+    const eurChangePercent =
+      typeof LIVE.cryptoTickers.EUR?.changePercent === 'number' &&
+      Number.isFinite(LIVE.cryptoTickers.EUR.changePercent)
+        ? r2(LIVE.cryptoTickers.EUR.changePercent)
+        : 0;
+
     return {
       goldOunceUsd: r2(LIVE.xau),
       silverOunceUsd: r2(LIVE.xag),
       platinumOunceUsd: r2(LIVE.xpt),
       palladiumOunceUsd: r2(LIVE.xpd),
-      currencies: { EGP: egp, SAR: sar, AED: aed },
+      goldPrevCloseUsd,
+      goldChangePercent: goldPct,
+      silverPrevCloseUsd,
+      silverChangePercent,
+      eurChangePercent,
+      currencies: { EGP: egp, SAR: sar, AED: aed, EUR: eur },
       gramsUsd: {
         k24: r2(g24Usd),
         k22: r2(g24Usd * (22 / 24)),
@@ -883,6 +924,462 @@ export function installGithubPreviewBridge(): void {
     } catch {
       // ignore
     }
+  }
+
+  const SYMBOL_ALIAS_MAP: Record<string, string> = {
+    'XAU/USD': 'XAU/USD',
+    XAUUSD: 'XAU/USD',
+    GOLD: 'XAU/USD',
+    'XAG/USD': 'XAG/USD',
+    XAGUSD: 'XAG/USD',
+    SILVER: 'XAG/USD',
+    'BTC/USD': 'BTC/USD',
+    BTCUSD: 'BTC/USD',
+    BTC: 'BTC/USD',
+    'ETH/USD': 'ETH/USD',
+    ETHUSD: 'ETH/USD',
+    ETH: 'ETH/USD',
+    'EUR/USD': 'EUR/USD',
+    EURUSD: 'EUR/USD',
+    'USD/EGP': 'USD/EGP',
+    USDEGP: 'USD/EGP',
+    NASDAQ: 'NAS100',
+    US100: 'NAS100',
+    NAS100: 'NAS100',
+    WTI: 'USOIL',
+    OIL: 'USOIL',
+    USOIL: 'USOIL',
+  };
+
+  const SYMBOL_SLUG_MAP: Record<string, string> = {
+    'XAU/USD': 'xau-usd',
+    'XAG/USD': 'xag-usd',
+    'BTC/USD': 'btc-usd',
+    'EUR/USD': 'eur-usd',
+    'USD/EGP': 'usd-egp',
+    USOIL: 'usoil',
+    NAS100: 'nas100',
+  };
+
+  function normalizeMarketSymbol(raw?: string | null): string {
+    const clean = String(raw || 'XAU/USD').trim().toUpperCase();
+    return SYMBOL_ALIAS_MAP[clean] || clean;
+  }
+
+  function getLiveSpotForSymbol(sym: string): number {
+    switch (sym) {
+      case 'XAU/USD':
+        return LIVE.xau > 0 ? LIVE.xau : 0;
+      case 'XAG/USD':
+        return LIVE.xag > 0 ? LIVE.xag : 0;
+      case 'XPT/USD':
+        return LIVE.xpt > 0 ? LIVE.xpt : 0;
+      case 'XPD/USD':
+        return LIVE.xpd > 0 ? LIVE.xpd : 0;
+      case 'BTC/USD':
+        return LIVE.cryptoTickers.BTC?.price || 0;
+      case 'ETH/USD':
+        return LIVE.cryptoTickers.ETH?.price || 0;
+      case 'EUR/USD':
+        return LIVE.cryptoTickers.EUR?.price || (LIVE.rates.EUR > 0 ? 1 / LIVE.rates.EUR : 0);
+      case 'USD/EGP':
+        return Number(LIVE.rates.EGP || 0);
+      case 'USD/SAR':
+        return Number(LIVE.rates.SAR || 0);
+      case 'USD/AED':
+        return Number(LIVE.rates.AED || 0);
+      default:
+        return 0;
+    }
+  }
+
+  const klineCache = new Map<string, { expiresAt: number; candles: OhlcvCandle[]; source: string }>();
+
+  async function fetchLiveKlinesForSymbol(
+    symbol: string,
+    rangeOrTf: string
+  ): Promise<{ candles: OhlcvCandle[]; source: string } | null> {
+    const binanceSym =
+      symbol === 'BTC/USD'
+        ? 'BTCUSDT'
+        : symbol === 'ETH/USD'
+          ? 'ETHUSDT'
+          : symbol === 'XAU/USD'
+            ? 'PAXGUSDT'
+            : symbol === 'EUR/USD'
+              ? 'EURUSDT'
+              : null;
+    if (!binanceSym) return null;
+
+    const specMap: Record<string, { interval: string; limit: number }> = {
+      '1D': { interval: '15m', limit: 96 },
+      '1W': { interval: '1h', limit: 168 },
+      '1M': { interval: '4h', limit: 180 },
+      '6M': { interval: '1d', limit: 180 },
+      '1Y': { interval: '1d', limit: 365 },
+      ALL: { interval: '1w', limit: 260 },
+      '15M': { interval: '15m', limit: 220 },
+      '1H': { interval: '1h', limit: 220 },
+      '4H': { interval: '4h', limit: 220 },
+    };
+    const spec = specMap[rangeOrTf.toUpperCase()] || specMap['1M'];
+    const cacheKey = `${symbol}|${spec.interval}|${spec.limit}`;
+    const hit = klineCache.get(cacheKey);
+    if (hit && hit.expiresAt > Date.now() && hit.candles.length >= 2) {
+      return { candles: hit.candles.map((c) => ({ ...c })), source: hit.source };
+    }
+
+    try {
+      const res = await origFetch(
+        `https://data-api.binance.vision/api/v3/klines?symbol=${binanceSym}&interval=${spec.interval}&limit=${spec.limit}`
+      );
+      if (!res.ok) return null;
+      const raw = await res.json();
+      if (!Array.isArray(raw) || raw.length < 2) return null;
+
+      const parsed: OhlcvCandle[] = [];
+      for (const row of raw) {
+        if (!Array.isArray(row) || row.length < 6) continue;
+        const ts = Number(row[0]);
+        const open = parseFloat(row[1]);
+        const high = parseFloat(row[2]);
+        const low = parseFloat(row[3]);
+        const close = parseFloat(row[4]);
+        const volume = parseFloat(row[5] || '0');
+        if (
+          Number.isFinite(ts) &&
+          Number.isFinite(open) &&
+          Number.isFinite(high) &&
+          Number.isFinite(low) &&
+          Number.isFinite(close) &&
+          close > 0
+        ) {
+          parsed.push({ timestamp: ts, open, high, low, close, volume: Number.isFinite(volume) ? volume : 0 });
+        }
+      }
+      if (parsed.length < 2) return null;
+
+      // Scale PAXGUSDT intraday structure cleanly to authoritative XAU/USD spot price
+      if (symbol === 'XAU/USD' && LIVE.xau > 0) {
+        const lastClose = parsed[parsed.length - 1].close;
+        const scale = lastClose > 0 ? LIVE.xau / lastClose : 1;
+        if (scale > 0.8 && scale < 1.2) {
+          for (const c of parsed) {
+            c.open = Number((c.open * scale).toFixed(2));
+            c.high = Number((c.high * scale).toFixed(2));
+            c.low = Number((c.low * scale).toFixed(2));
+            c.close = Number((c.close * scale).toFixed(2));
+          }
+        }
+      }
+
+      const source =
+        symbol === 'XAU/USD'
+          ? 'Live Spot Gold Feed (XAU/USD)'
+          : symbol === 'EUR/USD'
+            ? 'Live FX Feed (EUR/USD)'
+            : `Binance Live Feed (${symbol})`;
+      klineCache.set(cacheKey, { expiresAt: Date.now() + 20_000, candles: parsed, source });
+      return { candles: parsed.map((c) => ({ ...c })), source };
+    } catch {
+      return null;
+    }
+  }
+
+  async function loadSymbolHistoryCandles(
+    rawSymbol: string,
+    rangeOrTf: string
+  ): Promise<{ candles: OhlcvCandle[]; source: string } | null> {
+    const symbol = normalizeMarketSymbol(rawSymbol);
+    const liveKlines = await fetchLiveKlinesForSymbol(symbol, rangeOrTf);
+    if (liveKlines && liveKlines.candles.length >= 2) {
+      return liveKlines;
+    }
+
+    const slug = SYMBOL_SLUG_MAP[symbol];
+    if (!slug) return null;
+
+    const tfUpper = rangeOrTf.toUpperCase();
+    const snapRange =
+      tfUpper === '15M'
+        ? '1d'
+        : tfUpper === '1H' || tfUpper === '4H'
+          ? '1w'
+          : tfUpper === '1D'
+            ? '1d'
+            : tfUpper === '1W'
+              ? '1w'
+              : tfUpper === '1M'
+                ? '1m'
+                : tfUpper === '6M'
+                  ? '6m'
+                  : tfUpper === '1Y'
+                    ? '1y'
+                    : 'all';
+
+    let snap = await loadSnapshot(`history/${slug}-${snapRange}.json`);
+    if ((!snap?.points || snap.points.length < 2) && snapRange !== '6m') {
+      snap = await loadSnapshot(`history/${slug}-6m.json`);
+    }
+    if (!snap?.points || !Array.isArray(snap.points) || snap.points.length < 2) {
+      return null;
+    }
+
+    const candles: OhlcvCandle[] = [];
+    for (const pt of snap.points) {
+      const p = Number(pt.close ?? pt.price ?? 0);
+      if (!Number.isFinite(p) || p <= 0) continue;
+      const open = Number(pt.open && pt.open > 0 ? pt.open : p);
+      const high = Number(pt.high && pt.high > 0 ? pt.high : Math.max(open, p));
+      const low = Number(pt.low && pt.low > 0 ? pt.low : Math.min(open, p));
+      const close = Number(pt.close && pt.close > 0 ? pt.close : p);
+      candles.push({
+        timestamp: Number(pt.timestamp || Date.now()),
+        open,
+        high,
+        low,
+        close,
+        volume: Number(pt.volume || 0),
+      });
+    }
+
+    return candles.length >= 2
+      ? { candles, source: String(snap.source || `Market History (${symbol})`) }
+      : null;
+  }
+
+  async function buildLiveHistoryResponse(u: URL) {
+    const symbol = normalizeMarketSymbol(u.searchParams.get('symbol'));
+    const range = (u.searchParams.get('range') || '1M').trim().toUpperCase();
+    const currency = (u.searchParams.get('currency') || 'USD').trim().toUpperCase();
+    const karatRaw = (u.searchParams.get('karat') || '').trim().toUpperCase();
+    const unit = (u.searchParams.get('unit') || (symbol.startsWith('X') ? 'ounce' : 'unit')).trim().toLowerCase();
+
+    const loaded = await loadSymbolHistoryCandles(symbol, range);
+    if (!loaded || loaded.candles.length < 2) {
+      return {
+        success: false,
+        symbol,
+        range,
+        currency,
+        unit,
+        source: 'unavailable',
+        cached: false,
+        stale: true,
+        unavailable: true,
+        fxRateUsed: 1,
+        fetchedAt: new Date().toISOString(),
+        changePercent: 0,
+        highPeriod: 0,
+        lowPeriod: 0,
+        points: [],
+      };
+    }
+
+    const candles = loaded.candles;
+    const liveSpot = getLiveSpotForSymbol(symbol);
+    const lastC = candles[candles.length - 1];
+    if (liveSpot > 0 && lastC.close > 0) {
+      const ratio = liveSpot / lastC.close;
+      if (ratio > 0.5 && ratio < 2.0) {
+        lastC.close = liveSpot;
+        if (liveSpot > lastC.high) lastC.high = liveSpot;
+        if (liveSpot < lastC.low) lastC.low = liveSpot;
+        lastC.timestamp = Date.now();
+      }
+    }
+
+    let fxRateUsed = 1;
+    if (currency !== 'USD') {
+      if (currency === 'EGP' && unit === 'gram') {
+        fxRateUsed = Math.max(1, Number(LIVE.rates.EGP || 53.98) + loadLocalGoldState().saghaDollarDeltaEgp);
+      } else {
+        fxRateUsed = Number(LIVE.rates[currency] || 1);
+      }
+    }
+
+    const karatMatch = karatRaw.match(/\d+/);
+    const karatPurity = karatMatch ? Math.max(1, Math.min(24, Number(karatMatch[0]))) / 24 : 1;
+    const unitFactor =
+      (symbol === 'XAU/USD' || symbol === 'XAG/USD' || symbol === 'XPT/USD' || symbol === 'XPD/USD') &&
+      unit === 'gram'
+        ? (1 / TROY_OUNCE_GRAMS) * karatPurity
+        : 1;
+    const mult = fxRateUsed * unitFactor;
+    const decimals = symbol === 'EUR/USD' ? 4 : symbol === 'BTC/USD' || symbol === 'NAS100' ? 2 : 2;
+
+    const points = candles.map((c) => {
+      const d = new Date(c.timestamp);
+      const price = Number((c.close * mult).toFixed(decimals));
+      return {
+        timestamp: c.timestamp,
+        dateLabel: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        isoDate: d.toISOString(),
+        price,
+        open: Number((c.open * mult).toFixed(decimals)),
+        high: Number((c.high * mult).toFixed(decimals)),
+        low: Number((c.low * mult).toFixed(decimals)),
+        close: price,
+        volume: c.volume,
+      };
+    });
+
+    const firstP = points[0].price;
+    const lastP = points[points.length - 1].price;
+    const changePercent = firstP > 0 ? r2(((lastP - firstP) / firstP) * 100) : 0;
+    const highPeriod = Math.max(...points.map((pt) => pt.price));
+    const lowPeriod = Math.min(...points.map((pt) => pt.price));
+
+    return {
+      success: true,
+      symbol,
+      range,
+      currency,
+      karat: karatRaw || undefined,
+      unit,
+      source: loaded.source,
+      cached: false,
+      stale: false,
+      unavailable: false,
+      fxRateUsed,
+      fetchedAt: new Date().toISOString(),
+      changePercent,
+      highPeriod,
+      lowPeriod,
+      points,
+    };
+  }
+
+  async function buildLiveTechnicalSummaryResponse(u: URL) {
+    const symbol = normalizeMarketSymbol(u.searchParams.get('symbol'));
+    const allowedTf = new Set(['15M', '1H', '4H', '1D', '1W']);
+    const rawTf = String(u.searchParams.get('timeframe') || '4H').trim().toUpperCase();
+    const timeframe = allowedTf.has(rawTf) ? rawTf : '4H';
+
+    let loaded = await loadSymbolHistoryCandles(symbol, timeframe);
+    if (!loaded || loaded.candles.length < 30) {
+      const fallbackRange = timeframe === '1W' ? '1Y' : '6M';
+      loaded = await loadSymbolHistoryCandles(symbol, fallbackRange);
+    }
+
+    if (!loaded || loaded.candles.length < 15) {
+      const snap = await loadSnapshot('technical-summary.json');
+      return snap
+        ? { ...snap, currentPrice: r2(getLiveSpotForSymbol(symbol) || snap.currentPrice) }
+        : { success: false, unavailable: true };
+    }
+
+    const liveSpot = getLiveSpotForSymbol(symbol);
+    const livePct =
+      symbol === 'BTC/USD'
+        ? LIVE.cryptoTickers.BTC?.changePercent
+        : symbol === 'XAU/USD'
+          ? LIVE.cryptoTickers.PAXG?.changePercent
+          : symbol === 'EUR/USD'
+            ? LIVE.cryptoTickers.EUR?.changePercent
+            : undefined;
+
+    const computed = computeLiveTechnicalSummary({
+      symbol,
+      timeframe,
+      candles: loaded.candles,
+      liveSpotPrice: liveSpot > 0 ? liveSpot : undefined,
+      liveChangePercent: typeof livePct === 'number' && Number.isFinite(livePct) ? livePct : undefined,
+    });
+
+    return {
+      success: true,
+      cached: false,
+      source: `${loaded.source} + Quantitative Engine`,
+      ...computed,
+    };
+  }
+
+  async function buildLiveGoldDirectionResponse() {
+    const baseSnap = (await loadSnapshot('gold-direction-analysis.json')) || {};
+    const [tf4h, tf1d, tf1h, tf15m] = await Promise.all([
+      loadSymbolHistoryCandles('XAU/USD', '4H'),
+      loadSymbolHistoryCandles('XAU/USD', '1D'),
+      loadSymbolHistoryCandles('XAU/USD', '1H'),
+      loadSymbolHistoryCandles('XAU/USD', '15M'),
+    ]);
+
+    const liveSpot = LIVE.xau > 0 ? LIVE.xau : Number(baseSnap.spotPriceUsd || 3785);
+    const sum4h = tf4h?.candles && tf4h.candles.length >= 15
+      ? computeLiveTechnicalSummary({ symbol: 'XAU/USD', timeframe: '4H', candles: tf4h.candles, liveSpotPrice: liveSpot })
+      : null;
+    const sum1d = tf1d?.candles && tf1d.candles.length >= 15
+      ? computeLiveTechnicalSummary({ symbol: 'XAU/USD', timeframe: '1D', candles: tf1d.candles, liveSpotPrice: liveSpot })
+      : null;
+    const sum1h = tf1h?.candles && tf1h.candles.length >= 15
+      ? computeLiveTechnicalSummary({ symbol: 'XAU/USD', timeframe: '1H', candles: tf1h.candles, liveSpotPrice: liveSpot })
+      : null;
+    const sum15m = tf15m?.candles && tf15m.candles.length >= 15
+      ? computeLiveTechnicalSummary({ symbol: 'XAU/USD', timeframe: '15M', candles: tf15m.candles, liveSpotPrice: liveSpot })
+      : null;
+
+    if (!sum4h) {
+      return { ...baseSnap, spotPriceUsd: r2(liveSpot), computedAt: new Date().toISOString() };
+    }
+
+    const dir = sum4h.verdict.direction;
+    const dirAr = dir === 'bullish' ? 'صعود' : dir === 'bearish' ? 'هبوط' : 'محايد';
+    const dirEn = dir === 'bullish' ? 'Bullish' : dir === 'bearish' ? 'Bearish' : 'Neutral';
+
+    const byCode: Record<string, ReturnType<typeof computeLiveTechnicalSummary> | null> = {
+      '1D': sum1d,
+      '4H': sum4h,
+      '1H': sum1h,
+      '15M': sum15m,
+    };
+    const timeframes = Array.isArray(baseSnap.timeframes)
+      ? baseSnap.timeframes.map((tf: any) => {
+          const liveSum = byCode[tf.code];
+          if (!liveSum) return tf;
+          const tDir = liveSum.verdict.direction;
+          return {
+            ...tf,
+            available: true,
+            direction: tDir,
+            directionLabelAr: tDir === 'bullish' ? 'صعود' : tDir === 'bearish' ? 'هبوط' : 'محايد',
+            directionLabelEn: tDir === 'bullish' ? 'Bullish' : tDir === 'bearish' ? 'Bearish' : 'Neutral',
+            relationToPrimary: tDir === 'neutral' ? 'neutral' : tDir === dir ? 'supports' : 'opposes',
+            relationLabelAr: tDir === 'neutral' ? 'محايد' : tDir === dir ? 'يدعم الاتجاه' : 'يعارض الاتجاه',
+            relationLabelEn: tDir === 'neutral' ? 'Neutral' : tDir === dir ? 'Supports Trend' : 'Opposes Trend',
+            score: liveSum.verdict.score,
+            alignmentPercent: liveSum.verdict.signalStrength,
+            bullishCount: liveSum.verdict.bullishCount,
+            neutralCount: liveSum.verdict.neutralCount,
+            bearishCount: liveSum.verdict.bearishCount,
+            candleCount: liveSum.candleCount,
+            lastCandleAt: liveSum.lastCandleAt,
+            reasonAr: liveSum.verdict.reasonsAr?.[0] || tf.reasonAr,
+            reasonEn: liveSum.verdict.reasonsEn?.[0] || tf.reasonEn,
+          };
+        })
+      : [];
+
+    return {
+      ...baseSnap,
+      success: true,
+      symbol: 'XAU/USD',
+      direction: dir,
+      directionLabelAr: dirAr,
+      directionLabelEn: dirEn,
+      alignmentPercent: sum4h.verdict.signalStrength,
+      weightedScore: sum4h.verdict.score,
+      spotPriceUsd: r2(liveSpot),
+      changePercent: sum4h.changePercent,
+      pivot: sum4h.pivots.pivot,
+      support1: sum4h.supportLevels?.[0]?.price ?? sum4h.pivots.s1,
+      resistance1: sum4h.resistanceLevels?.[0]?.price ?? sum4h.pivots.r1,
+      timeframes,
+      technicalReasonsAr: sum4h.verdict.reasonsAr,
+      technicalReasonsEn: sum4h.verdict.reasonsEn,
+      computedAt: new Date().toISOString(),
+      latestCandleAt: sum4h.lastCandleAt,
+      dataSource: 'Live Spot Feed + Quantitative Engine',
+    };
   }
 
   async function handlePreviewApi(u: URL, method: string, init?: RequestInit): Promise<Response> {
@@ -1268,16 +1765,13 @@ export function installGithubPreviewBridge(): void {
       return jsonResponse(buildCountryGoldPayload(slug));
     }
     if (p === '/api/markets/gold-direction-analysis') {
-      const d = await loadSnapshot('gold-direction-analysis.json');
-      return jsonResponse(d ? { ...d, currentPrice: r2(LIVE.xau), updatedAt: LIVE.lastLiveUpdate } : { success: true, currentPrice: r2(LIVE.xau) });
+      return jsonResponse(await buildLiveGoldDirectionResponse());
     }
     if (p === '/api/markets/technical-summary') {
-      const tech = await loadSnapshot('technical-summary.json');
-      return jsonResponse(tech ? { ...tech, currentPrice: r2(LIVE.xau) } : { success: true, currentPrice: r2(LIVE.xau) });
+      return jsonResponse(await buildLiveTechnicalSummaryResponse(u));
     }
     if (p === '/api/markets/history') {
-      const hist = await loadSnapshot('history-xau.json');
-      return jsonResponse(hist || { success: true, points: [] });
+      return jsonResponse(await buildLiveHistoryResponse(u));
     }
     if (p === '/api/markets/indices') {
       const idx = await loadSnapshot('indices.json');
