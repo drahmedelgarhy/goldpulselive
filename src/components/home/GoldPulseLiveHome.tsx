@@ -27,10 +27,16 @@ import {
   useGoldDirectionPulse,
   type TechnicalSummaryDto,
 } from '../../services/technicalSummaryService';
+import { MASTER_MARKET_ASSETS } from '../../data/marketsData';
 import { InteractiveGoldChart, type ChartMarketSymbol } from './InteractiveGoldChart';
 import { HomepageNewsSection } from '../news/HomepageNewsSection';
 import { DynamicCountryGoldBoard } from './DynamicCountryGoldBoard';
 import { LivePortfolioHomeWidget } from './LivePortfolioHomeWidget';
+import { LiveRetentionTopBar } from './LiveRetentionTopBar';
+import { SmartOpportunityAlertsBar } from './SmartOpportunityAlertsBar';
+import { DailyGoldSentimentCard } from './DailyGoldSentimentCard';
+import { SmartShopAndBudgetAdvisor } from './SmartShopAndBudgetAdvisor';
+import { PriceAlertModal } from '../prices/PriceAlertModal';
 import { AssetMiniIcon } from '../layout/AssetMiniIcon';
 import { CountryFlag } from '../common/CountryFlag';
 import {
@@ -127,6 +133,7 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
   const [calcKarat, setCalcKarat] = useState<24 | 22 | 21 | 18>(21);
   const [calcGrams, setCalcGrams] = useState<string>('10');
   const [calcMakingFee, setCalcMakingFee] = useState<string>('0');
+  const [alertModalOpen, setAlertModalOpen] = useState(false);
   const [communityPosts, setCommunityPosts] = useState<CommunityPreviewPost[]>([]);
 
   const chartSectionRef = useRef<HTMLDivElement | null>(null);
@@ -268,9 +275,31 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
   const fxPct = egpPct || eurPct;
   const fxUp = fxPct >= 0;
 
+  const xauDetailedAsset = useMemo(
+    () =>
+      liveMarketAssets.find((a) => a.symbol === 'XAU/USD') ||
+      MASTER_MARKET_ASSETS.find((a) => a.symbol === 'XAU/USD') ||
+      MASTER_MARKET_ASSETS[0],
+    [liveMarketAssets]
+  );
+
   return (
     <div className="relative w-full max-w-full min-w-0 space-y-4 sm:space-y-7 pb-6">
       {isLight && <FloatingCrystalOrbs />}
+      <PriceAlertModal
+        isOpen={alertModalOpen}
+        onClose={() => setAlertModalOpen(false)}
+        asset={xauDetailedAsset}
+      />
+
+      <div className="relative z-10 min-w-0 max-w-full">
+        <LiveRetentionTopBar
+          xauUsd={xauUsd}
+          xauPct={xauPct}
+          selectedCountrySlug={selectedCountry}
+          onNavigateCalendar={() => onNavigateTab('calendar')}
+        />
+      </div>
 
       {/* =====================================================================
           SECTION 1: COMPACT TITLE + 1 WIDE GLOBAL GOLD CARD + 3 SIDE-BY-SIDE CARDS
@@ -466,6 +495,14 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
         />
       </div>
 
+      <div className="relative z-10 min-w-0 max-w-full">
+        <SmartOpportunityAlertsBar
+          selectedCountrySlug={selectedCountry}
+          xauUsd={xauUsd}
+          onOpenCustomAlert={() => setAlertModalOpen(true)}
+        />
+      </div>
+
       {/* =====================================================================
           SECTION 3: LIVE INTERACTIVE MULTI-ASSET MARKET CHART
           (Tap Gold -> Gold Chart · Silver -> Silver Chart · Bitcoin -> BTC Chart · Forex -> FX Chart!)
@@ -486,6 +523,16 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
         />
       </div>
 
+      <div className="relative z-10 min-w-0 max-w-full">
+        <DailyGoldSentimentCard
+          xauUsd={xauUsd}
+          techDirection={techDirection}
+          techVerdictLabel={techVerdictShort}
+          onOpenCommunity={() => onNavigateTab('community')}
+          onOpenAuth={onOpenAuth}
+        />
+      </div>
+
       {/* =====================================================================
           SECTION 4: LIVE PERSONAL GOLD PORTFOLIO (Move with live market prices)
           ===================================================================== */}
@@ -494,6 +541,10 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
           onOpenFullPortfolio={() => onNavigateTab('portfolio')}
           onOpenAuth={onOpenAuth}
         />
+      </div>
+
+      <div className="relative z-10 min-w-0 max-w-full">
+        <SmartShopAndBudgetAdvisor selectedCountry={selectedCountry} />
       </div>
 
       {/* =====================================================================

@@ -1773,6 +1773,110 @@ export function installGithubPreviewBridge(): void {
     if (p === '/api/markets/history') {
       return jsonResponse(await buildLiveHistoryResponse(u));
     }
+    if (p === '/api/markets/calendar') {
+      const snap = await loadSnapshot('calendar.json');
+      const nowMs = Date.now();
+      const nextWeekdayUtc = (targetDayUtc: number, hourUtc: number, minUtc: number): Date => {
+        const d = new Date(nowMs);
+        d.setUTCHours(hourUtc, minUtc, 0, 0);
+        let diff = (targetDayUtc - d.getUTCDay() + 7) % 7;
+        if (diff === 0 && d.getTime() <= nowMs) diff = 7;
+        d.setUTCDate(d.getUTCDate() + diff);
+        return d;
+      };
+      const fmtDate = (d: Date) => d.toISOString().slice(0, 10);
+      const fmtTime = (d: Date) =>
+        `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+      const wed13 = nextWeekdayUtc(3, 13, 30);
+      const wed19 = nextWeekdayUtc(3, 19, 0);
+      const thu13 = nextWeekdayUtc(4, 13, 30);
+      const fri13 = nextWeekdayUtc(5, 13, 30);
+      const rollingMilestones = [
+        {
+          id: `macro-us-claims-${fmtDate(thu13)}`,
+          currency: 'USD',
+          impact: 'HIGH',
+          date: fmtDate(thu13),
+          time: fmtTime(thu13),
+          scheduledIso: thu13.toISOString(),
+          status: 'upcoming',
+          eventAr: 'طلبات إعانة البطالة الأمريكية الأسبوعية (Initial Jobless Claims)',
+          eventEn: 'US Initial Jobless Claims',
+          forecast: '—',
+          previous: '—',
+          actual: 'قيد الانتظار',
+          goldImpactHintAr: 'ارتفاع طلبات الإعانة يضغط على الدولار ويدعم صعود الذهب غالباً.',
+          goldImpactHintEn: 'Higher jobless claims often pressure USD and support gold upside.',
+        },
+        {
+          id: `macro-us-cpi-${fmtDate(wed13)}`,
+          currency: 'USD',
+          impact: 'HIGH',
+          date: fmtDate(wed13),
+          time: fmtTime(wed13),
+          scheduledIso: wed13.toISOString(),
+          status: 'upcoming',
+          eventAr: 'نافذة بيانات التضخم الأمريكي (US CPI Inflation Window)',
+          eventEn: 'US CPI / Core Inflation Window',
+          forecast: '—',
+          previous: '—',
+          actual: 'قيد الانتظار',
+          goldImpactHintAr: 'التضخم الأمريكي وعوائد السندات هما المحرك الأقوى لاتجاه XAU/USD.',
+          goldImpactHintEn: 'US inflation prints drive real yields and primary XAU/USD direction.',
+        },
+        {
+          id: `macro-us-fomc-${fmtDate(wed19)}`,
+          currency: 'USD',
+          impact: 'HIGH',
+          date: fmtDate(wed19),
+          time: fmtTime(wed19),
+          scheduledIso: wed19.toISOString(),
+          status: 'upcoming',
+          eventAr: 'نافذة السياسة النقدية ومحضر الفيدرالي الأمريكي (FOMC)',
+          eventEn: 'Federal Reserve Policy & FOMC Window',
+          forecast: '—',
+          previous: '—',
+          actual: 'قيد الانتظار',
+          goldImpactHintAr: 'نبرة التيسير النقدي وخفض الفائدة تدعم الذهب بشكل مباشر.',
+          goldImpactHintEn: 'Dovish Fed guidance directly strengthens gold bullion demand.',
+        },
+        {
+          id: `macro-us-labor-${fmtDate(fri13)}`,
+          currency: 'USD',
+          impact: 'HIGH',
+          date: fmtDate(fri13),
+          time: fmtTime(fri13),
+          scheduledIso: fri13.toISOString(),
+          status: 'upcoming',
+          eventAr: 'بيانات سوق العمل والتوظيف الأمريكي (US Macro & Labor Session)',
+          eventEn: 'US Labor & Macro Release Window',
+          forecast: '—',
+          previous: '—',
+          actual: 'قيد الانتظار',
+          goldImpactHintAr: 'تباطؤ التوظيف يدعم توقعات خفض الفائدة ويعزز طلب الملاذ الآمن.',
+          goldImpactHintEn: 'Softer labor readings boost rate-cut bets and safe-haven gold flows.',
+        },
+      ];
+      const baseEvents = Array.isArray(snap?.events) ? snap.events : [];
+      const seenIds = new Set(baseEvents.map((e: any) => e?.id));
+      const merged = [
+        ...baseEvents,
+        ...rollingMilestones.filter((m) => !seenIds.has(m.id)),
+      ];
+      const filterCurr = String(u.searchParams.get('currency') || 'ALL').toUpperCase();
+      const events =
+        filterCurr && filterCurr !== 'ALL'
+          ? merged.filter((e: any) => String(e?.currency || '').toUpperCase() === filterCurr)
+          : merged;
+      return jsonResponse({
+        success: true,
+        events,
+        source: snap?.source || 'scheduled_macro_feed',
+        cached: false,
+        unavailable: false,
+        updatedAt: new Date().toISOString(),
+      });
+    }
     if (p === '/api/markets/indices') {
       const idx = await loadSnapshot('indices.json');
       return jsonResponse(idx || { success: true });
@@ -1969,7 +2073,8 @@ export function installGithubPreviewBridge(): void {
       }
       if (method === 'POST') {
         const actor = resolveUserFromToken(bearer);
-        if (!actor) return jsonResponse({ success: false, error: 'Authentication required' }, 401);
+        const guestName = String(body.guestDisplayName || '').trim().slice(0, 32);
+        if (!actor && !guestName) return jsonResponse({ success: false, error: 'Authentication required' }, 401);
         let localPosts: any[] = [];
         try {
           localPosts = JSON.parse(localStorage.getItem(COMMUNITY_POSTS_KEY) || '[]');
@@ -1986,11 +2091,11 @@ export function installGithubPreviewBridge(): void {
           likesCount: 0,
           commentsCount: 0,
           author: {
-            userId: actor.id,
-            displayName: actor.fullName,
-            username: actor.username,
-            avatarUrl: actor.avatarUrl || null,
-            isVerified: Boolean(actor.isAdmin || actor.isOwner),
+            userId: actor ? actor.id : 'guest',
+            displayName: actor ? actor.fullName : guestName,
+            username: actor ? actor.username : 'trader',
+            avatarUrl: actor?.avatarUrl || null,
+            isVerified: Boolean(actor?.isAdmin || actor?.isOwner),
           },
         };
         localPosts.unshift(newPost);

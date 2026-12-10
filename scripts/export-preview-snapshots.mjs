@@ -22,6 +22,7 @@ const SNAPSHOT_ENDPOINTS = [
   ['feature-flags.json', '/api/public/feature-flags'],
   ['community-feed.json', '/api/community/feed?limit=20&tab=for_you'],
   ['sagha-home.json', '/api/sagha/home'],
+  ['calendar.json', '/api/markets/calendar'],
 ];
 
 const HISTORY_MATRIX = [

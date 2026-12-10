@@ -5,6 +5,8 @@ import {
   Cloud,
   Coins,
   Plus,
+  ShieldCheck,
+  Sparkles,
   Trash2,
   TrendingDown,
   TrendingUp,
@@ -99,6 +101,8 @@ const CURRENCY_META: Record<WalletCurrency, { symbolAr: string; symbolEn: string
   USD: { symbolAr: '$', symbolEn: 'USD', decimals: 2 },
 };
 
+const HAWL_STORAGE_KEY = 'gpl_zakat_hawl_start_v1';
+
 function fmtVal(n: number, decimals = 0): string {
   if (!Number.isFinite(n)) return '0';
   return n.toLocaleString('en-US', {
@@ -136,6 +140,7 @@ export const LivePortfolioHomeWidget: React.FC<LivePortfolioHomeWidgetProps> = (
   const [presetId, setPresetId] = useState<string>('g21');
   const [weightInput, setWeightInput] = useState<string>('10');
   const [buyPriceInput, setBuyPriceInput] = useState<string>('');
+  const [makingFeePerGramInput, setMakingFeePerGramInput] = useState<string>('0');
   const [titleInput, setTitleInput] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -201,15 +206,27 @@ export const LivePortfolioHomeWidget: React.FC<LivePortfolioHomeWidgetProps> = (
     }
   }, [showAddForm, presetId, currency, currentPresetUnitPrice]);
 
-  // Real-time live valuation of every holding (updates automatically as market prices tick!)
+  // Real-time live valuation of every holding + realistic dealer buyback liquidation estimate
   const valuedHoldings = useMemo(() => {
     const targetFx = rates[currency] || 1;
+    const findEgBuy24 = () =>
+      egyptGoldPrices.find((p) => String(p.karat).includes('24'))?.buyPrice || 0;
+    const egBuy24 = findEgBuy24();
+
     return holdings.map((h) => {
       const purity = resolvePurity(h);
       const qty = Math.max(1, Number(h.qtyCount) || 1);
       const totalGrams = Math.max(0, Number(h.weightGrams) || 0) * qty;
       const liveUnitPrice = getLiveGramPrice(h.metal, purity, currency);
       const currentValue = totalGrams * liveUnitPrice;
+
+      // Dealer buyback bid factor (accounts for real bid-ask spread when selling back)
+      const isSilver = String(h.metal).toLowerCase() === 'silver';
+      const isBullionOrCoin = h.type === 'bar' || h.type === 'coin' || String(h.category || '').includes('bar') || String(h.category || '').includes('coin');
+      let buybackValue = currentValue * (isBullionOrCoin ? 0.992 : 0.988);
+      if (!isSilver && currency === 'EGP' && egBuy24 > 0) {
+        buybackValue = totalGrams * egBuy24 * purity;
+      }
 
       // Convert stored buyPrice (per gram in h.currency) into display currency
       const itemCurr = (String(h.currency || 'USD').toUpperCase() as WalletCurrency);
@@ -224,39 +241,99 @@ export const LivePortfolioHomeWidget: React.FC<LivePortfolioHomeWidgetProps> = (
 
       return {
         holding: h,
+        purity,
         totalGrams,
         liveUnitPrice,
         currentValue,
+        buybackValue,
         totalCost,
         pnl,
         pnlPct,
       };
     });
-  }, [holdings, currency, rates, getLiveGramPrice]);
+  }, [holdings, currency, rates, getLiveGramPrice, egyptGoldPrices]);
 
   const totals = useMemo(() => {
     let value = 0;
+    let buybackValue = 0;
     let cost = 0;
     let goldGrams = 0;
+    let pure24kGrams = 0;
     let silverGrams = 0;
+    let earliestMs = Number.POSITIVE_INFINITY;
+
     valuedHoldings.forEach((v) => {
       value += v.currentValue;
+      buybackValue += v.buybackValue;
       cost += v.totalCost;
       if (String(v.holding.metal).toLowerCase() === 'silver') {
         silverGrams += v.totalGrams;
       } else {
         goldGrams += v.totalGrams;
+        pure24kGrams += v.totalGrams * v.purity;
+      }
+      if (v.holding.acquiredAt) {
+        const ms = Date.parse(v.holding.acquiredAt);
+        if (Number.isFinite(ms) && ms > 0 && ms < earliestMs) {
+          earliestMs = ms;
+        }
       }
     });
+
+    if (valuedHoldings.length > 0 && !Number.isFinite(earliestMs) && typeof window !== 'undefined') {
+      try {
+        const stored = Number(localStorage.getItem(HAWL_STORAGE_KEY));
+        if (Number.isFinite(stored) && stored > 0) {
+          earliestMs = stored;
+        } else {
+          earliestMs = Date.now();
+          localStorage.setItem(HAWL_STORAGE_KEY, String(earliestMs));
+        }
+      } catch {
+        earliestMs = Date.now();
+      }
+    }
+
     const pnl = value - cost;
     const pnlPct = cost > 0 ? (pnl / cost) * 100 : 0;
-    return { value, cost, pnl, pnlPct, goldGrams, silverGrams };
+    const netRealPnl = buybackValue - cost;
+    const recoveryPct = cost > 0 ? Math.max(4, Math.min(100, (buybackValue / cost) * 100)) : 0;
+    const weightDenom = Math.max(1, goldGrams || silverGrams);
+    const neededPerGramToBreakEven = netRealPnl < 0 ? Math.abs(netRealPnl) / weightDenom : 0;
+
+    // 85g Pure 24K Gold Nisab & 354-day Hijri Hawl
+    const nisabPct = Math.min(100, (pure24kGrams / 85) * 100);
+    const hasNisab = pure24kGrams >= 85;
+    const elapsedDays = Number.isFinite(earliestMs)
+      ? Math.max(0, Math.floor((Date.now() - earliestMs) / 86_400_000))
+      : 0;
+    const remainingHawlDays = Math.max(0, 354 - (elapsedDays % 354));
+    const zakatDueEstimate = hasNisab ? buybackValue * 0.025 : 0;
+
+    return {
+      value,
+      buybackValue,
+      cost,
+      pnl,
+      pnlPct,
+      netRealPnl,
+      recoveryPct,
+      neededPerGramToBreakEven,
+      goldGrams,
+      pure24kGrams,
+      silverGrams,
+      nisabPct,
+      hasNisab,
+      remainingHawlDays,
+      zakatDueEstimate,
+    };
   }, [valuedHoldings]);
 
   const handleQuickAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     const grams = Number.parseFloat(weightInput.replace(',', '.'));
     const buyPerGram = Number.parseFloat(buyPriceInput.replace(',', '.'));
+    const feePerGram = Math.max(0, Number.parseFloat(makingFeePerGramInput.replace(',', '.')) || 0);
     if (!Number.isFinite(grams) || grams <= 0) {
       setFeedback(isAr ? 'أدخل وزناً صحيحاً بالجرام' : 'Enter a valid weight in grams');
       return;
@@ -274,11 +351,13 @@ export const LivePortfolioHomeWidget: React.FC<LivePortfolioHomeWidgetProps> = (
         weightGrams: grams,
         qtyCount: 1,
         buyPrice: Number.isFinite(buyPerGram) && buyPerGram > 0 ? buyPerGram : currentPresetUnitPrice,
-        workmanshipPaid: 0,
+        workmanshipPaid: feePerGram * grams,
         currency,
+        acquiredAt: new Date().toISOString(),
       });
       if (res.ok) {
         setTitleInput('');
+        setMakingFeePerGramInput('0');
         setShowAddForm(false);
         setFeedback(
           res.persistedToServer
@@ -458,6 +537,78 @@ export const LivePortfolioHomeWidget: React.FC<LivePortfolioHomeWidgetProps> = (
         </div>
       )}
 
+      {/* Real Break-Even & Zakat Nisab Status Bars (when user has holdings) */}
+      {valuedHoldings.length > 0 && totals.cost > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {/* Break-Even & Making Fee Recovery Bar */}
+          <div className="gpl-crystal-pill rounded-2xl p-3 space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-black">
+              <span className="inline-flex items-center gap-1.5 text-[#141416] dark:text-[#FFFDF7]">
+                <TrendingUp className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>{isAr ? 'مؤشر التعادل عند البيع للتاجر' : 'Dealer Buyback Break-Even'}</span>
+              </span>
+              <span
+                dir="ltr"
+                className={`gp-num ${
+                  totals.netRealPnl >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'
+                }`}
+              >
+                {totals.recoveryPct.toFixed(1)}%
+              </span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+              <div
+                className={`h-full transition-all duration-500 ${
+                  totals.netRealPnl >= 0 ? 'bg-emerald-500' : 'bg-[#18181B] dark:bg-amber-400'
+                }`}
+                style={{ width: `${totals.recoveryPct}%` }}
+              />
+            </div>
+            <p className="text-[10.5px] font-bold text-[#524F4A] dark:text-[#DDD2BA]">
+              {totals.netRealPnl >= 0
+                ? isAr
+                  ? `تجاوزت المصنعية وفارق البيع بالكامل! صافي ربحك الفعلي الآن: +${fmtVal(totals.netRealPnl, cMeta.decimals)} ${currLabel}`
+                  : `Markup recovered! Net liquidation profit now: +${fmtVal(totals.netRealPnl, cMeta.decimals)} ${currLabel}`
+                : isAr
+                  ? `تغطية المصنعية والتعادل ${totals.recoveryPct.toFixed(1)}% — باقي +${fmtVal(totals.neededPerGramToBreakEven, cMeta.decimals)} ${currLabel}/جم لتبدأ الربح الصافي`
+                  : `Need +${fmtVal(totals.neededPerGramToBreakEven, cMeta.decimals)} ${currLabel}/g to clear spread & making fees`}
+            </p>
+          </div>
+
+          {/* Automatic Zakat Nisab (85g Pure 24K) & 354-Day Hijri Hawl Tracker */}
+          {totals.goldGrams > 0 && (
+            <div className="gpl-crystal-pill rounded-2xl p-3 space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-black">
+                <span className="inline-flex items-center gap-1.5 text-[#141416] dark:text-[#FFFDF7]">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>{isAr ? 'نصاب الزكاة (85 جم خالص) والحول' : 'Zakat Nisab (85g 24K) & Hawl'}</span>
+                </span>
+                <span dir="ltr" className="gp-num text-[#524F4A] dark:text-[#D4D4D8]">
+                  {totals.pure24kGrams.toFixed(1)} / 85g
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-500 ${
+                    totals.hasNisab ? 'bg-emerald-500' : 'bg-zinc-500'
+                  }`}
+                  style={{ width: `${totals.nisabPct}%` }}
+                />
+              </div>
+              <p className="text-[10.5px] font-bold text-[#524F4A] dark:text-[#DDD2BA]">
+                {totals.hasNisab
+                  ? isAr
+                    ? `بلغ النصاب! الزكاة السنوية (2.5%): ${fmtVal(totals.zakatDueEstimate, cMeta.decimals)} ${currLabel} · متبقي على الحول: ${totals.remainingHawlDays} يوم`
+                    : `Nisab reached! Annual Zakat (2.5%): ${fmtVal(totals.zakatDueEstimate, cMeta.decimals)} ${currLabel} · ${totals.remainingHawlDays}d to Hawl`
+                  : isAr
+                    ? `${totals.nisabPct.toFixed(0)}% من نصاب الزكاة (${totals.pure24kGrams.toFixed(1)} من 85 جم عيار 24) — غير خاضع للزكاة بعد`
+                    : `${totals.nisabPct.toFixed(0)}% of 85g pure 24K gold Nisab — below threshold`}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* 1-Tap Inline Quick-Add Form */}
       {showAddForm && (
         <form
@@ -489,7 +640,7 @@ export const LivePortfolioHomeWidget: React.FC<LivePortfolioHomeWidgetProps> = (
             ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label className="block text-[11px] font-bold text-[#64605A] mb-1">
                 {isAr ? 'الوزن (جرام)' : 'Weight (grams)'}
@@ -516,6 +667,20 @@ export const LivePortfolioHomeWidget: React.FC<LivePortfolioHomeWidgetProps> = (
                 required
                 value={buyPriceInput}
                 onChange={(e) => setBuyPriceInput(e.target.value.replace(/[^0-9.]/g, ''))}
+                className="gp-num w-full px-3.5 py-2 rounded-xl bg-white/90 dark:bg-white/[0.06] border border-[#D5CFC2]/70 text-sm font-black text-[#141416] dark:text-[#FFFDF7] outline-none focus:ring-2 focus:ring-[#C99B35]/50"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-[#64605A] mb-1">
+                {isAr ? `المصنعية / جم — اختياري (${currLabel})` : `Making Fee / g (optional)`}
+              </label>
+              <input
+                type="text"
+                inputMode="decimal"
+                dir="ltr"
+                value={makingFeePerGramInput}
+                onChange={(e) => setMakingFeePerGramInput(e.target.value.replace(/[^0-9.]/g, ''))}
                 className="gp-num w-full px-3.5 py-2 rounded-xl bg-white/90 dark:bg-white/[0.06] border border-[#D5CFC2]/70 text-sm font-black text-[#141416] dark:text-[#FFFDF7] outline-none focus:ring-2 focus:ring-[#C99B35]/50"
               />
             </div>
@@ -561,76 +726,120 @@ export const LivePortfolioHomeWidget: React.FC<LivePortfolioHomeWidgetProps> = (
 
       {/* Live Holdings List */}
       {valuedHoldings.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {valuedHoldings.slice(0, 6).map(({ holding, totalGrams, currentValue, pnl, pnlPct }) => {
-            const up = pnl >= 0;
-            return (
-              <div
-                key={holding.id}
-                className="gpl-crystal-pill rounded-2xl p-3 flex items-center justify-between gap-2.5"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl gpl-gold3d-pill flex items-center justify-center text-[11px] font-black shrink-0">
-                    {holding.karat || '21K'}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-black text-[#141416] dark:text-[#FFFDF7] truncate">
-                      {holding.title}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {valuedHoldings.slice(0, 6).map(({ holding, totalGrams, currentValue, pnl, pnlPct }) => {
+              const up = pnl >= 0;
+              return (
+                <div
+                  key={holding.id}
+                  className="gpl-crystal-pill rounded-2xl p-3 flex items-center justify-between gap-2.5"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 rounded-xl gpl-gold3d-pill flex items-center justify-center text-[11px] font-black shrink-0">
+                      {holding.karat || '21K'}
                     </div>
-                    <div className="text-[10.5px] font-bold text-[#6E6A62]">
-                      <span dir="ltr" className="gp-num">
-                        {fmtVal(totalGrams, 1)}g
-                      </span>
-                      {' · '}
-                      <span dir="ltr" className={`gp-num font-black ${up ? 'text-emerald-700' : 'text-rose-600'}`}>
-                        {up ? '+' : ''}
-                        {pnlPct.toFixed(1)}%
-                      </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-black text-[#141416] dark:text-[#FFFDF7] truncate">
+                        {holding.title}
+                      </div>
+                      <div className="text-[10.5px] font-bold text-[#6E6A62]">
+                        <span dir="ltr" className="gp-num">
+                          {fmtVal(totalGrams, 1)}g
+                        </span>
+                        {' · '}
+                        <span dir="ltr" className={`gp-num font-black ${up ? 'text-emerald-700' : 'text-rose-600'}`}>
+                          {up ? '+' : ''}
+                          {pnlPct.toFixed(1)}%
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="text-end">
-                    <div dir="ltr" className="gp-num text-sm font-black text-[#141416] dark:text-[#FFFDF7]">
-                      {fmtVal(currentValue, cMeta.decimals)} {currLabel}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="text-end">
+                      <div dir="ltr" className="gp-num text-sm font-black text-[#141416] dark:text-[#FFFDF7]">
+                        {fmtVal(currentValue, cMeta.decimals)} {currLabel}
+                      </div>
+                      <div dir="ltr" className={`gp-num text-[10px] font-extrabold ${up ? 'text-emerald-700' : 'text-rose-600'}`}>
+                        {up ? '+' : ''}
+                        {fmtVal(pnl, cMeta.decimals)}
+                      </div>
                     </div>
-                    <div dir="ltr" className={`gp-num text-[10px] font-extrabold ${up ? 'text-emerald-700' : 'text-rose-600'}`}>
-                      {up ? '+' : ''}
-                      {fmtVal(pnl, cMeta.decimals)}
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(holding.id)}
+                      aria-label={isAr ? 'حذف' : 'Remove'}
+                      className="p-1.5 rounded-full hover:bg-rose-50 text-[#7A756D] hover:text-rose-600 transition cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void handleDelete(holding.id)}
-                    aria-label={isAr ? 'حذف' : 'Remove'}
-                    className="p-1.5 rounded-full hover:bg-rose-50 text-[#7A756D] hover:text-rose-600 transition cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+
+          {!sessionUser && onOpenAuth && (
+            <div className="gpl-crystal-pill rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-bold text-[#524F4A] dark:text-[#DDD2BA]">
+                {isAr
+                  ? 'خزنتك محفوظة على هذا الجهاز مؤقتاً — احفظها بحسابك لتزامن عبر كل أجهزتك'
+                  : 'Vault is stored locally — sign in to back up & sync across devices'}
+              </span>
+              <button
+                type="button"
+                onClick={() => onOpenAuth('login')}
+                className="gpl-gold3d-pill px-3 py-1 rounded-full text-[10.5px] font-black inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Cloud className="w-3 h-3" />
+                <span>{isAr ? 'احفظ خزنتك مجاناً' : 'Backup Free'}</span>
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         !showAddForm && (
-          <div className="rounded-2xl bg-white/55 dark:bg-white/[0.03] border border-dashed border-[#C99B35]/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 text-xs font-bold text-[#524F4A] dark:text-[#DDD2BA]">
-              <Coins className="w-4 h-4 text-[#9E731C] shrink-0" />
-              <span>
-                {isAr
-                  ? 'لم تُضف مقتنيات بعد — اضغط "أضف مقتنياتك" وسيتحرك رصيدك وربحك تلقائياً مع كل تحديث للسعر.'
-                  : 'No holdings yet — add your first gold or silver item to watch its value move live.'}
-              </span>
+          <div className="rounded-2xl bg-white/55 dark:bg-white/[0.03] border border-dashed border-[#18181B]/25 dark:border-white/20 p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#524F4A] dark:text-[#DDD2BA]">
+                <Coins className="w-4 h-4 text-[#18181B] dark:text-white shrink-0" />
+                <span>
+                  {isAr
+                    ? 'خزنة فورية بدون تسجيل: أضف ذهبك وتابع ربحك الصافي ونصاب الزكاة لحظياً:'
+                    : 'Instant Guest Vault: Tap a preset below to start tracking P/L & Zakat:'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddForm(true)}
+                className="text-xs font-black text-[#18181B] dark:text-white hover:underline cursor-pointer"
+              >
+                {isAr ? '+ إدخال مخصص' : '+ Custom Entry'}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddForm(true)}
-              className="text-xs font-black text-[#8A6214] hover:underline cursor-pointer"
-            >
-              {isAr ? '+ إضافة سريعة الآن' : '+ Quick Add'}
-            </button>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'coin21', grams: '8', ar: '+ جنيه ذهب (8 جم 21K)', en: '+ Gold Pound (8g 21K)' },
+                { id: 'bar24', grams: '10', ar: '+ سبيكة 10 جم 24K', en: '+ 10g 24K Bar' },
+                { id: 'g21', grams: '10', ar: '+ 10 جم عيار 21', en: '+ 10g 21K Gold' },
+              ].map((starter) => (
+                <button
+                  key={starter.id}
+                  type="button"
+                  onClick={() => {
+                    setPresetId(starter.id);
+                    setWeightInput(starter.grams);
+                    setShowAddForm(true);
+                  }}
+                  className="gpl-crystal-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold text-[#141416] dark:text-[#FFFDF7] cursor-pointer hover:border-[#18181B]/45"
+                >
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <span>{isAr ? starter.ar : starter.en}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )
       )}

@@ -4,6 +4,7 @@ import { priceService } from '../price-engine/PriceService';
 import { DetailedMarketAsset, MASTER_MARKET_ASSETS, findAssetByIdOrSlug, mergeLiveAssetData } from '../data/marketsData';
 import { priceAlertsService } from '../services/priceAlertsService';
 import { localGoldApi, type LocalGoldSnapshotDto } from '../services/localGoldApi';
+import { ALL_COUNTRIES, TROY_OUNCE_GRAMS } from '../data/countriesData';
 
 export interface MarketDataContextType {
   assets: Record<string, MarketAsset>;
@@ -262,21 +263,73 @@ export const MarketDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
     for (const eg of egyptGoldPrices) {
       if (eg && typeof eg.sellPrice === 'number' && eg.sellPrice > 0) {
-        quotes.push({
-          symbol: `GOLD-EGYPT-${String(eg.karat || '').toUpperCase().replace(/[^A-Z0-9]/g, '')}`,
-          price: eg.sellPrice,
-          dataStatus: 'live',
-          currency: 'EGP',
-          countrySlug: 'egypt',
-          karat: eg.karat,
-        });
+        const rawNorm = String(eg.karat || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const digits = String(eg.karat || '').replace(/[^0-9]/g, '');
+        if (digits) {
+          quotes.push({
+            symbol: `GOLD-EGYPT-${digits}K`,
+            price: eg.sellPrice,
+            dataStatus: 'live',
+            currency: 'EGP',
+            countrySlug: 'egypt',
+            karat: `${digits}K`,
+          });
+        }
+        if (rawNorm && rawNorm !== `${digits}K`) {
+          quotes.push({
+            symbol: `GOLD-EGYPT-${rawNorm}`,
+            price: eg.sellPrice,
+            dataStatus: 'live',
+            currency: 'EGP',
+            countrySlug: 'egypt',
+            karat: eg.karat,
+          });
+        }
+      }
+    }
+
+    // Live Egypt 21K fair-price parity spread for 1-click SAGHA-FAIR-GAP-EGP alert
+    const xauPrice = assets['XAU/USD']?.price || 0;
+    const bankEgp = getExchangeRate('EGP', 50.15);
+    const local21 = egyptGoldPrices.find((p) => String(p.karat).includes('21'))?.sellPrice || 0;
+    if (xauPrice > 0 && bankEgp > 0 && local21 > 0) {
+      const fair21 = (xauPrice / TROY_OUNCE_GRAMS) * bankEgp * (21 / 24);
+      quotes.push({
+        symbol: 'SAGHA-FAIR-GAP-EGP',
+        price: Number((local21 - fair21).toFixed(2)),
+        dataStatus: 'live',
+        currency: 'EGP',
+        countrySlug: 'egypt',
+      });
+    }
+
+    // Evaluate any active country/karat alert across all 66 world countries
+    if (xauPrice > 0) {
+      for (const al of priceAlertsService.getAlerts()) {
+        if (!al.active || !al.countrySlug || !al.karat) continue;
+        if (quotes.some((q) => q.symbol === al.symbol)) continue;
+        const c = ALL_COUNTRIES.find((item) => item.slug === al.countrySlug);
+        if (!c) continue;
+        const kNum = Number.parseFloat(String(al.karat).replace(/[^0-9.]/g, '')) || 24;
+        const fx = getExchangeRate(c.currencyCode, c.defaultExchangeRate);
+        const gramPrice = (xauPrice / TROY_OUNCE_GRAMS) * fx * (kNum / 24);
+        if (Number.isFinite(gramPrice) && gramPrice > 0) {
+          quotes.push({
+            symbol: al.symbol,
+            price: gramPrice,
+            dataStatus: 'live',
+            currency: c.currencyCode,
+            countrySlug: c.slug,
+            karat: al.karat,
+          });
+        }
       }
     }
 
     if (quotes.length > 0) {
       void priceAlertsService.evaluateLivePrices(quotes).catch(() => {});
     }
-  }, [assets, egyptGoldPrices, isLive]);
+  }, [assets, egyptGoldPrices, isLive, getExchangeRate]);
 
   const contextValue = useMemo<MarketDataContextType>(
     () => ({

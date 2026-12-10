@@ -3,11 +3,15 @@ import {
   ArrowUpLeft,
   ArrowUpRight,
   Calculator,
+  Check,
   ChevronDown,
   Coins,
+  Download,
   Globe,
   Scale,
   Search,
+  Send,
+  Share2,
   X,
 } from 'lucide-react';
 import { useAppConfig } from '../../providers/AppConfigProvider';
@@ -22,6 +26,11 @@ import {
 import { EgyptFairPriceGapCard } from './EgyptFairPriceGapCard';
 import { CountryFlag } from '../common/CountryFlag';
 import { buildLocalizedPath } from '../../utils/localeUrl';
+import {
+  buildWhatsAppGoldShareText,
+  generateCountryGoldShareCard,
+  type DailyGoldCardInput,
+} from '../../utils/dailyGoldCardExporter';
 
 export interface DynamicCountryGoldBoardProps {
   selectedCountry: string;
@@ -66,6 +75,10 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
   const [regionFilter, setRegionFilter] = useState<'all' | 'arab' | 'europe' | 'asia' | 'americas' | 'other'>('all');
   const [weightKarat, setWeightKarat] = useState<24 | 22 | 21 | 18>(selectedCountry === 'egypt' ? 21 : 24);
   const [customGrams, setCustomGrams] = useState<string>('1');
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [shareCard, setShareCard] = useState<{ blob: Blob; dataUrl: string; fileName: string } | null>(null);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const pickerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -294,6 +307,88 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
     );
   }, [allOrderedCountries, countrySearch, regionFilter]);
 
+  const shareCardInput: DailyGoldCardInput = useMemo(() => {
+    const gapEgp =
+      isEgypt && karatQuotes.k21.sell > 0 && usdGram24 > 0 && fxRate > 0
+        ? karatQuotes.k21.sell - usdGram24 * fxRate * (21 / 24)
+        : null;
+    return {
+      countryName: isAr ? countryInfo.nameAr : countryInfo.nameEn,
+      currencySymbol: currSymbol,
+      currencyCode: countryInfo.currencyCode,
+      decimals,
+      xauUsd,
+      xauPct: xauAsset?.changePercent ?? 0,
+      k24: karatQuotes.k24.sell,
+      k22: karatQuotes.k22.sell,
+      k21: karatQuotes.k21.sell,
+      k18: karatQuotes.k18.sell,
+      pound: karatQuotes.pound.sell,
+      fairGapEgp: gapEgp,
+      isAr,
+    };
+  }, [isAr, countryInfo, currSymbol, decimals, xauUsd, xauAsset, karatQuotes, isEgypt, usdGram24, fxRate]);
+
+  useEffect(() => {
+    setShareCard(null);
+    setShareFeedback(null);
+  }, [selectedCountry]);
+
+  const handleToggleShare = async () => {
+    if (shareOpen) {
+      setShareOpen(false);
+      return;
+    }
+    setPickerOpen(false);
+    setShareOpen(true);
+    setShareFeedback(null);
+    setShareBusy(true);
+    try {
+      const rendered = await generateCountryGoldShareCard(shareCardInput);
+      setShareCard(rendered);
+    } catch {
+      setShareCard(null);
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const handleShareOrDownloadPng = async () => {
+    setShareBusy(true);
+    setShareFeedback(null);
+    try {
+      const rendered = shareCard || (await generateCountryGoldShareCard(shareCardInput));
+      if (!shareCard) setShareCard(rendered);
+      const file = new File([rendered.blob], rendered.fileName, { type: 'image/png' });
+      const nav = typeof navigator !== 'undefined' ? (navigator as any) : null;
+      if (nav?.canShare?.({ files: [file] })) {
+        await nav.share({
+          files: [file],
+          title: isAr ? `أسعار الذهب في ${shareCardInput.countryName}` : `${shareCardInput.countryName} Gold Prices`,
+          text: buildWhatsAppGoldShareText(shareCardInput),
+        });
+        setShareFeedback(isAr ? 'تمت المشاركة بنجاح ✓' : 'Shared successfully ✓');
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = rendered.dataUrl;
+      link.download = rendered.fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setShareFeedback(isAr ? 'تم تحميل البطاقة بنجاح ✓' : 'Card PNG downloaded ✓');
+    } catch {
+      setShareFeedback(isAr ? 'تعذر التحميل حالياً' : 'Download interrupted');
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const shareMessageText = useMemo(
+    () => buildWhatsAppGoldShareText(shareCardInput),
+    [shareCardInput]
+  );
+
   const DirArrow = isAr ? ArrowUpLeft : ArrowUpRight;
 
   return (
@@ -332,7 +427,7 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
             </div>
           </div>
 
-          {/* Quick Flag Shortcuts on larger screens + Full Page link */}
+          {/* Quick Flag Shortcuts on larger screens + Share Card + Full Page link */}
           <div className="flex flex-wrap items-center gap-1.5 max-w-full">
             <div className="hidden md:flex items-center gap-1.5">
               {[
@@ -360,6 +455,20 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
               ))}
             </div>
 
+            <button
+              type="button"
+              onClick={() => void handleToggleShare()}
+              aria-expanded={shareOpen}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[10.5px] sm:text-[11px] font-black transition cursor-pointer ${
+                shareOpen
+                  ? 'gpl-gold3d-pill'
+                  : 'gpl-crystal-pill text-[#18181B] dark:text-[#FFFDF7]'
+              }`}
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>{isAr ? 'مشاركة بطاقة السعر' : 'Share Card'}</span>
+            </button>
+
             <a
               href={buildLocalizedPath(`/gold-prices/${countryInfo.slug}`, language)}
               onClick={(e) => {
@@ -372,6 +481,89 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
               <DirArrow className="w-3.5 h-3.5" />
             </a>
           </div>
+
+          {/* INLINE VIRAL SHARE GOLD PRICE CARD DRAWER */}
+          {shareOpen && (
+            <div className="w-full mt-2 gpl-crystal-pill rounded-2xl p-3 sm:p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-black text-[#141416] dark:text-[#FFFDF7]">
+                  {isAr
+                    ? `بطاقة أسعار الذهب اليوم في ${countryInfo.nameAr} جاهزة للمشاركة`
+                    : `${countryInfo.nameEn} Daily Gold Card Ready to Share`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(false)}
+                  aria-label={isAr ? 'إغلاق' : 'Close'}
+                  className="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center gap-3.5">
+                {shareCard ? (
+                  <img
+                    src={shareCard.dataUrl}
+                    alt={isAr ? `بطاقة أسعار الذهب في ${countryInfo.nameAr}` : `${countryInfo.nameEn} Gold Card`}
+                    className="w-36 h-36 sm:w-40 sm:h-40 rounded-2xl object-cover border border-black/15 dark:border-white/15 shadow-lg shrink-0"
+                  />
+                ) : (
+                  <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-2xl bg-black/10 dark:bg-white/10 flex items-center justify-center text-xs font-bold shrink-0">
+                    {shareBusy ? (isAr ? 'جاري التجهيز...' : 'Generating...') : '1080×1080 PNG'}
+                  </div>
+                )}
+
+                <div className="flex-1 min-w-0 space-y-2.5 w-full">
+                  <p className="text-[11px] font-bold text-[#524F4A] dark:text-[#D4D4D8]">
+                    {isAr
+                      ? 'شارك صورة الأسعار الفاخرة أو النص المنسق مباشرة على مجموعات الواتساب والتليجرام:'
+                      : 'Share this luxury glass card PNG or formatted daily rates to WhatsApp & Telegram:'}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(shareMessageText)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black no-underline transition cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'مشاركة واتساب' : 'WhatsApp'}</span>
+                    </a>
+
+                    <a
+                      href={`https://t.me/share/url?url=${encodeURIComponent(
+                        typeof window !== 'undefined' ? window.location.href : 'https://goldpulselive.com'
+                      )}&text=${encodeURIComponent(shareMessageText)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-black no-underline transition cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'تليجرام' : 'Telegram'}</span>
+                    </a>
+
+                    <button
+                      type="button"
+                      disabled={shareBusy}
+                      onClick={() => void handleShareOrDownloadPng()}
+                      className="gpl-gold3d-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs cursor-pointer disabled:opacity-60"
+                    >
+                      {shareFeedback ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+                      <span>{isAr ? 'حفظ / مشاركة الصورة PNG' : 'Download / Share PNG'}</span>
+                    </button>
+                  </div>
+
+                  {shareFeedback && (
+                    <div className="text-[11px] font-black text-emerald-700 dark:text-emerald-400">
+                      {shareFeedback}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* POPOVER CRYSTAL COUNTRY FLAG PICKER (All 66 World Countries + Search + Region Tabs!) */}
           {pickerOpen && (

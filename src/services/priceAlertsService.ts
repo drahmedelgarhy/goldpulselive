@@ -256,7 +256,12 @@ class PriceAlertsService {
       });
 
       // Strict live-data gate: never trigger alerts on cached/stale feeds
-      if (!match || match.dataStatus !== 'live' || !Number.isFinite(match.price) || match.price <= 0) {
+      if (
+        !match ||
+        match.dataStatus !== 'live' ||
+        !Number.isFinite(match.price) ||
+        (match.symbol !== 'SAGHA-FAIR-GAP-EGP' && match.price <= 0)
+      ) {
         continue;
       }
 
