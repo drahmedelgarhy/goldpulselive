@@ -547,7 +547,7 @@ export const subscriptionService = {
           ok: false,
           managedInPlayStore: true,
           playStoreManageUrl:
-            data?.managementUrl || 'https://play.google.com/store/account/subscriptions?package=day.goldprice.app',
+            data?.managementUrl || 'https://play.google.com/store/account/subscriptions?package=com.goldpulselive.app',
           error:
             data?.error ||
             'تتم إدارة وإلغاء اشتراكات Google Play مباشرة من متجر Google Play.',
@@ -583,7 +583,7 @@ export const subscriptionService = {
           ok: false,
           managedInPlayStore: true,
           playStoreManageUrl:
-            data?.managementUrl || 'https://play.google.com/store/account/subscriptions?package=day.goldprice.app',
+            data?.managementUrl || 'https://play.google.com/store/account/subscriptions?package=com.goldpulselive.app',
           error:
             data?.error ||
             'تتم إدارة وإعادة تفعيل اشتراكات Google Play مباشرة من متجر Google Play.',

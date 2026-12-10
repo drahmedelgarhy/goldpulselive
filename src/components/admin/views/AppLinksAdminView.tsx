@@ -52,7 +52,7 @@ export const AppLinksAdminView: React.FC<AppLinksAdminViewProps> = ({ onSuccessT
   const handleResetDefaults = () => {
     if (window.confirm('هل أنت متأكد من إعادة ضبط روابط التحميل إلى الإعدادات الافتراضية؟')) {
       const defs = appSettingsService.saveSettings({
-        androidUrl: 'https://play.google.com/store/apps/details?id=day.goldprice.app',
+        androidUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
         androidEnabled: true,
         androidVersion: 'v1.1.0',
         iosUrl: '',

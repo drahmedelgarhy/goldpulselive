@@ -1647,7 +1647,7 @@ function AppInner() {
           ? 'تطبيق نبض الذهب مباشر لمتابعة أسعار الذهب والفوركس والعملات لحظة بلحظة'
           : 'Official GoldPulse Live App (Google Play & Windows/iOS PWA)',
         description: isAr
-          ? 'حمّل تطبيق نبض الذهب مباشر للأندرويد عبر Google Play (day.goldprice.app) أو ثبّت نسخة الويب التقدمية PWA على Windows وiPhone لمتابعة أسعار الذهب والفوركس وحاسبات الصاغة.'
+          ? 'حمّل تطبيق نبض الذهب مباشر للأندرويد عبر Google Play (com.goldpulselive.app) أو ثبّت نسخة الويب التقدمية PWA على Windows وiPhone لمتابعة أسعار الذهب والفوركس وحاسبات الصاغة.'
           : 'Download the official GoldPulse Live Android app on Google Play or install the standalone PWA on Windows, iOS, and macOS for live gold and forex rates.',
         canonicalUrl: `https://goldpulselive.com${buildLocalizedPath('/app', language)}`,
         ogType: 'website',

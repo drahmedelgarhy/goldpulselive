@@ -58,7 +58,7 @@ const GoldPriceAppUpdate = registerPlugin<GoldPriceAppUpdatePluginInterface>('Go
 
 const PERSISTED_MIN_VC_KEY = 'gp_mandatory_min_android_vc_v1';
 const PERSISTED_LATEST_NAME_KEY = 'gp_mandatory_latest_android_name_v1';
-const DEFAULT_PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=day.goldprice.app';
+const DEFAULT_PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.goldpulselive.app';
 
 const DEFAULT_MESSAGE_AR =
   'أصدرنا تحديثاً أساسياً إلزامياً لتطبيق نبض الذهب مباشر لتحسين الأمان والأداء واستقرار الأسعار اللحظية. يرجى التحديث الآن من Google Play للمتابعة (بيانات حسابك واشتراكاتك محفوظة بالكامل).';

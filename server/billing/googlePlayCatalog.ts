@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-export const DEFAULT_GOOGLE_PLAY_PACKAGE_NAME = 'day.goldprice.app';
+export const DEFAULT_GOOGLE_PLAY_PACKAGE_NAME = 'com.goldpulselive.app';
 
 export function resolveGooglePlayPackageName(): string {
   const configured = process.env.GOOGLE_PLAY_PACKAGE_NAME?.trim();

@@ -287,7 +287,7 @@ export function getDownloadCenterFaqs(isEn: boolean): Array<{ q: string; a: stri
     return [
       {
         q: 'How do I download the official GoldPulse Live app on Android?',
-        a: 'Install the official free GoldPulse Live Android app directly from Google Play at https://play.google.com/store/apps/details?id=day.goldprice.app (package ID: day.goldprice.app).',
+        a: 'Install the official free GoldPulse Live Android app directly from Google Play at https://play.google.com/store/apps/details?id=com.goldpulselive.app (package ID: com.goldpulselive.app).',
       },
       {
         q: 'What features are included in GoldPulse Live for Egypt and global markets?',
@@ -306,7 +306,7 @@ export function getDownloadCenterFaqs(isEn: boolean): Array<{ q: string; a: stri
   return [
     {
       q: 'كيف أحمّل تطبيق نبض الذهب مباشر الرسمي لهواتف أندرويد؟',
-      a: 'يمكنك تثبيت تطبيق نبض الذهب مباشر الرسمي مجاناً عبر متجر Google Play من خلال الرابط المباشر: https://play.google.com/store/apps/details?id=day.goldprice.app (معرف الحزمة day.goldprice.app).',
+      a: 'يمكنك تثبيت تطبيق نبض الذهب مباشر الرسمي مجاناً عبر متجر Google Play من خلال الرابط المباشر: https://play.google.com/store/apps/details?id=com.goldpulselive.app (معرف الحزمة com.goldpulselive.app).',
     },
     {
       q: 'ما المميزات المتوفرة في تطبيق وموقع نبض الذهب مباشر لأسعار الذهب في مصر والعالم؟',
@@ -464,7 +464,7 @@ export function renderRouteSemanticHtml(params: {
         <a href="${lp('/help-center')}" style="color:#D4D7DE;">${isEn ? 'Help Center' : 'مركز المساعدة'}</a>
         <a href="${lp('/affiliate')}" style="color:#D4D7DE;">${isEn ? 'Affiliate Program' : 'برنامج الشركاء'}</a>
         <a href="${lp('/downloads')}" style="color:#D4D7DE;">${isEn ? 'Download Center' : 'مركز التحميل'}</a>
-        <a href="https://play.google.com/store/apps/details?id=day.goldprice.app" rel="noopener noreferrer" style="color:#C9A24B;">${isEn ? 'GoldPulse Live Android App (Google Play)' : 'تطبيق نبض الذهب مباشر على Google Play'}</a>
+        <a href="https://play.google.com/store/apps/details?id=com.goldpulselive.app" rel="noopener noreferrer" style="color:#C9A24B;">${isEn ? 'GoldPulse Live Android App (Google Play)' : 'تطبيق نبض الذهب مباشر على Google Play'}</a>
       </nav>
     </footer>
   `;
@@ -742,7 +742,7 @@ export function renderRouteSemanticHtml(params: {
         <section>
           <h2>${isEn ? 'Official Download & Installation Options' : 'طرق تحميل وتثبيت تطبيق نبض الذهب مباشر الرسمية'}</h2>
           <ul>
-            <li><a href="https://play.google.com/store/apps/details?id=day.goldprice.app" rel="noopener noreferrer">${isEn ? 'Android App on Google Play (day.goldprice.app)' : 'تطبيق الأندرويد الرسمي على Google Play (day.goldprice.app)'}</a></li>
+            <li><a href="https://play.google.com/store/apps/details?id=com.goldpulselive.app" rel="noopener noreferrer">${isEn ? 'Android App on Google Play (com.goldpulselive.app)' : 'تطبيق الأندرويد الرسمي على Google Play (com.goldpulselive.app)'}</a></li>
             <li>${isEn ? 'Windows Desktop Web App (Chrome / Edge PWA) — Install directly from your browser in standalone window mode.' : 'تطبيق سطح المكتب لنظام Windows (Chrome / Edge PWA) — التثبيت كنافذة مستقلة مباشرة من المتصفح.'}</li>
             <li>${isEn ? 'iPhone & iPad Web App (Safari) — Tap Share → Add to Home Screen.' : 'تطبيق iPhone وiPad عبر متصفح Safari — زر المشاركة ← إضافة إلى الشاشة الرئيسية.'}</li>
           </ul>
@@ -1052,9 +1052,9 @@ export function renderRouteSemanticHtml(params: {
                       ? 'Follow live Egypt 21K, 24K, and 18K gram prices, the Egyptian Gold Pound (8g 21K), bullion bars, making-fee & Zakat calculators, and verified Al-Sagha gold merchants.'
                       : 'تابع أسعار الذهب اليوم في مصر لحظة بلحظة، الجنيه الذهب والسبائك، حاسبة المصنعية والزكاة، ومتاجر الصاغة المعتمدة عبر الموقع والتطبيق الرسمي.'
                   }</p>
-                  <p><a href="https://play.google.com/store/apps/details?id=day.goldprice.app" rel="noopener noreferrer">${
+                  <p><a href="https://play.google.com/store/apps/details?id=com.goldpulselive.app" rel="noopener noreferrer">${
                     isEn
-                      ? 'Download GoldPulse Live App on Google Play (day.goldprice.app)'
+                      ? 'Download GoldPulse Live App on Google Play (com.goldpulselive.app)'
                       : 'حمّل تطبيق نبض الذهب مباشر الرسمي عبر Google Play'
                   }</a></p>
                 </section>`
@@ -1234,10 +1234,10 @@ export function renderRouteSemanticHtml(params: {
               ? 'Follow live gold and silver prices across Egypt and 63 global markets, calculate bullion & making fees, check Zakat nisab, browse verified Al-Sagha gold merchants, and review technical charts seamlessly on Android.'
               : 'تابع أسعار الذهب والفضة في مصر و63 دولة لحظة بلحظة، واحسب المصنعية وزكاة الذهب والسبائك، واستكشف متاجر الصاغة المعتمدة وتحليل الشارت وإشارات السوق مباشرة عبر تطبيق نبض الذهب مباشر الرسمي على أندرويد.'
           }</p>
-          <p><a href="https://play.google.com/store/apps/details?id=day.goldprice.app" rel="noopener noreferrer"><strong>${
+          <p><a href="https://play.google.com/store/apps/details?id=com.goldpulselive.app" rel="noopener noreferrer"><strong>${
             isEn
-              ? 'Get GoldPulse Live on Google Play (https://play.google.com/store/apps/details?id=day.goldprice.app)'
-              : 'تحميل تطبيق نبض الذهب مباشر الرسمي من متجر Google Play (day.goldprice.app)'
+              ? 'Get GoldPulse Live on Google Play (https://play.google.com/store/apps/details?id=com.goldpulselive.app)'
+              : 'تحميل تطبيق نبض الذهب مباشر الرسمي من متجر Google Play (com.goldpulselive.app)'
           }</strong></a></p>
         </section>
         <section>
@@ -1410,10 +1410,10 @@ export function renderRouteSemanticHtml(params: {
           <h2>${isEn ? 'Official GoldPulse Live Android App (Google Play) & Data Methodology' : 'تطبيق نبض الذهب مباشر الرسمي للأندرويد ومنهجية تسعير الذهب'}</h2>
           <p>${
             isEn
-              ? 'Download the free official GoldPulse Live Android app from Google Play (package day.goldprice.app) for live gold & silver prices across Egypt and 63 countries, gold bullion weights, making-fee & Zakat calculators, verified Al-Sagha stores, and AI chart structure reading. Reference gram rates derive from live XAU/USD troy ounce spot (31.1034768g) multiplied by local currency FX rates and karat purity before retail making fees.'
-              : 'يمكنك متابعة أسعار الذهب والفضة لحظة بلحظة في مصر و63 دولة عبر موقع نبض الذهب مباشر أو تطبيق الأندرويد الرسمي على Google Play (day.goldprice.app)، مع حاسبات المصنعية وزكاة الذهب (نصاب 85 جرام عيار 24 بنسبة 2.5%) ودليل متاجر الصاغة المعتمدة وتحليل الشارت. تعتمد الأسعار المرجعية على أونصة الذهب الفورية XAU/USD وأسعار الصرف الحية مع الفصل عن المصنعية والدمغة.'
+              ? 'Download the free official GoldPulse Live Android app from Google Play (package com.goldpulselive.app) for live gold & silver prices across Egypt and 63 countries, gold bullion weights, making-fee & Zakat calculators, verified Al-Sagha stores, and AI chart structure reading. Reference gram rates derive from live XAU/USD troy ounce spot (31.1034768g) multiplied by local currency FX rates and karat purity before retail making fees.'
+              : 'يمكنك متابعة أسعار الذهب والفضة لحظة بلحظة في مصر و63 دولة عبر موقع نبض الذهب مباشر أو تطبيق الأندرويد الرسمي على Google Play (com.goldpulselive.app)، مع حاسبات المصنعية وزكاة الذهب (نصاب 85 جرام عيار 24 بنسبة 2.5%) ودليل متاجر الصاغة المعتمدة وتحليل الشارت. تعتمد الأسعار المرجعية على أونصة الذهب الفورية XAU/USD وأسعار الصرف الحية مع الفصل عن المصنعية والدمغة.'
           }</p>
-          <p><a href="https://play.google.com/store/apps/details?id=day.goldprice.app" rel="noopener noreferrer">${
+          <p><a href="https://play.google.com/store/apps/details?id=com.goldpulselive.app" rel="noopener noreferrer">${
             isEn
               ? 'Download GoldPulse Live Android App on Google Play'
               : 'تحميل تطبيق نبض الذهب مباشر الرسمي من متجر Google Play'

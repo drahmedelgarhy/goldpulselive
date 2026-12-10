@@ -375,8 +375,15 @@ function normalizePlatform(rawPlatform: unknown, userAgent: string): ArticleAnal
   if (p === 'ios_app' || p === 'ios') return 'ios_app';
   if (p === 'web') return 'web';
   const ua = String(userAgent || '').toLowerCase();
-  if (ua.includes('goldprice-android') || ua.includes('day.goldprice.app')) return 'android_app';
-  if (ua.includes('goldprice-ios')) return 'ios_app';
+  if (
+    ua.includes('goldpulselive-android') ||
+    ua.includes('com.goldpulselive.app') ||
+    ua.includes('goldprice-android') ||
+    ua.includes('day.goldprice.app')
+  ) {
+    return 'android_app';
+  }
+  if (ua.includes('goldpulselive-ios') || ua.includes('goldprice-ios')) return 'ios_app';
   return 'web';
 }
 

@@ -31,7 +31,7 @@ import {
 import { ga4Service } from '../../services/ga4Service';
 import { aiVisibilityAnalytics } from '../../services/aiVisibilityAnalyticsService';
 
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=day.goldprice.app';
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.goldpulselive.app';
 
 interface AppMarketingLandingPageProps {
   onNavigatePath: (path: string) => void;
@@ -284,7 +284,7 @@ export const AppMarketingLandingPage: React.FC<AppMarketingLandingPageProps> = (
                 onClick={handleGooglePlayClick}
               />
               <span className="text-xs text-[#8A8F99] font-mono">
-                Package ID: <strong className="text-[#D4D7DE]">day.goldprice.app</strong>
+                Package ID: <strong className="text-[#D4D7DE]">com.goldpulselive.app</strong>
               </span>
             </div>
           </div>

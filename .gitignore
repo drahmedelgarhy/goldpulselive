@@ -27,7 +27,7 @@ src/data/admin_audit_logs.json
 src/data/triggered_alerts_log.json
 src/data/gold_annual_history_cache.json
 
-# Android / Capacitor Signing Secrets & Build Caches (NEVER COMMIT)
+# Android / iOS / Huawei Capacitor Signing Secrets & Build Caches (NEVER COMMIT)
 *.jks
 *.keystore
 *.p12
@@ -44,8 +44,13 @@ android/app/release/
 android/captures/
 android/.idea/
 android/app/google-services.json
+android/app/agconnect-services.json
+ios/App/Pods/
+ios/App/build/
+ios/App/App/GoogleService-Info.plist
 *.apk
 *.aab
+*.ipa
 *.idsig
 
 # Al-Sagha Marketplace SQLite DB, WAL/SHM & Private KYC Uploads (NEVER COMMIT)

@@ -102,7 +102,7 @@ const DEFAULT_CONFIG: OtaConfig = {
   mandatoryUpdateMessageEn:
     'A mandatory core update for GoldPulse Live is available with critical performance and stability improvements. Please update now on Google Play to continue (your account and subscriptions remain intact).',
   nativeBundleBaselineVersionCode: DEFAULT_NATIVE_BUNDLE_BASELINE_VERSION_CODE,
-  playStoreUrl: 'https://play.google.com/store/apps/details?id=day.goldprice.app',
+  playStoreUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
   autoApplyOnIdle: true,
   updatedAt: new Date().toISOString(),
 };
@@ -353,7 +353,7 @@ export function createOtaUpdateRouter(deps: OtaRouterDeps) {
     );
     const latestVersionName = String(store.config.latestAndroidVersionName || '1.8.5').trim();
     const playStoreUrl =
-      store.config.playStoreUrl || 'https://play.google.com/store/apps/details?id=day.goldprice.app';
+      store.config.playStoreUrl || 'https://play.google.com/store/apps/details?id=com.goldpulselive.app';
     const messageAr =
       store.config.mandatoryUpdateMessageAr || DEFAULT_CONFIG.mandatoryUpdateMessageAr!;
     const messageEn =
@@ -376,7 +376,7 @@ export function createOtaUpdateRouter(deps: OtaRouterDeps) {
       mandatory: updateRequired,
       updateRecommended,
       playStoreUrl,
-      playStoreMarketUrl: 'market://details?id=day.goldprice.app',
+      playStoreMarketUrl: 'market://details?id=com.goldpulselive.app',
       messageAr,
       messageEn,
       serverTime: new Date().toISOString(),
@@ -984,7 +984,7 @@ export function createOtaUpdateRouter(deps: OtaRouterDeps) {
       latestAndroidVersionCode: store.config.latestAndroidVersionCode || minVc,
       latestAndroidVersionName: store.config.latestAndroidVersionName || '1.8.5',
       playStoreUrl:
-        store.config.playStoreUrl || 'https://play.google.com/store/apps/details?id=day.goldprice.app',
+        store.config.playStoreUrl || 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
     });
   };
 

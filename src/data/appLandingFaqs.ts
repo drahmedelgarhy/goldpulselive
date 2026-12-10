@@ -8,7 +8,7 @@ export function getAppLandingFaqs(isEn: boolean): AppLandingFaq[] {
     return [
       {
         q: 'How do I download the official GoldPulse Live app on Android?',
-        a: 'Install the official free GoldPulse Live Android app directly from Google Play at https://play.google.com/store/apps/details?id=day.goldprice.app (package ID: day.goldprice.app).',
+        a: 'Install the official free GoldPulse Live Android app directly from Google Play at https://play.google.com/store/apps/details?id=com.goldpulselive.app (package ID: com.goldpulselive.app).',
       },
       {
         q: 'How can I install GoldPulse Live on Windows Desktop (Chrome or Edge)?',
@@ -36,7 +36,7 @@ export function getAppLandingFaqs(isEn: boolean): AppLandingFaq[] {
   return [
     {
       q: 'كيف أحمّل تطبيق نبض الذهب مباشر الرسمي لهواتف أندرويد؟',
-      a: 'يمكنك تثبيت تطبيق نبض الذهب مباشر الرسمي مجاناً عبر متجر Google Play من خلال الرابط المباشر: https://play.google.com/store/apps/details?id=day.goldprice.app (معرف الحزمة day.goldprice.app).',
+      a: 'يمكنك تثبيت تطبيق نبض الذهب مباشر الرسمي مجاناً عبر متجر Google Play من خلال الرابط المباشر: https://play.google.com/store/apps/details?id=com.goldpulselive.app (معرف الحزمة com.goldpulselive.app).',
     },
     {
       q: 'كيف أثبت تطبيق نبض الذهب مباشر على كمبيوتر ويندوز (Chrome أو Edge)؟',

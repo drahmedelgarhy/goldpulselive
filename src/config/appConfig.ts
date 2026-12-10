@@ -7,9 +7,13 @@ const DYNAMIC_APP_URL =
 export const APP_CONFIG = {
   APP_NAME: 'نبض الذهب مباشر',
   APP_NAME_EN: 'GoldPulse Live',
+  STORE_APP_NAME_AR: 'نبض الذهب مباشر - سعر الذهب بالثانية',
+  STORE_APP_NAME_EN: 'Gold Pulse Live - Gold price',
   OFFICIAL_SITE_NAME: 'نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات',
   PRIMARY_BRAND_HEADLINE: 'نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات',
   SITE_ALTERNATE_NAMES: [
+    'نبض الذهب مباشر - سعر الذهب بالثانية',
+    'Gold Pulse Live - Gold price',
     'نبض الذهب مباشر',
     'نبض الذهب',
     'سعر الذهب لحظة بلحظة في مصر والسعودية والإمارات',
@@ -32,7 +36,11 @@ export const APP_CONFIG = {
   TELEGRAM_CHANNEL: 'https://t.me/goldpulselive',
   WHATSAPP_SUPPORT: 'https://wa.me/201000000000',
   ANDROID_PACKAGE_ID: 'com.goldpulselive.app',
-  GOOGLE_PLAY_URL: 'https://goldpulselive.com',
+  IOS_BUNDLE_ID: 'com.goldpulselive.app',
+  HUAWEI_PACKAGE_ID: 'com.goldpulselive.app',
+  GOOGLE_PLAY_URL: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
+  APPLE_APP_STORE_URL: 'https://goldpulselive.com/downloads',
+  HUAWEI_APPGALLERY_URL: 'https://goldpulselive.com/downloads',
   OFFICIAL_LOGO_URL: 'https://goldpulselive.com/brand/goldpulselive-emblem.png',
 
   // Helper method to get canonical absolute URL

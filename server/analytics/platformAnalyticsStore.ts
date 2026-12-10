@@ -650,7 +650,7 @@ export function getAdminAnalyticsOverview(range: AnalyticsDateRange = '30d') {
       },
       firebaseAndroid: {
         status: 'Connected',
-        packageName: 'day.goldprice.app',
+        packageName: 'com.goldpulselive.app',
         firebaseAppId: '1:65213994102:android:de341d1379686a4d6dfb57',
       },
       gtm: {

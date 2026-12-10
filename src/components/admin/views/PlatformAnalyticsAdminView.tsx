@@ -207,7 +207,7 @@ export const PlatformAnalyticsAdminView: React.FC<PlatformAnalyticsAdminViewProp
           <div>
             <div className="text-[11px] font-bold text-[#8A8F99]">Firebase Android SDK</div>
             <div className="text-xs font-black text-[#F5F6F8] font-mono mt-0.5" dir="ltr">
-              {integrations?.firebaseAndroid?.packageName || 'day.goldprice.app'}
+              {integrations?.firebaseAndroid?.packageName || 'com.goldpulselive.app'}
             </div>
           </div>
           <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
@@ -351,7 +351,7 @@ export const PlatformAnalyticsAdminView: React.FC<PlatformAnalyticsAdminViewProp
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Smartphone className="w-4 h-4 text-[#DFBE6F]" />
-              <h2 className="text-sm font-black text-[#F5F6F8]">أداء تطبيق Android (`day.goldprice.app`)</h2>
+              <h2 className="text-sm font-black text-[#F5F6F8]">أداء تطبيق Android (`com.goldpulselive.app`)</h2>
             </div>
             <span className="text-xs font-mono font-bold text-[#DFBE6F]">
               {appMetrics.pageViews} شاشة

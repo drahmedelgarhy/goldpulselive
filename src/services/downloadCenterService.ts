@@ -265,7 +265,7 @@ const DEFAULT_DOWNLOAD_ITEMS: DownloadItem[] = [
     badgeTextEn: 'Google Play',
     descriptionAr: 'التطبيق الرسمي لمنصة نبض الذهب مباشر على Google Play لمتابعة أسعار الذهب والفضة لحظة بلحظة في مصر و63 دولة، عيارات الذهب والسبائك، حاسبة المصنعية والزكاة، متاجر الصاغة المعتمدة، تحليل الشارت بالذكاء الاصطناعي، وإشارات التداول.',
     descriptionEn: 'Official GoldPulse Live Android app on Google Play for real-time gold & silver prices in Egypt and 63 countries, bullion, making-fee & Zakat calculators, verified gold stores, AI chart analysis, and trading signals.',
-    downloadUrl: 'https://play.google.com/store/apps/details?id=day.goldprice.app',
+    downloadUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
     isEnabled: true,
     version: 'v1.1.0',
     fileSize: 'Google Play',
@@ -275,8 +275,8 @@ const DEFAULT_DOWNLOAD_ITEMS: DownloadItem[] = [
     featured: true,
     systemRequirementsAr: ['Android 8.0 (Oreo) أو أحدث', 'خدمات Google Play مفعلة'],
     systemRequirementsEn: ['Android 8.0 or higher', 'Google Play Services enabled'],
-    installationStepsAr: ['اضغط على زر متجر Google Play للانتقال المباشر إلى صفحة التطبيق الرسمية (day.goldprice.app) ثم اضغط تثبيت (Install).'],
-    installationStepsEn: ['Click the Google Play Store badge to open day.goldprice.app and tap Install.'],
+    installationStepsAr: ['اضغط على زر متجر Google Play للانتقال المباشر إلى صفحة التطبيق الرسمية (com.goldpulselive.app) ثم اضغط تثبيت (Install).'],
+    installationStepsEn: ['Click the Google Play Store badge to open com.goldpulselive.app and tap Install.'],
     changelogAr: ['v1.1.0: الهوية الكاملة لمنصة نبض الذهب مباشر، متاجر الصاغة المعتمدة، الشارتات الحية، التنبيهات اللحظية.'],
     changelogEn: ['v1.1.0: Full GoldPulse Live brand identity, verified Al-Sagha stores, live charts, instant alerts.']
   },
@@ -644,7 +644,7 @@ function sanitizeDownloadItemsList(list: DownloadItem[]): DownloadItem[] {
   const defaultById = new Map(DEFAULT_DOWNLOAD_ITEMS.map((item) => [item.id, item]));
   const hasRealHostAsset = (u: string) => {
     if (!u) return false;
-    if (u.startsWith('https://play.google.com/store/apps/details?id=day.goldprice.app')) return true;
+    if (u.startsWith('https://play.google.com/store/apps/details?id=com.goldpulselive.app')) return true;
     return false;
   };
 
@@ -658,7 +658,7 @@ function sanitizeDownloadItemsList(list: DownloadItem[]): DownloadItem[] {
         titleEn: def.titleEn,
         descriptionAr: def.descriptionAr,
         descriptionEn: def.descriptionEn,
-        downloadUrl: 'https://play.google.com/store/apps/details?id=day.goldprice.app',
+        downloadUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
         isEnabled: true,
         version: def.version,
         fileSize: def.fileSize,

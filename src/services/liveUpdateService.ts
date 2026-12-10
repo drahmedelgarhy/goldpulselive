@@ -282,12 +282,12 @@ class LiveUpdateService {
         versionGateService.enforceMandatoryFromPayload({
           minSupportedAndroidVersionCode: result.minSupportedAndroidVersionCode,
           playStoreUrl:
-            result.playStoreUrl || 'https://play.google.com/store/apps/details?id=day.goldprice.app',
+            result.playStoreUrl || 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
         });
         (options?.onBanner || this.activeCallbacks?.onBanner)?.({
           kind: 'native_required',
           playStoreUrl:
-            result.playStoreUrl || 'https://play.google.com/store/apps/details?id=day.goldprice.app',
+            result.playStoreUrl || 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
         });
         return result;
       }

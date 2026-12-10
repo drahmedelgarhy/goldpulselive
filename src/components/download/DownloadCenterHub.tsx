@@ -62,7 +62,7 @@ export const DownloadCenterHub: React.FC<DownloadCenterHubProps> = ({ onNavigate
     }
     metaDesc.setAttribute(
       'content',
-      'حمّل تطبيق نبض الذهب مباشر الرسمي للأندرويد عبر Google Play (day.goldprice.app) لمتابعة أسعار الذهب والفضة في مصر و63 دولة لحظة بلحظة وحاسبات المصنعية والزكاة وتحليل الشارت.'
+      'حمّل تطبيق نبض الذهب مباشر الرسمي للأندرويد عبر Google Play (com.goldpulselive.app) لمتابعة أسعار الذهب والفضة في مصر و63 دولة لحظة بلحظة وحاسبات المصنعية والزكاة وتحليل الشارت.'
     );
 
     // Avoid duplicate MobileApplication JSON-LD when SSR already injected #android-app in <head>
@@ -82,9 +82,9 @@ export const DownloadCenterHub: React.FC<DownloadCenterHubProps> = ({ onNavigate
         "operatingSystem": "Android",
         "applicationCategory": "FinanceApplication",
         "url": "https://goldpulselive.com/downloads",
-        "installUrl": "https://play.google.com/store/apps/details?id=day.goldprice.app",
-        "downloadUrl": "https://play.google.com/store/apps/details?id=day.goldprice.app",
-        "sameAs": ["https://play.google.com/store/apps/details?id=day.goldprice.app"],
+        "installUrl": "https://play.google.com/store/apps/details?id=com.goldpulselive.app",
+        "downloadUrl": "https://play.google.com/store/apps/details?id=com.goldpulselive.app",
+        "sameAs": ["https://play.google.com/store/apps/details?id=com.goldpulselive.app"],
         "offers": {
           "@type": "Offer",
           "price": "0",

@@ -2984,7 +2984,7 @@ function createDefaultPlatformConfig(): PlatformConfigStore {
       macUrl: '',
       macEnabled: false,
       macVersion: '1.0.0',
-      androidUrl: 'https://play.google.com/store/apps/details?id=day.goldprice.app',
+      androidUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
       androidEnabled: true,
       androidVersion: '1.1.0',
       iosUrl: '',
@@ -3279,7 +3279,7 @@ export function getPublicRuntimeConfig() {
     /id123456789/i.test(u);
 
   const normalizedAndroidUrl = isLegacyOrPlaceholder(String(rawDownloads.androidUrl || '').trim())
-    ? 'https://play.google.com/store/apps/details?id=day.goldprice.app'
+    ? 'https://play.google.com/store/apps/details?id=com.goldpulselive.app'
     : String(rawDownloads.androidUrl).trim();
   const normalizedWindowsUrl = isLegacyOrPlaceholder(String(rawDownloads.windowsUrl || '').trim())
     ? ''

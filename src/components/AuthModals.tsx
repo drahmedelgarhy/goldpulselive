@@ -15,6 +15,7 @@ import {
 import { authService } from '../services/authService';
 import { firebaseAuthService } from '../services/firebaseAuthService';
 import { ga4Service } from '../services/ga4Service';
+import { nativeMobileService } from '../services/nativeMobileService';
 import { GoldPriceLogo } from './brand/GoldPriceLogo';
 import { useLanguage } from '../providers/AppConfigProvider';
 
@@ -376,7 +377,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
         )}
 
         {/* Prominent Google Sign-In (Login & Register modes) */}
-        {!isOtpStep && mode !== 'forgot' && (
+        {!isOtpStep && mode !== 'forgot' && nativeMobileService.isGoogleSignInAvailableOnCurrentShell() && (
           <div className="mb-3">
             <button
               type="button"

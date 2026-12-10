@@ -262,7 +262,7 @@ class NativeMobileService {
           success: false,
           errorCode: 'NATIVE_GOOGLE_CONFIG_REQUIRED',
           message:
-            'تعذر التحقق من تطبيق Android لدى Google Play Services. تأكد من تسجيل SHA-1 وSHA-256 وWeb Client ID لمشروع Firebase (goldprice-55a8f).',
+            'تعذر التحقق من تطبيق Android لدى Google Play Services. تأكد من تسجيل SHA-1 وSHA-256 وWeb Client ID لمشروع Firebase (goldpulselive-76a8a).',
         };
       }
       return {
@@ -270,6 +270,22 @@ class NativeMobileService {
         errorCode: code,
         message: err?.message || 'تعذر إتمام تسجيل الدخول عبر Google داخل التطبيق.',
       };
+    }
+  }
+
+  isGoogleSignInAvailableOnCurrentShell(): boolean {
+    const env = (typeof import.meta !== 'undefined' && (import.meta as any).env) || {};
+    if (
+      String(env.VITE_DISABLE_GMS_AUTH || '').trim().toLowerCase() === 'true' ||
+      String(env.VITE_STORE_CHANNEL || '').trim().toLowerCase() === 'appgallery'
+    ) {
+      return false;
+    }
+    if (!this.isNativeCapacitor()) return true;
+    try {
+      return Capacitor.isPluginAvailable('GoldPriceGoogleAuth');
+    } catch {
+      return false;
     }
   }
 

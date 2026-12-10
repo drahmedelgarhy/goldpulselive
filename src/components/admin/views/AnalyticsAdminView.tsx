@@ -301,7 +301,7 @@ export const AnalyticsAdminView: React.FC<AnalyticsAdminViewProps> = ({ onSucces
               <span>مؤشرات الظهور في الذكاء الاصطناعي ومحركات البحث ومتجر Google Play</span>
             </h3>
             <p className="text-[11px] text-[#B0B5BF] mt-0.5">
-              رصد مباشر لحركة زحف أنظمة AI، الإحالات من ChatGPT / Perplexity / Gemini، البحث العضوي، ونقرات التحميل الرسمية لتطبيق day.goldprice.app.
+              رصد مباشر لحركة زحف أنظمة AI، الإحالات من ChatGPT / Perplexity / Gemini، البحث العضوي، ونقرات التحميل الرسمية لتطبيق com.goldpulselive.app.
             </p>
           </div>
           {aiVisibility?.integrations?.utmPlayUrlTemplate && (
@@ -311,7 +311,7 @@ export const AnalyticsAdminView: React.FC<AnalyticsAdminViewProps> = ({ onSucces
               rel="noopener noreferrer"
               className="px-3 py-1.5 rounded-xl bg-[#111115] border border-white/15 text-[11px] font-bold text-[#C9A24B] hover:border-[#C9A24B]/50"
             >
-              Google Play (day.goldprice.app)
+              Google Play (com.goldpulselive.app)
             </a>
           )}
         </div>

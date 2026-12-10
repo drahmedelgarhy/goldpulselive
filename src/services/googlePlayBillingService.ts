@@ -335,7 +335,7 @@ class GooglePlayBillingService {
             productId: pid,
             productType: pType,
             purchaseToken: p.purchaseToken,
-            packageName: p.packageName || 'day.goldprice.app',
+            packageName: p.packageName || 'com.goldpulselive.app',
           });
         }
       }
@@ -874,7 +874,7 @@ class GooglePlayBillingService {
 
       if (launchRes.status === 'pending' || launchRes.purchase?.purchaseState === 'pending') {
         if (launchRes.purchase?.purchaseToken) {
-          const pkgName = launchRes.purchase.packageName || 'day.goldprice.app';
+          const pkgName = launchRes.purchase.packageName || 'com.goldpulselive.app';
           this.enqueuePendingReceipt({
             productId,
             productType: 'inapp',
@@ -930,7 +930,7 @@ class GooglePlayBillingService {
       }
 
       const purchaseToken = launchRes.purchase.purchaseToken;
-      const packageName = launchRes.purchase.packageName || 'day.goldprice.app';
+      const packageName = launchRes.purchase.packageName || 'com.goldpulselive.app';
       this.enqueuePendingReceipt({
         productId,
         productType: 'inapp',
@@ -1165,7 +1165,7 @@ class GooglePlayBillingService {
             productType: 'subs',
             basePlanId,
             purchaseToken: launchRes.purchase.purchaseToken,
-            packageName: launchRes.purchase.packageName || 'day.goldprice.app',
+            packageName: launchRes.purchase.packageName || 'com.goldpulselive.app',
           });
         }
         return {
@@ -1192,7 +1192,7 @@ class GooglePlayBillingService {
       }
 
       const purchaseToken = launchRes.purchase.purchaseToken;
-      const packageName = launchRes.purchase.packageName || 'day.goldprice.app';
+      const packageName = launchRes.purchase.packageName || 'com.goldpulselive.app';
       // Queue receipt immediately so a dropped connection never loses a paid subscription!
       this.enqueuePendingReceipt({
         productId: spec.productId,
@@ -1325,7 +1325,7 @@ class GooglePlayBillingService {
           purchaseToken: p.purchaseToken,
           productId: p.productId || p.products?.[0],
           productType: p.productType,
-          packageName: p.packageName || 'day.goldprice.app',
+          packageName: p.packageName || 'com.goldpulselive.app',
         });
       }
       for (const q of this.readPendingReceipts()) {
@@ -1440,7 +1440,7 @@ class GooglePlayBillingService {
     messageAr?: string;
     messageEn?: string;
   }> {
-    const fallbackUrl = 'https://play.google.com/store/account/subscriptions?package=day.goldprice.app';
+    const fallbackUrl = 'https://play.google.com/store/account/subscriptions?package=com.goldpulselive.app';
     try {
       const res = await fetch(resolveApiUrl('/api/billing/google-play/manage-subscription'), {
         headers: this.buildHeaders(true),

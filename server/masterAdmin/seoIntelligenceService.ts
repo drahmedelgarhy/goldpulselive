@@ -548,7 +548,7 @@ export async function runSeoIntelligenceAudit(): Promise<SeoIntelligenceReport> 
     status: androidIsolated ? 'pass' : 'critical',
     priority: 'P0',
     metric: 'Zero AdSense / ads.txt inside Android bundle',
-    affectedPages: ['day.goldprice.app'],
+    affectedPages: ['com.goldpulselive.app'],
     causeAr: 'تم عزل Capacitor WebView ومنع تحميل سكربت AdSense أو حزم ads.txt/robots.txt في أصول Android.',
     actionAr: 'لا تُعد تفعيل AdSense داخل Android WebView لتجنب حظر السياسة.',
   });
@@ -572,7 +572,7 @@ export async function runSeoIntelligenceAudit(): Promise<SeoIntelligenceReport> 
       : 'NOT IMPLEMENTED (No Fake IDs)',
     affectedPages: ['/app-ads.txt', 'android/app/build.gradle'],
     causeAr: appAdsTxtValid
-      ? 'ملف app-ads.txt متاح بمعرّف الناشر الرسمي من AdMob (pub-6585513721433011)، ولا يوجد حالياً تطبيق مسجل باسم day.goldprice.app في AdMob أو حزمة AdMob/UMP SDK داخل Android.'
+      ? 'ملف app-ads.txt متاح بمعرّف الناشر الرسمي من AdMob (pub-6585513721433011)، ولا يوجد حالياً تطبيق مسجل باسم com.goldpulselive.app في AdMob أو حزمة AdMob/UMP SDK داخل Android.'
       : 'لا يوجد حالياً حزمة AdMob SDK أو معرّف تطبيق حقيقي (App ID / Ad Unit IDs) أو UMP SDK.',
     actionAr:
       'عند تفعيل إعلانات أصلية داخل التطبيق مستقبلاً، سجّل التطبيق في Google AdMob وأضف AdMob SDK وUMP SDK وحدّث إفصاحات Google Play.',

@@ -44,9 +44,37 @@ async function buildIco(png32Path, outIcoPath) {
   fs.writeFileSync(outIcoPath, Buffer.concat([header, entry, pngBuf]));
 }
 
+async function buildPaddedCanvasIcon(size, emblemSize, outPath, opts = {}) {
+  const { bg, opaque = false } = opts;
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  const emblemPng = await sharp(emblemSvg, { density: 300 })
+    .resize(emblemSize, emblemSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toBuffer();
+
+  const canvasBg = bg || { r: 0, g: 0, b: 0, alpha: 0 };
+  let pipeline = sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: 4,
+      background: canvasBg,
+    },
+  }).composite([{ input: emblemPng, gravity: 'center' }]);
+
+  if (opaque && bg) {
+    pipeline = pipeline.flatten({ background: bg }).removeAlpha();
+  }
+  await pipeline.png({ compressionLevel: 9 }).toFile(outPath);
+}
+
 async function main() {
   const pub = path.join(root, 'public');
+  const resourcesDir = path.join(root, 'resources');
+  const storesDir = path.join(resourcesDir, 'stores');
   const whiteBg = { r: 255, g: 255, b: 255 };
+  const darkBg = { r: 18, g: 16, b: 12 };
+  const ogBg = { r: 255, g: 253, b: 247 };
 
   // Pure transparent emblem cutouts
   await buildIcon(512, path.join(pub, 'brand', 'goldpulselive-emblem.png'));
@@ -76,6 +104,42 @@ async function main() {
     .resize(1200, 630)
     .webp({ quality: 92 })
     .toFile(path.join(pub, 'og-goldpulselive.webp'));
+
+  // Capacitor Assets Source Pack (resources/ for @capacitor/assets generate --ios --android)
+  await buildPaddedCanvasIcon(1024, 860, path.join(resourcesDir, 'icon.png'), { bg: whiteBg, opaque: true });
+  await buildIcon(1024, path.join(resourcesDir, 'icon-only.png'));
+  await buildPaddedCanvasIcon(1024, 660, path.join(resourcesDir, 'icon-foreground.png'));
+  await sharp({
+    create: { width: 1024, height: 1024, channels: 3, background: whiteBg },
+  })
+    .png({ compressionLevel: 9 })
+    .toFile(path.join(resourcesDir, 'icon-background.png'));
+  await buildPaddedCanvasIcon(2732, 640, path.join(resourcesDir, 'splash.png'), { bg: whiteBg, opaque: true });
+  await buildPaddedCanvasIcon(2732, 640, path.join(resourcesDir, 'splash-dark.png'), { bg: darkBg, opaque: true });
+
+  // Store Submission Icon & Feature Graphic Pack (Apple App Store, Google Play, Huawei AppGallery)
+  await buildPaddedCanvasIcon(1024, 860, path.join(storesDir, 'app-store-icon-1024x1024.png'), {
+    bg: whiteBg,
+    opaque: true,
+  });
+  await buildPaddedCanvasIcon(512, 430, path.join(storesDir, 'google-play-icon-512x512.png'), {
+    bg: whiteBg,
+    opaque: true,
+  });
+  await buildPaddedCanvasIcon(512, 430, path.join(storesDir, 'huawei-appgallery-icon-512x512.png'), {
+    bg: whiteBg,
+    opaque: true,
+  });
+  await buildPaddedCanvasIcon(216, 182, path.join(storesDir, 'huawei-appgallery-icon-216x216.png'), {
+    bg: whiteBg,
+    opaque: true,
+  });
+  await sharp(ogSvg, { density: 180 })
+    .resize(1024, 500, { fit: 'contain', background: ogBg })
+    .flatten({ background: ogBg })
+    .removeAlpha()
+    .png({ compressionLevel: 9 })
+    .toFile(path.join(storesDir, 'google-play-feature-graphic-1024x500.png'));
 
   console.log('BRAND_ASSETS_BUILT_OK');
 }

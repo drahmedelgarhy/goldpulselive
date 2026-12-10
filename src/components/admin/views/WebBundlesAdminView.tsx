@@ -79,7 +79,7 @@ export const WebBundlesAdminView: React.FC<WebBundlesAdminViewProps> = ({ onSucc
     emergencyDisableOta: false,
     minSupportedAndroidVersionCode: 1,
     recommendedAndroidVersionCode: 2,
-    playStoreUrl: 'https://play.google.com/store/apps/details?id=day.goldprice.app',
+    playStoreUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
     autoApplyOnIdle: true,
     updatedAt: '',
   });
