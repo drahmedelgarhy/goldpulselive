@@ -338,10 +338,19 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
                   XAU/USD
                 </span>
               </div>
-              <div className="text-[10.5px] sm:text-xs font-bold text-[#64605A] dark:text-[#C8BC9F] truncate mt-0.5">
-                {isAr
-                  ? `الجرام 24 عالمياً: $${formatNum(xauUsd > 0 ? xauUsd / TROY_OUNCE_GRAMS : 0, 2)} · تحديث ${lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`
-                  : `24K Gram: $${formatNum(xauUsd > 0 ? xauUsd / TROY_OUNCE_GRAMS : 0, 2)}`}
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10.5px] sm:text-xs font-bold text-[#64605A] dark:text-[#C8BC9F] leading-tight mt-0.5">
+                {isAr ? (
+                  <>
+                    <span>
+                      الجرام 24 عالمياً: ${formatNum(xauUsd > 0 ? xauUsd / TROY_OUNCE_GRAMS : 0, 2)}
+                    </span>
+                    <span className="whitespace-nowrap opacity-85">
+                      · تحديث {lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </>
+                ) : (
+                  <span>24K Gram: ${formatNum(xauUsd > 0 ? xauUsd / TROY_OUNCE_GRAMS : 0, 2)}</span>
+                )}
               </div>
             </div>
           </div>

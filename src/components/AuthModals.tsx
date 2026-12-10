@@ -82,7 +82,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
         onClick={(e) => {
           if (e.target === e.currentTarget && !isSubmitting) onClose();
         }}
-        className="fixed inset-0 bg-[#050506]/85 backdrop-blur-md z-50 flex items-center justify-center p-4"
+        className="fixed inset-0 bg-[#050506]/85 backdrop-blur-md z-[80] flex items-center justify-center p-4"
       >
         <div
           data-preserve-dark="true"
@@ -288,7 +288,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
-      className="fixed inset-0 bg-[#050506]/85 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto pt-safe pb-safe"
+      className="fixed inset-0 bg-[#050506]/85 backdrop-blur-sm z-[80] flex items-center justify-center p-3 sm:p-4 overflow-y-auto pt-safe pb-safe"
     >
       <div
         onClick={(e) => e.stopPropagation()}
@@ -499,14 +499,14 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
                   <label className="block text-[11px] text-[#D4D7DE] mb-1">
                     {isAr ? 'اسم المستخدم (أحرف إنجليزية وأرقام):' : 'Username:'}
                   </label>
-                  <div className="relative">
-                    <AtSign className="w-4 h-4 text-[#8A8F99] absolute start-3 top-3.5" />
+                  <div className="relative" dir="ltr">
+                    <AtSign className="w-4 h-4 text-[#8A8F99] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       required
                       type="text"
                       value={username}
                       onChange={(e) => setUsername(e.target.value.toLowerCase().trim())}
-                      placeholder={isAr ? 'مثال: ahmed_ali' : 'e.g. ahmed_ali'}
+                      placeholder="ahmed_ali"
                       className="w-full h-10 sm:h-11 ps-9 pe-3 rounded-xl border border-white/10 bg-[#050506] text-[#F5F6F8] focus:border-[#C9A24B] outline-none font-mono text-xs transition-colors"
                       dir="ltr"
                     />
@@ -518,7 +518,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
                     {isAr ? 'الاسم بالكامل:' : 'Full Name:'}
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-[#8A8F99] absolute start-3 top-3.5" />
+                    <User className="w-4 h-4 text-[#8A8F99] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       required
                       type="text"
@@ -543,21 +543,15 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
                     ? 'البريد الإلكتروني:'
                     : 'Email Address:'}
               </label>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-[#8A8F99] absolute start-3 top-3.5" />
+              <div className="relative" dir="ltr">
+                <Mail className="w-4 h-4 text-[#8A8F99] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   required
                   type={mode === 'login' ? 'text' : 'email'}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={
-                    mode === 'login'
-                      ? isAr
-                        ? 'user@domain.com أو اسم المستخدم'
-                        : 'user@domain.com or username'
-                      : 'name@example.com'
-                  }
-                  className="w-full h-10 sm:h-11 ps-9 pe-3 rounded-xl border border-white/10 bg-[#050506] text-[#F5F6F8] focus:border-[#C9A24B] outline-none font-mono text-xs transition-colors"
+                  placeholder={mode === 'login' ? 'user@domain.com / username' : 'name@example.com'}
+                  className="w-full h-10 sm:h-11 ps-9 pe-3 rounded-xl border border-white/10 bg-[#050506] text-[#F5F6F8] focus:border-[#C9A24B] outline-none font-mono text-[11px] sm:text-xs transition-colors"
                   dir="ltr"
                 />
               </div>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowUpLeft,
   ArrowUpRight,
@@ -482,88 +483,100 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
             </a>
           </div>
 
-          {/* INLINE VIRAL SHARE GOLD PRICE CARD DRAWER */}
-          {shareOpen && (
-            <div className="w-full mt-2 gpl-crystal-pill rounded-2xl p-3 sm:p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-black text-[#141416] dark:text-[#FFFDF7]">
-                  {isAr
-                    ? `بطاقة أسعار الذهب اليوم في ${countryInfo.nameAr} جاهزة للمشاركة`
-                    : `${countryInfo.nameEn} Daily Gold Card Ready to Share`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShareOpen(false)}
-                  aria-label={isAr ? 'إغلاق' : 'Close'}
-                  className="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 cursor-pointer"
+          {/* VIRAL SHARE GOLD PRICE CARD MODAL (Portaled above MobileBottomNav & backdrop stacking contexts) */}
+          {shareOpen &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                onClick={() => setShareOpen(false)}
+                className="fixed inset-0 z-[80] bg-[#050506]/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto pt-safe pb-safe"
+              >
+                <div
+                  dir={isAr ? 'rtl' : 'ltr'}
+                  onClick={(e) => e.stopPropagation()}
+                  className="gpl-crystal-slab !rounded-3xl max-w-md w-full p-4 sm:p-5 space-y-3.5 shadow-2xl my-auto max-h-[88vh] overflow-y-auto animate-fadeIn"
                 >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center gap-3.5">
-                {shareCard ? (
-                  <img
-                    src={shareCard.dataUrl}
-                    alt={isAr ? `بطاقة أسعار الذهب في ${countryInfo.nameAr}` : `${countryInfo.nameEn} Gold Card`}
-                    className="w-36 h-36 sm:w-40 sm:h-40 rounded-2xl object-cover border border-black/15 dark:border-white/15 shadow-lg shrink-0"
-                  />
-                ) : (
-                  <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-2xl bg-black/10 dark:bg-white/10 flex items-center justify-center text-xs font-bold shrink-0">
-                    {shareBusy ? (isAr ? 'جاري التجهيز...' : 'Generating...') : '1080×1080 PNG'}
-                  </div>
-                )}
-
-                <div className="flex-1 min-w-0 space-y-2.5 w-full">
-                  <p className="text-[11px] font-bold text-[#524F4A] dark:text-[#D4D4D8]">
-                    {isAr
-                      ? 'شارك صورة الأسعار الفاخرة أو النص المنسق مباشرة على مجموعات الواتساب والتليجرام:'
-                      : 'Share this luxury glass card PNG or formatted daily rates to WhatsApp & Telegram:'}
-                  </p>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a
-                      href={`https://wa.me/?text=${encodeURIComponent(shareMessageText)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black no-underline transition cursor-pointer"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>{isAr ? 'مشاركة واتساب' : 'WhatsApp'}</span>
-                    </a>
-
-                    <a
-                      href={`https://t.me/share/url?url=${encodeURIComponent(
-                        typeof window !== 'undefined' ? window.location.href : 'https://goldpulselive.com'
-                      )}&text=${encodeURIComponent(shareMessageText)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-black no-underline transition cursor-pointer"
-                    >
-                      <Share2 className="w-3.5 h-3.5" />
-                      <span>{isAr ? 'تليجرام' : 'Telegram'}</span>
-                    </a>
-
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs sm:text-sm font-black text-[#141416] dark:text-[#FFFDF7]">
+                      {isAr
+                        ? `بطاقة أسعار الذهب اليوم في ${countryInfo.nameAr} جاهزة للمشاركة`
+                        : `${countryInfo.nameEn} Daily Gold Card Ready to Share`}
+                    </span>
                     <button
                       type="button"
-                      disabled={shareBusy}
-                      onClick={() => void handleShareOrDownloadPng()}
-                      className="gpl-gold3d-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs cursor-pointer disabled:opacity-60"
+                      onClick={() => setShareOpen(false)}
+                      aria-label={isAr ? 'إغلاق' : 'Close'}
+                      className="p-1.5 rounded-full bg-black/5 dark:bg-white/10 hover:bg-black/10 dark:hover:bg-white/20 text-[#141416] dark:text-[#FFFDF7] cursor-pointer shrink-0"
                     >
-                      {shareFeedback ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-                      <span>{isAr ? 'حفظ / مشاركة الصورة PNG' : 'Download / Share PNG'}</span>
+                      <X className="w-4 h-4" />
                     </button>
                   </div>
 
-                  {shareFeedback && (
-                    <div className="text-[11px] font-black text-emerald-700 dark:text-emerald-400">
-                      {shareFeedback}
+                  <div className="flex flex-col sm:flex-row items-center gap-3.5">
+                    {shareCard ? (
+                      <img
+                        src={shareCard.dataUrl}
+                        alt={isAr ? `بطاقة أسعار الذهب في ${countryInfo.nameAr}` : `${countryInfo.nameEn} Gold Card`}
+                        className="w-40 h-40 rounded-2xl object-cover border border-black/15 dark:border-white/15 shadow-lg shrink-0"
+                      />
+                    ) : (
+                      <div className="w-40 h-40 rounded-2xl bg-black/10 dark:bg-white/10 flex items-center justify-center text-xs font-bold shrink-0">
+                        {shareBusy ? (isAr ? 'جاري التجهيز...' : 'Generating...') : '1080×1080 PNG'}
+                      </div>
+                    )}
+
+                    <div className="flex-1 min-w-0 space-y-2.5 w-full">
+                      <p className="text-[11px] font-bold text-[#524F4A] dark:text-[#D4D4D8]">
+                        {isAr
+                          ? 'شارك صورة الأسعار الفاخرة أو النص المنسق مباشرة على مجموعات الواتساب والتليجرام:'
+                          : 'Share this luxury glass card PNG or formatted daily rates to WhatsApp & Telegram:'}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(shareMessageText)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black no-underline transition cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>{isAr ? 'مشاركة واتساب' : 'WhatsApp'}</span>
+                        </a>
+
+                        <a
+                          href={`https://t.me/share/url?url=${encodeURIComponent(
+                            typeof window !== 'undefined' ? window.location.href : 'https://goldpulselive.com'
+                          )}&text=${encodeURIComponent(shareMessageText)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-black no-underline transition cursor-pointer"
+                        >
+                          <Share2 className="w-3.5 h-3.5" />
+                          <span>{isAr ? 'تليجرام' : 'Telegram'}</span>
+                        </a>
+
+                        <button
+                          type="button"
+                          disabled={shareBusy}
+                          onClick={() => void handleShareOrDownloadPng()}
+                          className="gpl-gold3d-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs cursor-pointer disabled:opacity-60"
+                        >
+                          {shareFeedback ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+                          <span>{isAr ? 'حفظ / مشاركة الصورة PNG' : 'Download / Share PNG'}</span>
+                        </button>
+                      </div>
+
+                      {shareFeedback && (
+                        <div className="text-[11px] font-black text-emerald-700 dark:text-emerald-400">
+                          {shareFeedback}
+                        </div>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </div>,
+              document.body
+            )}
 
           {/* POPOVER CRYSTAL COUNTRY FLAG PICKER (All 66 World Countries + Search + Region Tabs!) */}
           {pickerOpen && (

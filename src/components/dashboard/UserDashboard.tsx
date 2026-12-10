@@ -496,12 +496,12 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
       className="min-h-screen bg-[#050506] text-[#F5F6F8] flex flex-col font-sans antialiased selection:bg-[#C9A24B] selection:text-[#050506]"
     >
       {/* Sticky Top Header */}
-      <header className="sticky top-0 z-40 h-16 sm:h-20 bg-[#0A0A0D]/95 backdrop-blur-xl border-b border-white/15 px-3 sm:px-6 flex items-center justify-between shadow-2xl">
-        <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+      <header className="sticky top-0 z-40 h-16 sm:h-20 bg-[#0A0A0D]/95 backdrop-blur-xl border-b border-white/15 px-3 sm:px-6 flex items-center justify-between gap-2 shadow-2xl">
+        <div className="flex items-center gap-2 sm:gap-3.5 min-w-0 shrink-0">
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label={isAr ? 'فتح القائمة الجانبية' : 'Toggle Sidebar'}
-            className="lg:hidden p-2.5 rounded-xl bg-[#17171D] border border-white/15 text-[#D4D7DE] hover:text-[#F5F6F8] transition cursor-pointer shrink-0"
+            className="lg:hidden p-2 sm:p-2.5 rounded-xl bg-[#17171D] border border-white/15 text-[#D4D7DE] hover:text-[#F5F6F8] transition cursor-pointer shrink-0"
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -511,41 +511,41 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             className="flex items-center gap-2.5 cursor-pointer group shrink-0 text-start"
             title={isAr ? 'العودة إلى الموقع الرئيسي' : 'Back to Home'}
           >
-            <span className="hidden sm:inline-flex">
-              <GoldPriceLogo variant="full" className="h-9 w-auto" showPulse={false} />
+            <span className="hidden lg:inline-flex shrink-0">
+              <GoldPriceLogo variant="full" hideSubtext className="h-8 lg:h-9 w-auto" showPulse={false} />
             </span>
-            <span className="inline-flex sm:hidden">
-              <GoldPriceLogo variant="icon" className="w-9 h-9" showPulse={false} />
+            <span className="inline-flex lg:hidden shrink-0">
+              <GoldPriceLogo variant="icon" className="w-8 h-8 sm:w-9 sm:h-9" showPulse={false} />
             </span>
-            <div className="hidden md:flex flex-col border-s border-white/15 ps-3">
-              <span className="text-xs font-black text-[#F5F6F8] tracking-wide">
+            <div className="hidden xl:flex flex-col border-s border-white/15 ps-3 shrink-0">
+              <span className="text-xs font-black text-[#F5F6F8] tracking-wide whitespace-nowrap">
                 {isAr ? 'بوابة الأعضاء' : 'Members Portal'}
               </span>
-              <span className="text-[10px] text-[#D4D7DE] font-bold">
+              <span className="text-[10px] text-[#D4D7DE] font-bold whitespace-nowrap">
                 {isAr ? 'لوحة تحكم GoldPulse Live' : 'GoldPulse Live Dashboard'}
               </span>
             </div>
           </button>
 
           {currentTabInfo && (
-            <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111115] border border-white/15 text-xs text-[#D4D7DE]">
+            <div className="hidden 2xl:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111115] border border-white/15 text-xs text-[#D4D7DE] shrink-0 whitespace-nowrap">
               <ChevronLeft className={`w-3.5 h-3.5 text-[#8A8F99] ${!isAr ? 'rotate-180' : ''}`} />
               <span className="font-bold text-[#F5F6F8]">{currentTabInfo.label}</span>
             </div>
           )}
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Quick Search Trigger */}
           <button
             onClick={() => setIsSearchOpen(true)}
-            className="hidden md:flex items-center justify-between gap-4 px-3.5 py-2 rounded-xl bg-[#111115] hover:bg-[#17171D] border border-white/15 text-[#D4D7DE] text-xs font-bold transition w-56 cursor-pointer"
+            className="hidden lg:flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-[#111115] hover:bg-[#17171D] border border-white/15 text-[#D4D7DE] text-xs font-bold transition w-48 xl:w-56 cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <span className="flex items-center gap-2 text-[#8A8F99]">
-              <Search className="w-3.5 h-3.5 text-[#D4D7DE]" />
-              <span>{isAr ? 'بحث سريع...' : 'Quick search...'}</span>
+            <span className="flex items-center gap-2 text-[#8A8F99] truncate">
+              <Search className="w-3.5 h-3.5 text-[#D4D7DE] shrink-0" />
+              <span className="truncate">{isAr ? 'بحث سريع...' : 'Quick search...'}</span>
             </span>
-            <kbd className="px-1.5 py-0.5 rounded bg-[#050506] border border-white/15 text-[10px] font-mono text-[#8A8F99]">
+            <kbd className="px-1.5 py-0.5 rounded bg-[#050506] border border-white/15 text-[10px] font-mono text-[#8A8F99] shrink-0">
               Ctrl+K
             </kbd>
           </button>
@@ -553,7 +553,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           <button
             onClick={() => setIsSearchOpen(true)}
             aria-label={isAr ? 'بحث سريع' : 'Quick Search'}
-            className="md:hidden p-2.5 rounded-xl bg-[#111115] border border-white/15 text-[#D4D7DE] hover:text-[#F5F6F8] transition cursor-pointer"
+            className="lg:hidden p-2 sm:p-2.5 rounded-xl bg-[#111115] border border-white/15 text-[#D4D7DE] hover:text-[#F5F6F8] transition cursor-pointer shrink-0"
           >
             <Search className="w-4 h-4" />
           </button>
@@ -562,7 +562,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           {isAdmin && (
             <button
               onClick={handleOpenAdminPanel}
-              className="goldprice-btn-gold flex items-center gap-1.5 px-3 py-2 rounded-xl font-black text-xs transition shadow-lg cursor-pointer"
+              className="goldprice-btn-gold flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl font-black text-xs transition shadow-lg cursor-pointer shrink-0 whitespace-nowrap"
               title={isAr ? 'الدخول المباشر إلى لوحة التحكم العليا بنفس الجلسة' : 'Open Admin Console'}
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -572,17 +572,18 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
 
           <button
             onClick={onNavigateHome}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#111115] hover:bg-[#17171D] border border-white/15 text-[#D4D7DE] font-bold text-xs transition cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-[#111115] hover:bg-[#17171D] border border-white/15 text-[#D4D7DE] font-bold text-xs transition cursor-pointer shrink-0 whitespace-nowrap"
+            title={isAr ? 'الموقع الرئيسي' : 'Main Site'}
           >
             <Globe className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">{isAr ? 'الموقع الرئيسي' : 'Main Site'}</span>
+            <span className="hidden lg:inline">{isAr ? 'الموقع الرئيسي' : 'Main Site'}</span>
           </button>
 
-          <div className="hidden sm:block">
+          <div className="hidden sm:block shrink-0">
             <ThemeSwitcher variant="compact" align={isAr ? 'left' : 'right'} />
           </div>
 
-          <div className="hidden sm:block">
+          <div className="hidden sm:block shrink-0">
             <LanguageSelector compact />
           </div>
 

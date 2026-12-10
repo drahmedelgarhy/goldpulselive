@@ -254,9 +254,12 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
             <div className="w-11 h-11 rounded-2xl bg-[#111115] border border-[#C9A24B]/45 flex items-center justify-center shrink-0">
               <Coins className="w-5 h-5 text-[#C9A24B]" />
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-black text-[#F5F6F8]">
-                إدارة تسعير الذهب المحلي في مصر (Local Gold Pricing Engine)
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-xl font-black text-[#F5F6F8] leading-snug">
+                <span>إدارة تسعير الذهب المحلي في مصر</span>{' '}
+                <span dir="ltr" className="inline-block text-xs sm:text-sm font-bold text-[#8A8F99]">
+                  (Local Gold Pricing Engine)
+                </span>
               </h2>
               <p className="text-xs text-[#8A8F99]">
                 معمارية Adapters مرنة • تحكم كامل بالمصادر الأساسية والاحتياطية • إدخال يدوي بمدة صلاحية • كشف الشذوذ والتقادم

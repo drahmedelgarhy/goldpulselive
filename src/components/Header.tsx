@@ -443,7 +443,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 type="button"
                 onClick={() => navigate('community', 'messages')}
                 aria-label={isAr ? 'رسائل المجتمع' : 'Community Messages'}
-                className="gpl-crystal-pill w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
+                className="gpl-crystal-pill hidden sm:inline-flex w-9 h-9 rounded-full items-center justify-center cursor-pointer"
               >
                 <CommunityDmIcon className="w-4 h-4 text-[#B58724]" strokeWidth={2} />
               </button>
@@ -453,7 +453,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                   type="button"
                   onClick={() => setOpenMenu(openMenu === 'notifs' ? 'none' : 'notifs')}
                   aria-label={isAr ? 'الإشعارات' : 'Notifications'}
-                  className="gpl-crystal-pill relative w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
+                  className="gpl-crystal-pill relative w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
                 >
                   <Bell className="w-4 h-4 text-[#27272A] dark:text-[#FAF6EC]" />
                   {unreadCount > 0 && (
@@ -465,9 +465,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
 
                 {openMenu === 'notifs' && (
                   <div
-                    className={`absolute top-full mt-3 ${
-                      isAr ? 'left-0' : 'right-0'
-                    } w-[320px] max-w-[92vw] max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-3xl p-3.5 z-50 ${dropdownSurface}`}
+                    className={`fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-full sm:mt-3 ${
+                      isAr ? 'sm:left-0' : 'sm:right-0'
+                    } sm:w-[320px] max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-3xl p-3.5 z-50 ${dropdownSurface}`}
                   >
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-black/5">
                       <span className="text-xs font-extrabold">{isAr ? 'الإشعارات' : 'Notifications'}</span>

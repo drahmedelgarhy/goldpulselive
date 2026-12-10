@@ -552,22 +552,28 @@ export const AdminPanelLayout: React.FC<AdminPanelLayoutProps> = ({
   return (
     <div className="min-h-screen bg-[#050506] text-[#F5F6F8] flex flex-col font-['Cairo',sans-serif] dir-rtl antialiased">
       {/* Top Navbar */}
-      <header className="fixed top-0 left-0 right-0 z-40 h-16 bg-[#0A0A0D]/95 backdrop-blur-xl border-b border-white/10 px-4 shadow-2xl flex items-center">
-        <div className="max-w-[1700px] w-full mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+      <header className="fixed top-0 left-0 right-0 z-40 h-16 bg-[#0A0A0D]/95 backdrop-blur-xl border-b border-white/10 px-3 sm:px-4 shadow-2xl flex items-center">
+        <div className="max-w-[1700px] w-full mx-auto flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
             <button
               onClick={() => setIsSidebarMobileOpen(!isSidebarMobileOpen)}
-              className="lg:hidden p-2 rounded-xl bg-[#111115] text-[#D4D7DE] hover:text-[#F5F6F8] border border-white/10"
+              aria-label="Toggle Sidebar"
+              className="lg:hidden p-2 rounded-xl bg-[#111115] text-[#D4D7DE] hover:text-[#F5F6F8] border border-white/10 shrink-0 cursor-pointer"
             >
               <MenuIcon className="w-5 h-5" />
             </button>
 
             <div
-              className="flex items-center gap-2.5 cursor-pointer"
+              className="flex items-center gap-2.5 cursor-pointer shrink-0"
               onClick={() => setActiveView('overview')}
             >
-              <GoldPriceLogo variant="full" className="h-9 w-auto" />
-              <span className="hidden sm:inline-block text-[10px] font-mono text-[#F5F6F8] bg-[#111115] px-2.5 py-0.5 rounded-full border border-[#C9A24B]/35">
+              <span className="hidden lg:inline-flex shrink-0">
+                <GoldPriceLogo variant="full" hideSubtext className="h-8 lg:h-9 w-auto" />
+              </span>
+              <span className="inline-flex lg:hidden shrink-0">
+                <GoldPriceLogo variant="icon" className="w-8 h-8 sm:w-9 sm:h-9" />
+              </span>
+              <span className="hidden xl:inline-block text-[10px] font-mono text-[#F5F6F8] bg-[#111115] px-2.5 py-0.5 rounded-full border border-[#C9A24B]/35 shrink-0 whitespace-nowrap">
                 {actorRole}
               </span>
             </div>
@@ -576,45 +582,55 @@ export const AdminPanelLayout: React.FC<AdminPanelLayoutProps> = ({
           {/* Ctrl+K Search Trigger */}
           <button
             onClick={() => setIsSearchModalOpen(true)}
-            className="hidden sm:flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#111115] border border-white/10 text-xs text-[#B0B5BF] hover:border-[#C9A24B]/40 hover:text-[#F5F6F8] transition-all w-64 md:w-80 justify-between cursor-pointer"
+            className="hidden xl:flex items-center gap-3 px-4 py-2 rounded-2xl bg-[#111115] border border-white/10 text-xs text-[#B0B5BF] hover:border-[#C9A24B]/40 hover:text-[#F5F6F8] transition-all w-64 2xl:w-80 justify-between cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <span className="flex items-center gap-2">
-              <Search className="w-4 h-4 text-[#D4D7DE]" />
-              <span>البحث الشامل في 26 وحدة...</span>
+            <span className="flex items-center gap-2 truncate">
+              <Search className="w-4 h-4 text-[#D4D7DE] shrink-0" />
+              <span className="truncate">البحث الشامل في 26 وحدة...</span>
             </span>
-            <kbd className="px-1.5 py-0.5 text-[9px] font-mono bg-[#050506] text-[#B0B5BF] rounded border border-white/10">
+            <kbd className="px-1.5 py-0.5 text-[9px] font-mono bg-[#050506] text-[#B0B5BF] rounded border border-white/10 shrink-0">
               Ctrl+K
             </kbd>
           </button>
 
           {/* Controls */}
-          <div className="flex items-center gap-2 relative">
+          <div className="flex items-center gap-1.5 sm:gap-2 relative shrink-0">
+            <button
+              onClick={() => setIsSearchModalOpen(true)}
+              aria-label="البحث الشامل"
+              title="البحث الشامل في 26 وحدة (Ctrl+K)"
+              className="xl:hidden p-2 rounded-2xl bg-[#111115] hover:bg-[#17171D] text-[#D4D7DE] hover:text-[#F5F6F8] border border-white/10 transition-all cursor-pointer shrink-0"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+
             <button
               onClick={handleGoToMemberDashboard}
-              className="hidden sm:flex px-3.5 py-2 rounded-2xl bg-[#111115] hover:bg-[#17171D] text-[#F5F6F8] border border-white/15 hover:border-[#C9A24B]/35 font-bold text-xs transition-all items-center gap-1.5 cursor-pointer"
+              className="hidden md:flex px-3.5 py-2 rounded-2xl bg-[#111115] hover:bg-[#17171D] text-[#F5F6F8] border border-white/15 hover:border-[#C9A24B]/35 font-bold text-xs transition-all items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
               title="الانتقال إلى لوحة العضو بنفس الجلسة"
             >
-              <LayoutDashboard className="w-4 h-4 text-[#D4D7DE]" />
+              <LayoutDashboard className="w-4 h-4 text-[#D4D7DE] shrink-0" />
               <span>لوحة العضو</span>
             </button>
 
             <button
               onClick={handleReturnToSite}
-              className="px-3.5 py-2 rounded-2xl bg-[#C9A24B] hover:brightness-110 text-[#050506] font-black text-xs transition-all shadow-xl flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 sm:px-3.5 py-2 rounded-2xl bg-[#C9A24B] hover:brightness-110 text-[#050506] font-black text-xs transition-all shadow-xl flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
               title="الرجوع إلى الموقع الرئيسي بدون تسجيل خروج"
             >
-              <Globe className="w-4 h-4" />
-              <span>← الموقع الرئيسي</span>
+              <Globe className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">← الموقع الرئيسي</span>
             </button>
 
             {/* Notifications Bell */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 onClick={() => {
                   setIsNotificationOpen(!isNotificationOpen);
                   setIsProfileMenuOpen(false);
                 }}
-                className="p-2 rounded-2xl bg-[#111115] hover:bg-[#17171D] text-[#D4D7DE] hover:text-[#F5F6F8] border border-white/10 transition-all relative cursor-pointer"
+                aria-label="مركز الإشعارات الإدارية"
+                className="p-2 rounded-2xl bg-[#111115] hover:bg-[#17171D] text-[#D4D7DE] hover:text-[#F5F6F8] border border-white/10 transition-all relative cursor-pointer shrink-0"
                 title="مركز الإشعارات الإدارية"
               >
                 <Bell className="w-4 h-4" />
@@ -626,7 +642,7 @@ export const AdminPanelLayout: React.FC<AdminPanelLayoutProps> = ({
               </button>
 
               {isNotificationOpen && (
-                <div className="absolute left-0 mt-2 w-80 sm:w-96 bg-[#0A0A0D] border border-[#C9A24B]/35 rounded-3xl shadow-2xl z-50 p-4 text-right">
+                <div className="fixed inset-x-3 top-[4.25rem] sm:inset-x-auto sm:top-auto sm:absolute sm:left-0 sm:mt-2 sm:w-96 max-h-[calc(100vh-5.5rem)] overflow-y-auto bg-[#0A0A0D] border border-[#C9A24B]/35 rounded-3xl shadow-2xl z-50 p-4 text-right">
                   <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3">
                     <div className="flex items-center gap-2">
                       <Bell className="w-4 h-4 text-[#D4D7DE]" />
@@ -704,15 +720,15 @@ export const AdminPanelLayout: React.FC<AdminPanelLayoutProps> = ({
             </div>
 
             {/* Profile Dropdown */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 onClick={() => {
                   setIsProfileMenuOpen(!isProfileMenuOpen);
                   setIsNotificationOpen(false);
                 }}
-                className="flex items-center gap-2 p-1.5 rounded-2xl bg-[#111115] hover:bg-[#17171D] text-[#D4D7DE] border border-white/10 transition-all cursor-pointer"
+                className="flex items-center gap-2 p-1.5 rounded-2xl bg-[#111115] hover:bg-[#17171D] text-[#D4D7DE] border border-white/10 transition-all cursor-pointer shrink-0"
               >
-                <div className="w-7 h-7 rounded-xl bg-[#C9A24B] flex items-center justify-center text-[#050506] font-black text-xs">
+                <div className="w-7 h-7 rounded-xl bg-[#C9A24B] flex items-center justify-center text-[#050506] font-black text-xs shrink-0">
                   {displayEmail.charAt(0).toUpperCase()}
                 </div>
                 <span className="hidden md:inline text-xs font-bold text-[#F5F6F8] max-w-[130px] truncate">
@@ -721,7 +737,7 @@ export const AdminPanelLayout: React.FC<AdminPanelLayoutProps> = ({
               </button>
 
               {isProfileMenuOpen && (
-                <div className="absolute left-0 mt-2 w-64 bg-[#0A0A0D] border border-white/15 rounded-3xl shadow-2xl z-50 p-2 text-right space-y-1">
+                <div className="fixed inset-x-3 top-[4.25rem] sm:inset-x-auto sm:top-auto sm:absolute sm:left-0 sm:mt-2 sm:w-64 max-h-[calc(100vh-5.5rem)] overflow-y-auto bg-[#0A0A0D] border border-white/15 rounded-3xl shadow-2xl z-50 p-2 text-right space-y-1">
                   <div className="p-3 border-b border-white/10 bg-[#111115] rounded-2xl mb-1">
                     <div className="text-xs font-black text-[#F5F6F8] truncate">{displayEmail}</div>
                     <div className="text-[10px] text-[#D4D7DE] font-bold mt-0.5 font-mono">

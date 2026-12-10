@@ -225,7 +225,7 @@ export const LiveRetentionTopBar: React.FC<LiveRetentionTopBarProps> = ({
           <span>{isAr ? 'حدث مؤثر على الذهب' : 'GOLD MACRO'}</span>
         </span>
 
-        <span className="text-[11px] sm:text-xs font-extrabold text-[#141416] dark:text-[#FFFDF7] truncate max-w-[240px] sm:max-w-[340px]">
+        <span className="text-[11px] sm:text-xs font-extrabold text-[#141416] dark:text-[#FFFDF7] leading-snug max-w-full break-words">
           {isAr ? nextMacro.titleAr : nextMacro.titleEn}
         </span>
 
