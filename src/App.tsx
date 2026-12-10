@@ -2158,6 +2158,10 @@ function AppInner() {
                   setCheckoutItem(targetItem);
                 } else {
                   setAuthMode('none');
+                  const loggedInUser = authService.getCurrentUser();
+                  if (authService.isAdminUser(loggedInUser)) {
+                    navigateTo({ type: 'admin' });
+                  }
                 }
               }}
             />
@@ -2923,7 +2927,11 @@ function AppInner() {
                   setCheckoutItem(targetItem);
                 } else {
                   setAuthMode('none');
-                  if (route.type !== 'al-sagha') {
+                  const loggedInUser = authService.getCurrentUser();
+                  const goAdmin = authService.isAdminUser(loggedInUser);
+                  if (goAdmin) {
+                    navigateTo({ type: 'admin' });
+                  } else if (route.type !== 'al-sagha') {
                     navigateTo({ type: 'dashboard' });
                   }
                 }

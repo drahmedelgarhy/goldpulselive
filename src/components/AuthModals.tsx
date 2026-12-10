@@ -76,6 +76,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
 
   const currentUser = authService.getCurrentUser();
   if (authService.isLoggedIn() && currentUser) {
+    const isAdminUser = authService.isAdminUser(currentUser);
     return (
       <div
         onClick={(e) => {
@@ -84,6 +85,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
         className="fixed inset-0 bg-[#050506]/85 backdrop-blur-md z-50 flex items-center justify-center p-4"
       >
         <div
+          data-preserve-dark="true"
           onClick={(e) => e.stopPropagation()}
           dir={dir}
           className="bg-[#0A0A0D] rounded-3xl max-w-md w-full p-6 sm:p-8 border border-white/10 shadow-2xl relative animate-fadeIn text-start"
@@ -113,14 +115,32 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
             </p>
           </div>
           <div className="space-y-3">
+            {isAdminUser && (
+              <button
+                onClick={() => {
+                  onClose();
+                  window.history.pushState(null, '', '/admin');
+                  window.dispatchEvent(new PopStateEvent('popstate'));
+                }}
+                className="goldprice-btn-gold w-full py-3.5 rounded-xl font-black text-xs shadow-lg transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>{isAr ? 'فتح لوحة الإدارة المركزية (Super Admin)' : 'Open Master Admin Console'}</span>
+              </button>
+            )}
             <button
               onClick={() => {
                 onClose();
-                if (onSuccessLogin) onSuccessLogin();
+                window.history.pushState(null, '', '/dashboard');
+                window.dispatchEvent(new PopStateEvent('popstate'));
               }}
-              className="w-full py-3.5 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-xs shadow-lg transition cursor-pointer"
+              className={`w-full py-3.5 rounded-xl font-black text-xs shadow-lg transition cursor-pointer ${
+                isAdminUser
+                  ? 'bg-[#111115] border border-white/15 text-[#F5F6F8] hover:bg-[#17171D]'
+                  : 'goldprice-btn-gold'
+              }`}
             >
-              {isAr ? 'المتابعة للوحة التحكم' : 'Continue to Dashboard'}
+              {isAr ? 'المتابعة للوحة تحكم العضو' : 'Continue to Member Dashboard'}
             </button>
             <button
               onClick={() => {
@@ -430,7 +450,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-11 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-extrabold text-xs shadow-md transition cursor-pointer disabled:opacity-50"
+              className="goldprice-btn-gold w-full h-11 rounded-xl font-extrabold text-xs shadow-md transition cursor-pointer disabled:opacity-50"
             >
               {isSubmitting
                 ? isAr
@@ -646,11 +666,11 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-11 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-xs shadow-md active:scale-[0.98] transition disabled:opacity-50 cursor-pointer mt-2 flex items-center justify-center gap-2"
+              className="goldprice-btn-gold w-full h-11 rounded-xl font-black text-xs shadow-md active:scale-[0.98] transition disabled:opacity-50 cursor-pointer mt-2 flex items-center justify-center gap-2"
             >
               {isSubmitting ? (
                 <div className="flex items-center gap-2">
-                  <span className="w-3.5 h-3.5 border-2 border-[#050506]/30 border-t-[#050506] rounded-full animate-spin" />
+                  <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   <span>{isAr ? 'جاري المعالجة...' : 'Processing...'}</span>
                 </div>
               ) : mode === 'login' ? (
@@ -663,18 +683,34 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
             </button>
 
             {/* Footer Mode Switcher */}
-            <div className="pt-3 text-center border-t border-white/10 text-xs text-[#8A8F99] font-normal">
+            <div className="pt-3 text-center border-t border-white/10 text-xs text-[#8A8F99] font-normal space-y-2">
               {mode === 'login' ? (
-                <p className="text-[11px]">
-                  {isAr ? 'ليس لديك حساب؟' : "Don't have an account?"}{' '}
-                  <button
-                    type="button"
-                    onClick={() => onSwitchMode('register')}
-                    className="font-extrabold text-[#F5F6F8] hover:underline cursor-pointer ms-1"
-                  >
-                    {isAr ? 'سجل الآن مجاناً' : 'Sign up free'}
-                  </button>
-                </p>
+                <>
+                  <p className="text-[11px]">
+                    {isAr ? 'ليس لديك حساب؟' : "Don't have an account?"}{' '}
+                    <button
+                      type="button"
+                      onClick={() => onSwitchMode('register')}
+                      className="font-extrabold text-[#F5F6F8] hover:underline cursor-pointer ms-1"
+                    >
+                      {isAr ? 'سجل الآن مجاناً' : 'Sign up free'}
+                    </button>
+                  </p>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        window.history.pushState(null, '', '/admin');
+                        window.dispatchEvent(new PopStateEvent('popstate'));
+                      }}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#D4D7DE] hover:text-[#F5F6F8] hover:underline cursor-pointer"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'دخول لوحة الإدارة المركزية' : 'Open Master Admin Console'}</span>
+                    </button>
+                  </div>
+                </>
               ) : mode === 'register' ? (
                 <p className="text-[11px]">
                   {isAr ? 'لديك حساب بالفعل؟' : 'Already have an account?'}{' '}

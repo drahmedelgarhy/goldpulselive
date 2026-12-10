@@ -251,8 +251,10 @@ export const AdminContainer: React.FC<AdminContainerProps> = ({ onNavigateHome }
     window.history.pushState(null, '', '/admin/login');
   };
 
+  let content: React.ReactNode;
+
   if (authState === 'verifying') {
-    return (
+    content = (
       <div className="min-h-screen bg-[#050506] text-[#F5F6F8] flex flex-col items-center justify-center gap-4 p-6 dir-rtl font-['Cairo',sans-serif]">
         <GoldPriceLogo variant="full" className="h-12 w-auto" />
         <div className="w-8 h-8 border-2 border-[#D4D7DE]/30 border-t-[#C9A24B] rounded-full animate-spin" />
@@ -261,10 +263,8 @@ export const AdminContainer: React.FC<AdminContainerProps> = ({ onNavigateHome }
         </p>
       </div>
     );
-  }
-
-  if (authState === 'throttled') {
-    return (
+  } else if (authState === 'throttled') {
+    content = (
       <div className="min-h-screen bg-[#050506] text-[#F5F6F8] flex items-center justify-center p-4 dir-rtl font-['Cairo',sans-serif]">
         <div className="max-w-md w-full bg-[#0A0A0D] border border-[#C9A24B]/35 rounded-3xl p-7 text-center space-y-5 shadow-2xl">
           <div className="flex justify-center">
@@ -298,10 +298,8 @@ export const AdminContainer: React.FC<AdminContainerProps> = ({ onNavigateHome }
         </div>
       </div>
     );
-  }
-
-  if (authState === 'forbidden') {
-    return (
+  } else if (authState === 'forbidden') {
+    content = (
       <div className="min-h-screen bg-[#050506] text-[#F5F6F8] flex items-center justify-center p-4 dir-rtl font-['Cairo',sans-serif]">
         <div className="max-w-md w-full bg-[#0A0A0D] border border-[#C9A24B]/35 rounded-3xl p-7 text-center space-y-5 shadow-2xl">
           <div className="flex justify-center">
@@ -350,17 +348,21 @@ export const AdminContainer: React.FC<AdminContainerProps> = ({ onNavigateHome }
         </div>
       </div>
     );
-  }
-
-  if (authState !== 'authorized') {
-    return <AdminLoginPage onLoginSuccess={handleLoginSuccess} onNavigateHome={onNavigateHome} />;
+  } else if (authState !== 'authorized') {
+    content = <AdminLoginPage onLoginSuccess={handleLoginSuccess} onNavigateHome={onNavigateHome} />;
+  } else {
+    content = (
+      <AdminPanelLayout
+        onLogout={handleLogout}
+        onNavigateHome={onNavigateHome}
+        initialPermissions={initialPermissions}
+      />
+    );
   }
 
   return (
-    <AdminPanelLayout
-      onLogout={handleLogout}
-      onNavigateHome={onNavigateHome}
-      initialPermissions={initialPermissions}
-    />
+    <div data-preserve-dark="true" className="min-h-screen bg-[#050506] text-[#F5F6F8]">
+      {content}
+    </div>
   );
 };

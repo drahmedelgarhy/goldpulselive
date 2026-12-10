@@ -37,6 +37,7 @@ import { affiliateService } from '../../services/affiliateService';
 import { systemNotificationService } from '../../services/systemNotificationService';
 import { useLanguage } from '../../providers/AppConfigProvider';
 import { LanguageSelector } from '../LanguageSelector';
+import { ThemeSwitcher } from '../common/ThemeSwitcher';
 import { BuyTokensTab } from './BuyTokensTab';
 import { OverviewTab } from './OverviewTab';
 import { ProfileTab } from './ProfileTab';
@@ -401,7 +402,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           <div className="space-y-3 pt-2">
             <button
               onClick={() => onOpenAuth?.('login')}
-              className="w-full py-3.5 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-sm transition shadow-lg cursor-pointer"
+              className="goldprice-btn-gold w-full py-3.5 rounded-xl font-black text-sm transition shadow-lg cursor-pointer"
             >
               {isAr ? 'تسجيل الدخول الآن' : 'Sign In Now'}
             </button>
@@ -561,7 +562,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
           {isAdmin && (
             <button
               onClick={handleOpenAdminPanel}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-xs transition shadow-lg cursor-pointer"
+              className="goldprice-btn-gold flex items-center gap-1.5 px-3 py-2 rounded-xl font-black text-xs transition shadow-lg cursor-pointer"
               title={isAr ? 'الدخول المباشر إلى لوحة التحكم العليا بنفس الجلسة' : 'Open Admin Console'}
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -576,6 +577,10 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             <Globe className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">{isAr ? 'الموقع الرئيسي' : 'Main Site'}</span>
           </button>
+
+          <div className="hidden sm:block">
+            <ThemeSwitcher variant="compact" align={isAr ? 'left' : 'right'} />
+          </div>
 
           <div className="hidden sm:block">
             <LanguageSelector compact />
@@ -664,7 +669,7 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             {isAdmin && (
               <button
                 onClick={handleOpenAdminPanel}
-                className="w-full py-2.5 px-3.5 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-xs flex items-center justify-between shadow-lg transition cursor-pointer"
+                className="goldprice-btn-gold w-full py-2.5 px-3.5 rounded-xl font-black text-xs flex items-center justify-between shadow-lg transition cursor-pointer"
               >
                 <span className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4" />

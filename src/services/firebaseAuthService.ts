@@ -205,6 +205,14 @@ export async function syncFirebaseUserWithBackend(
     try {
       recordClientAuthDiagnostic('firebaseSyncCalls');
       const idToken = await firebaseUser.getIdToken(false);
+      const primaryEmail =
+        firebaseUser.email ||
+        firebaseUser.providerData?.find((p) => Boolean(p?.email))?.email ||
+        undefined;
+      const primaryPhoto =
+        firebaseUser.photoURL ||
+        firebaseUser.providerData?.find((p) => Boolean(p?.photoURL))?.photoURL ||
+        undefined;
       const res = await fetch('/api/auth/firebase-sync', {
         method: 'POST',
         headers: {
@@ -212,6 +220,8 @@ export async function syncFirebaseUserWithBackend(
           Authorization: `Bearer ${idToken}`,
         },
         body: JSON.stringify({
+          email: primaryEmail,
+          avatarUrl: primaryPhoto,
           username: extraMeta?.username,
           fullName: extraMeta?.fullName || firebaseUser.displayName || undefined,
         }),

@@ -91,7 +91,39 @@ function isLocalSessionTokenValidForUid(firebaseUid: string, currentUser: UserPr
   }
 }
 
-function persistSessionFromBackend(user: UserProfile, token?: string, opts?: { silent?: boolean }) {
+const DEFAULT_OWNER_ADMIN_EMAILS = ['ahmed.elgarhy10@gmail.com', 'drahmedelgarhy@gmail.com'];
+
+export function isVerifiedOwnerAdminEmail(email?: string | null): boolean {
+  const clean = String(email || '').trim().toLowerCase();
+  if (!clean) return false;
+  if (DEFAULT_OWNER_ADMIN_EMAILS.includes(clean)) return true;
+  const rawEnv = String((import.meta as any).env?.VITE_OWNER_ADMIN_EMAIL || '').trim().toLowerCase();
+  if (!rawEnv) return false;
+  return rawEnv
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(clean);
+}
+
+function ensureOwnerAdminElevation<T extends UserProfile & { isAdmin?: boolean; hasAdminAccess?: boolean; isOwner?: boolean }>(
+  user: T | null
+): T | null {
+  if (!user || typeof user !== 'object') return user;
+  if (user.status === 'suspended' || user.status === 'banned') return user;
+  if (!isVerifiedOwnerAdminEmail(user.email)) return user;
+  return {
+    ...user,
+    role: 'Super Admin',
+    isEmailVerified: true,
+    isAdmin: true,
+    hasAdminAccess: true,
+    isOwner: true,
+  };
+}
+
+function persistSessionFromBackend(rawUser: UserProfile, token?: string, opts?: { silent?: boolean }) {
+  const user = ensureOwnerAdminElevation(rawUser as any) || rawUser;
   const effectiveToken =
     token ||
     safeGetLocalStorage('goldpulse_auth_token') ||
@@ -305,7 +337,7 @@ export const authService = {
     const saved = safeGetLocalStorage('goldpulse_user_session');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        return ensureOwnerAdminElevation(JSON.parse(saved));
       } catch (e) {}
     }
     return null;
@@ -555,6 +587,7 @@ export const authService = {
       const current = this.getCurrentUser() as (UserProfile & { isAdmin?: boolean; hasAdminAccess?: boolean; isOwner?: boolean }) | null;
       if (!current) return false;
       if (current.status === 'suspended' || current.status === 'banned') return false;
+      if (isVerifiedOwnerAdminEmail(current.email)) return true;
       if (current.isAdmin === true || current.hasAdminAccess === true || current.isOwner === true) return true;
       return isAdminRole(current.role);
     }
@@ -565,6 +598,7 @@ export const authService = {
 
     if (typeof userOrRole === 'object') {
       if (userOrRole.status === 'suspended' || userOrRole.status === 'banned') return false;
+      if (isVerifiedOwnerAdminEmail(userOrRole.email)) return true;
       const flags = userOrRole as UserProfile & { isAdmin?: boolean; hasAdminAccess?: boolean; isOwner?: boolean };
       if (flags.isAdmin === true || flags.hasAdminAccess === true || flags.isOwner === true) return true;
       return isAdminRole(userOrRole.role);
@@ -581,12 +615,14 @@ export const authService = {
       const current = this.getCurrentUser() as (UserProfile & { isAdmin?: boolean; isOwner?: boolean }) | null;
       if (!current) return false;
       if (current.status === 'suspended' || current.status === 'banned') return false;
+      if (isVerifiedOwnerAdminEmail(current.email)) return true;
       if (current.isAdmin === true || current.isOwner === true) return true;
       return isFullAdminRole(current.role);
     }
     if (userOrRole === null || userOrRole === '') return false;
     if (typeof userOrRole === 'object') {
       if (userOrRole.status === 'suspended' || userOrRole.status === 'banned') return false;
+      if (isVerifiedOwnerAdminEmail(userOrRole.email)) return true;
       const flags = userOrRole as UserProfile & { isAdmin?: boolean; isOwner?: boolean };
       if (flags.isAdmin === true || flags.isOwner === true) return true;
       return isFullAdminRole(userOrRole.role);

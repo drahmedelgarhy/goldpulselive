@@ -680,6 +680,7 @@ export const AllSectionsDrawer: React.FC<AllSectionsDrawerProps> = ({
 
   return (
     <div
+      data-preserve-dark="true"
       className="fixed inset-0 z-[90] flex"
       role="dialog"
       aria-modal="true"

@@ -335,7 +335,7 @@ export const PublicNewsHub: React.FC<PublicNewsHubProps> = ({
                 <div className="flex items-center gap-3 text-xs text-[#8A8F99] font-medium">
                   <span className="flex items-center gap-1">
                     <Clock className="w-3.5 h-3.5 text-[#D4D7DE]" />
-                    <span>{featuredArticle.timeAgo || new Date(featuredArticle.createdAt).toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en-US')}</span>
+                    <span>{featuredArticle.timeAgo || new Date(featuredArticle.publishedAt || featuredArticle.updatedAt || featuredArticle.createdAt || Date.now()).toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en-US')}</span>
                   </span>
                   <span>•</span>
                   <span>{isAr ? 'الكاتب:' : 'Author:'} <strong className="text-[#F5F6F8]">{featuredArticle.author}</strong></span>
@@ -441,7 +441,7 @@ export const PublicNewsHub: React.FC<PublicNewsHubProps> = ({
                         <div className="flex items-center justify-between text-[11px] text-[#8A8F99] font-medium">
                           <span className="flex items-center gap-1">
                             <Clock className="w-3.5 h-3.5 text-[#D4D7DE]" />
-                            <span>{item.timeAgo || new Date(item.createdAt).toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en-US')}</span>
+                            <span>{item.timeAgo || new Date(item.publishedAt || item.updatedAt || item.createdAt || Date.now()).toLocaleDateString(isAr ? 'ar-EG-u-nu-latn' : 'en-US')}</span>
                           </span>
                           <span>{isAr ? 'الكاتب:' : 'Author:'} <strong className="text-[#F5F6F8]">{item.author}</strong></span>
                         </div>

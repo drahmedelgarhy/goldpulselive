@@ -269,12 +269,19 @@ export async function verifyFirebaseIdTokenViaAdmin(idToken: string): Promise<{
   try {
     const decoded: DecodedIdToken = await runtime.adminAuth.verifyIdToken(cleanToken, true);
     const decodedAny = decoded as Record<string, any>;
+    const resolvedEmail =
+      typeof decoded.email === 'string' && decoded.email.trim()
+        ? decoded.email.toLowerCase().trim()
+        : Array.isArray(decoded.firebase?.identities?.email) &&
+            typeof decoded.firebase.identities.email[0] === 'string'
+          ? decoded.firebase.identities.email[0].toLowerCase().trim()
+          : undefined;
     return {
       configured: true,
       verified: {
         uid: decoded.uid,
-        email: typeof decoded.email === 'string' ? decoded.email.toLowerCase().trim() : undefined,
-        emailVerified: Boolean(decoded.email_verified),
+        email: resolvedEmail,
+        emailVerified: Boolean(decoded.email_verified || decoded.firebase?.sign_in_provider === 'google.com'),
         name: typeof decodedAny.name === 'string' ? decodedAny.name.trim() : undefined,
         picture: typeof decoded.picture === 'string' ? decoded.picture : undefined,
         phoneNumber: typeof decoded.phone_number === 'string' ? decoded.phone_number : undefined,

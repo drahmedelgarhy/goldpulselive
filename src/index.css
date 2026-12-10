@@ -1257,7 +1257,6 @@ html.dark :is(.text-gray-600, .text-gray-500):not(.al-sagha-surface *) {
 /* Sleek 3D Obsidian Glass-Black CTA Button (High Contrast on Liquid Crystal Glass) */
 .gpl-gold3d-btn,
 .gpl-radiant-btn {
-  position: relative;
   overflow: hidden;
   background: linear-gradient(180deg, #27272A 0%, #161619 52%, #09090B 100%) !important;
   color: #FFFFFF !important;
@@ -1348,7 +1347,6 @@ html.dark .gpl-gold3d-orb {
 /* Physical 5mm Thick Beveled Optical Crystal Glass Card */
 .gpl-crystal-slab,
 .gpl-white-card {
-  position: relative;
   background: linear-gradient(
     148deg,
     rgba(255, 255, 255, 0.88) 0%,
@@ -1383,7 +1381,6 @@ html.dark .gpl-gold3d-orb {
 /* Elevated Gold-Refracted Crystal Showcase Card */
 .gpl-crystal-gold-slab,
 .gpl-gold-rim-card {
-  position: relative;
   background: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.92) 0%,
@@ -1400,6 +1397,17 @@ html.dark .gpl-gold3d-orb {
     inset 0 -3px 8px rgba(188, 152, 72, 0.20),
     0 24px 54px -14px rgba(24, 24, 27, 0.12),
     0 10px 28px -8px rgba(168, 128, 36, 0.16);
+}
+
+:is(
+  .gpl-gold3d-btn,
+  .gpl-radiant-btn,
+  .gpl-crystal-slab,
+  .gpl-white-card,
+  .gpl-crystal-gold-slab,
+  .gpl-gold-rim-card
+):not(.absolute):not(.fixed):not(.sticky) {
+  position: relative;
 }
 
 /* Frosted Translucent Crystal Pill / Inner Tile */
@@ -1599,7 +1607,7 @@ html.light .goldprice-card-21k-3d {
 }
 
 /* Header & Footer in Liquid Crystal Glass Mode */
-html.light header.sticky {
+html.light header.sticky[data-site-floating-header="true"] {
   background: transparent !important;
   border-bottom-color: transparent !important;
   box-shadow: none !important;
@@ -1623,7 +1631,7 @@ html.light .gp-bottom-dock {
 html.light :is(
   .bg-\[\#050506\], .bg-\[\#060608\], .bg-\[\#070709\], .bg-\[\#07070A\], .bg-\[\#08080B\],
   .bg-black, .bg-zinc-950, .bg-slate-950, .bg-neutral-950, .bg-gray-950
-):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   background-color: rgba(255, 255, 255, 0.72) !important;
 }
 
@@ -1632,7 +1640,7 @@ html.light :is(
   .bg-\[\#0C0D12\], .bg-\[\#0D0D11\], .bg-\[\#0D0D12\], .bg-\[\#0D0D14\], .bg-\[\#0E0E13\],
   .bg-\[\#081226\], .bg-\[\#081226\]\/98, .bg-\[\#060E1E\], .bg-\[\#0A1628\],
   .bg-zinc-900, .bg-slate-900, .bg-gray-900, .bg-neutral-900
-):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   background-color: rgba(255, 255, 255, 0.84) !important;
 }
 
@@ -1643,7 +1651,7 @@ html.light :is(
   .bg-\[\#22222A\], .bg-\[\#25252D\], .bg-\[\#13264A\], .bg-\[\#132850\], .bg-\[\#071022\],
   .bg-\[\#16130C\], .bg-\[\#16130C\]\/95,
   .bg-zinc-800, .bg-slate-800, .bg-gray-800, .bg-gray-800\/50, .bg-gray-800\/40, .bg-gray-700, .bg-neutral-800
-):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   background-color: rgba(255, 255, 255, 0.78) !important;
 }
 
@@ -1657,11 +1665,11 @@ html.light :is(
   .bg-\[\#16130C\]\/90, .bg-\[\#16130C\]\/85, .bg-\[\#16130C\]\/80, .bg-\[\#16130C\]\/70, .bg-\[\#16130C\]\/60, .bg-\[\#16130C\]\/50,
   .bg-black\/90, .bg-black\/85, .bg-black\/80, .bg-black\/75, .bg-black\/70, .bg-black\/60, .bg-black\/50, .bg-black\/40, .bg-black\/30, .bg-black\/20,
   .bg-gray-900\/95, .bg-gray-900\/90, .bg-gray-900\/80, .bg-slate-900\/90, .bg-slate-900\/80
-):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):not(.fixed.inset-0):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   background-color: rgba(255, 255, 255, 0.84) !important;
 }
 
-html.light :is(.bg-white\/5, .bg-white\/\[0\.03\], .bg-white\/\[0\.04\], .bg-white\/\[0\.06\], .bg-white\/10):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+html.light :is(.bg-white\/5, .bg-white\/\[0\.03\], .bg-white\/\[0\.04\], .bg-white\/\[0\.06\], .bg-white\/10):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   background-color: rgba(255, 255, 255, 0.65) !important;
 }
 
@@ -1670,7 +1678,7 @@ html.light :is(
   .hover\:bg-\[\#17171D\], .hover\:bg-\[\#111115\], .hover\:bg-\[\#13264A\], .hover\:bg-\[\#1E1E26\],
   .hover\:bg-\[\#25252D\], .hover\:bg-\[\#1C1C22\], .hover\:bg-\[\#070709\], .hover\:bg-\[\#16130C\],
   .hover\:bg-gray-800, .hover\:bg-gray-700
-):hover:not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):hover:not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   background-color: rgba(255, 255, 255, 0.94) !important;
 }
 
@@ -1678,7 +1686,7 @@ html.light :is(
   .from-\[\#0A0A0D\], .from-\[\#0A0A0D\]\/96, .from-\[\#0B0B0F\], .from-\[\#0D0D12\], .from-\[\#050506\],
   .from-\[\#070709\], .from-\[\#111115\], .from-\[\#111217\], .from-\[\#17171D\], .from-\[\#16130C\],
   .from-gray-900, .from-slate-900, .from-zinc-900, .from-black
-):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   --tw-gradient-from: #FFFFFF !important;
   --tw-gradient-via: #FFFFFF !important;
   --tw-gradient-to: #FFFDF5 !important;
@@ -1687,14 +1695,14 @@ html.light :is(
 html.light :is(
   .via-\[\#0A0A0D\], .via-\[\#0B0B0F\], .via-\[\#050506\], .via-\[\#070709\], .via-\[\#07070A\], .via-\[\#07070A\]\/96,
   .via-\[\#111115\], .via-\[\#17171D\], .via-\[\#16130C\], .via-gray-900, .via-slate-900
-):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   --tw-gradient-via: #FFFFFF !important;
 }
 
 html.light :is(
   .to-\[\#0A0A0D\], .to-\[\#0B0B0F\], .to-\[\#050506\], .to-\[\#040405\], .to-\[\#070709\], .to-\[\#050506\]\/96,
   .to-\[\#111115\], .to-\[\#17171D\], .to-\[\#16130C\], .to-gray-900, .to-slate-900, .to-black
-):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   --tw-gradient-to: #FFFDF6 !important;
 }
 
@@ -1702,11 +1710,11 @@ html.light :is(
   .border-white\/5, .border-white\/8, .border-white\/10, .border-white\/12, .border-white\/15, .border-white\/20, .border-white\/25, .border-white\/30,
   .border-sky-400\/15, .border-sky-400\/20, .border-sky-400\/25,
   .border-zinc-800, .border-slate-800, .border-gray-800, .border-gray-700
-):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   border-color: rgba(202, 196, 184, 0.48) !important;
 }
 
-html.light :is(.divide-white\/5, .divide-white\/8, .divide-white\/10, .divide-gray-800) > :not(:last-child) {
+html.light :is(.divide-white\/5, .divide-white\/8, .divide-white\/10, .divide-gray-800):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) > :not(:last-child) {
   border-color: rgba(202, 196, 184, 0.42) !important;
 }
 
@@ -1723,7 +1731,7 @@ html.light .fixed.inset-0:is(
 html.light :is(
   .text-white, .text-\[\#F5F6F8\], .text-\[\#F6F7F9\], .text-\[\#F5F7FA\], .text-\[\#E5E7EC\], .text-\[\#E2E4EA\],
   .text-zinc-100, .text-zinc-200, .text-slate-100, .text-slate-200, .text-gray-100, .text-gray-200
-):not(.al-sagha-surface *):not([data-preserve-dark="true"] *):not(:is(
+):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *):not(:is(
   .bg-\[\#B38728\], .bg-\[\#B8892D\], .bg-\[\#B8860B\], .bg-\[\#8C6A22\], .bg-\[\#15803D\], .bg-\[\#047857\], .bg-\[\#1E40AF\], .bg-\[\#254E7A\], .bg-\[\#B91C1C\],
   .bg-emerald-600, .bg-emerald-700, .bg-green-600, .bg-green-700, .bg-red-600, .bg-red-700, .bg-rose-600, .bg-blue-600, .bg-blue-700, .bg-amber-600,
   [data-on-accent="true"], .gpl-emerald-gem, .gpl-ruby-gem, .al-sagha-btn-primary, .al-sagha-btn-blue, .al-sagha-btn-whatsapp,
@@ -1745,7 +1753,7 @@ html.light :is(.gpl-gold3d-btn, .gpl-radiant-btn, .gpl-gold3d-pill, .gpl-gold3d-
 html.light :is(
   .text-\[\#D4D7DE\], .text-\[\#D6DAE2\], .text-\[\#C8CBD2\], .text-\[\#D0D4DC\], .text-\[\#B8BDC8\], .text-\[\#B0B5BF\],
   .text-zinc-300, .text-slate-300, .text-gray-300
-):not(.al-sagha-surface *):not([data-preserve-dark="true"] *):not(:is(
+):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *):not(:is(
   .bg-\[\#B38728\], .bg-\[\#B8892D\], .bg-\[\#B8860B\], .bg-\[\#15803D\], .bg-\[\#047857\], .bg-\[\#1E40AF\], .bg-\[\#254E7A\],
   .bg-emerald-600, .bg-red-600, .bg-blue-600, [data-on-accent="true"]
 ) *) {
@@ -1754,33 +1762,33 @@ html.light :is(
 
 html.light :is(
   .text-\[\#A1A7B3\], .text-\[\#8A8F99\], .text-\[\#8E94A0\], .text-zinc-400, .text-slate-400, .text-gray-400
-):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   color: #6B6352 !important;
 }
 
 html.light :is(
   .text-\[\#D4AF37\], .text-\[\#D4A847\], .text-\[\#DFBE6F\], .text-\[\#E6CE8A\], .text-\[\#F0DC9E\],
   .text-\[\#F2DF9F\], .text-\[\#F5C443\], .text-\[\#C9A24B\], .text-amber-300, .text-amber-400, .text-yellow-400
-):not(.al-sagha-surface *):not(.goldprice-pill-active):not(.goldprice-btn-gold):not(.gpl-radiant-btn) {
+):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *):not(.goldprice-pill-active):not(.goldprice-btn-gold):not(.gpl-radiant-btn) {
   color: #9A6B0E !important;
 }
 
 /* Bullish / Bearish Text Contrast in Light Mode */
-html.light :is(.text-emerald-300, .text-emerald-400, .text-green-400):not(.al-sagha-surface *) {
+html.light :is(.text-emerald-300, .text-emerald-400, .text-green-400):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   color: #047857 !important;
 }
 
-html.light :is(.text-rose-300, .text-rose-400, .text-red-400):not(.al-sagha-surface *) {
+html.light :is(.text-rose-300, .text-rose-400, .text-red-400):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   color: #BE123C !important;
 }
 
 /* Native Form Controls & Tables outside Al-Sagha */
-html.light :is(input, select, textarea):not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+html.light :is(input, select, textarea):not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   color: #171614;
   border-color: #DFD2B7;
 }
 
-html.light :is(input, select, textarea):focus:not(.al-sagha-surface *):not([data-preserve-dark="true"] *) {
+html.light :is(input, select, textarea):focus:not(.al-sagha-surface *):not([data-preserve-dark="true"]):not([data-preserve-dark="true"] *) {
   border-color: #B8892D;
 }
 

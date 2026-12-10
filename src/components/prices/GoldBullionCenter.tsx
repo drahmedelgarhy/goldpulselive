@@ -378,7 +378,7 @@ export const GoldBullionCenter: React.FC<GoldBullionCenterProps> = ({
           <span className="text-xs text-[#8A8F99] font-bold block">
             {isAr ? 'سعر الصرف المستخدم' : 'Exchange Rate'}
           </span>
-          <div className="text-xl font-black text-white font-mono tabular-nums mt-1">
+          <div dir="ltr" className="text-xl font-black text-white font-mono tabular-nums mt-1 text-end">
             1 USD = {exchangeRate.toFixed(2)} {country.currencyCode}
           </div>
           <button

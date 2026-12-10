@@ -77,6 +77,12 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   }, []);
 
   useEffect(() => {
+    if (openMenu !== 'none') {
+      window.dispatchEvent(new Event('goldpulse:close-theme-menu'));
+    }
+  }, [openMenu]);
+
+  useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
         setOpenMenu('none');
@@ -85,11 +91,14 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpenMenu('none');
     };
+    const onCloseMenus = () => setOpenMenu('none');
     document.addEventListener('mousedown', onDocClick);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('goldpulse:close-header-menus', onCloseMenus);
     return () => {
       document.removeEventListener('mousedown', onDocClick);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('goldpulse:close-header-menus', onCloseMenus);
     };
   }, []);
 
@@ -199,11 +208,15 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     }`;
 
   const dropdownSurface = isLight
-    ? 'gpl-crystal-slab text-[#18181B]'
-    : 'bg-[#1A1610]/96 backdrop-blur-2xl border border-[#D4AF37]/30 shadow-2xl text-[#FAF6EC]';
+    ? 'gpl-crystal-slab !bg-white/97 backdrop-blur-2xl text-[#18181B] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.22),0_0_0_1px_rgba(180,158,112,0.26)]'
+    : 'bg-[#12110E]/97 backdrop-blur-2xl border border-[#D4AF37]/30 shadow-[0_28px_72px_rgba(0,0,0,0.92)] text-[#FAF6EC]';
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-40 w-full px-2 sm:px-4 lg:px-6 pt-2 sm:pt-3 pb-1">
+    <header
+      ref={headerRef}
+      data-site-floating-header="true"
+      className="sticky top-0 z-40 w-full px-2 sm:px-4 lg:px-6 pt-2 sm:pt-3 pb-1"
+    >
       <div
         className={`max-w-7xl w-full min-w-0 box-border mx-auto h-[58px] sm:h-[66px] px-3 sm:px-4 rounded-full flex items-center justify-between gap-1.5 sm:gap-2.5 ${
           isLight
@@ -255,7 +268,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               <div
                 className={`absolute top-full mt-3 ${
                   isAr ? 'right-0' : 'left-0'
-                } w-[340px] rounded-3xl p-3.5 z-50 ${dropdownSurface}`}
+                } w-[340px] max-w-[92vw] max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-3xl p-3.5 z-50 ${dropdownSurface}`}
               >
                 <div className="px-2 pb-2 mb-2 border-b border-black/5 flex items-center justify-between">
                   <span className="text-[11px] font-extrabold text-[#18181B] dark:text-[#E4E4E7]">
@@ -373,7 +386,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               <div
                 className={`absolute top-full mt-3 ${
                   isAr ? 'left-0' : 'right-0'
-                } w-[300px] rounded-3xl p-2.5 z-50 ${dropdownSurface}`}
+                } w-[300px] max-w-[92vw] max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-3xl p-2.5 z-50 ${dropdownSurface}`}
               >
                 {[
                   { icon: Calculator, ar: 'حاسبات الذهب والمصنعية والزكاة', en: 'Gold & Zakat Calculators', tab: 'tools' },
@@ -454,7 +467,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                   <div
                     className={`absolute top-full mt-3 ${
                       isAr ? 'left-0' : 'right-0'
-                    } w-[320px] max-w-[92vw] rounded-3xl p-3.5 z-50 ${dropdownSurface}`}
+                    } w-[320px] max-w-[92vw] max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-3xl p-3.5 z-50 ${dropdownSurface}`}
                   >
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-black/5">
                       <span className="text-xs font-extrabold">{isAr ? 'الإشعارات' : 'Notifications'}</span>
@@ -498,6 +511,18 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 )}
               </div>
 
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => navigate('admin')}
+                  title={isAr ? 'فتح لوحة الإدارة المركزية' : 'Open Super Admin Console'}
+                  className="goldprice-btn-gold hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>{isAr ? 'لوحة الإدارة' : 'Admin'}</span>
+                </button>
+              )}
+
               <div className="relative">
                 <button
                   type="button"
@@ -512,53 +537,53 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                   <div
                     className={`absolute top-full mt-3 ${
                       isAr ? 'left-0' : 'right-0'
-                    } w-60 rounded-3xl p-2.5 z-50 ${dropdownSurface}`}
+                    } w-64 max-w-[92vw] max-h-[calc(100vh-5.5rem)] overflow-y-auto rounded-3xl p-2.5 z-50 ${dropdownSurface}`}
                   >
-                    <div className="px-3 py-2 mb-1 border-b border-black/5">
+                    <div className="px-3 py-2 mb-1.5 border-b border-black/5">
                       <div className="text-xs font-extrabold truncate">{sessionUser.fullName || sessionUser.email}</div>
                       <div className="text-[11px] text-[#66635C] truncate">{sessionUser.email}</div>
                     </div>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => navigate('admin')}
+                        className="goldprice-btn-gold w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer mb-1.5"
+                      >
+                        <ShieldCheck className="w-4 h-4 shrink-0" />
+                        <span>{isAr ? 'لوحة الإدارة المركزية (Super Admin)' : 'Master Admin Panel'}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => navigate('dashboard')}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold hover:bg-white/80 dark:hover:bg-white/10 cursor-pointer"
+                    >
+                      <LayoutDashboard className="w-4 h-4 text-[#B58724]" />
+                      <span>{isAr ? 'لوحة تحكم العضو' : 'Member Dashboard'}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => navigate('community', 'u/me')}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold hover:bg-white/80 cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold hover:bg-white/80 dark:hover:bg-white/10 cursor-pointer"
                     >
                       <User className="w-4 h-4 text-[#B58724]" />
                       <span>{isAr ? 'ملفي في المجتمع' : 'My Community Profile'}</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => navigate('dashboard')}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold hover:bg-white/80 cursor-pointer"
-                    >
-                      <LayoutDashboard className="w-4 h-4 text-[#B58724]" />
-                      <span>{isAr ? 'لوحة حسابي' : 'My Dashboard'}</span>
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => navigate('portfolio')}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold hover:bg-white/80 cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold hover:bg-white/80 dark:hover:bg-white/10 cursor-pointer"
                     >
                       <Wallet className="w-4 h-4 text-[#B58724]" />
                       <span>{isAr ? 'محفظة الذهب' : 'Gold Portfolio'}</span>
                     </button>
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        onClick={() => navigate('admin')}
-                        className="gpl-gold3d-pill w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer mt-1"
-                      >
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>{isAr ? 'لوحة الإدارة' : 'Admin Panel'}</span>
-                      </button>
-                    )}
                     <button
                       type="button"
                       onClick={() => {
                         setOpenMenu('none');
                         authService.logout();
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 cursor-pointer mt-1"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer mt-1"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>{isAr ? 'تسجيل الخروج' : 'Sign Out'}</span>

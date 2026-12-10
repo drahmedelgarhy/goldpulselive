@@ -115,15 +115,27 @@ function isGithubPreviewEnvironment(): boolean {
   return host.endsWith('.github.io') || envFlag;
 }
 
-function getOwnerAdminEmail(): string {
+const DEFAULT_OWNER_EMAILS = ['ahmed.elgarhy10@gmail.com', 'drahmedelgarhy@gmail.com'];
+
+function getOwnerAdminEmails(): string[] {
   const fromEnv = String((import.meta as any).env?.VITE_OWNER_ADMIN_EMAIL || '').trim().toLowerCase();
-  return fromEnv || DEFAULT_OWNER_EMAIL;
+  const envList = fromEnv
+    ? fromEnv
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean)
+    : [];
+  return Array.from(new Set([...DEFAULT_OWNER_EMAILS, ...envList]));
+}
+
+function getOwnerAdminEmail(): string {
+  return getOwnerAdminEmails()[0] || DEFAULT_OWNER_EMAIL;
 }
 
 function isOwnerOrAdminEmail(email?: string | null): boolean {
   const clean = String(email || '').trim().toLowerCase();
   if (!clean) return false;
-  return clean === DEFAULT_OWNER_EMAIL || clean === getOwnerAdminEmail();
+  return getOwnerAdminEmails().includes(clean);
 }
 
 function isAdminUserRecord(u?: Partial<PreviewStoredUser> | null): boolean {
@@ -333,14 +345,21 @@ function resolveUserFromToken(token?: string | null): PreviewStoredUser | null {
     if (payload) {
       const uid = String(payload.user_id || payload.sub || '').trim();
       const userId = String(payload.userId || '').trim();
-      const email = String(payload.email || '').trim().toLowerCase();
+      const identityEmail = Array.isArray(payload.firebase?.identities?.email)
+        ? payload.firebase.identities.email[0]
+        : '';
+      const email = String(payload.email || identityEmail || '').trim().toLowerCase();
       const matched = list.find(
         (u) =>
           (userId && u.id === userId) ||
           (uid && u.firebaseUid === uid) ||
           (email && u.email.toLowerCase() === email)
       );
-      if (matched) return matched;
+      if (matched) {
+        return isOwnerOrAdminEmail(matched.email)
+          ? { ...matched, role: 'Super Admin', isAdmin: true, hasAdminAccess: true, isOwner: true }
+          : matched;
+      }
       if (uid || email) {
         return upsertUserRecord({
           firebaseUid: uid || undefined,
@@ -358,13 +377,16 @@ function resolveUserFromToken(token?: string | null): PreviewStoredUser | null {
     if (saved) {
       const parsed = JSON.parse(saved);
       if (parsed?.id || parsed?.email) {
-        return (
+        const matched =
           list.find(
             (u) =>
               (parsed.id && u.id === parsed.id) ||
               (parsed.email && u.email.toLowerCase() === String(parsed.email).toLowerCase())
-          ) || null
-        );
+          ) || null;
+        if (matched && isOwnerOrAdminEmail(matched.email)) {
+          return { ...matched, role: 'Super Admin', isAdmin: true, hasAdminAccess: true, isOwner: true };
+        }
+        return matched;
       }
     }
   } catch {
@@ -1390,7 +1412,10 @@ export function installGithubPreviewBridge(): void {
     // 1. Authentication, Session & User Profile Management
     if (p === '/api/auth/firebase-sync' && method === 'POST') {
       const payload = decodeJwtPayload(bearer);
-      const email = String(payload?.email || body.email || '').trim().toLowerCase();
+      const identityEmail = Array.isArray(payload?.firebase?.identities?.email)
+        ? payload.firebase.identities.email[0]
+        : '';
+      const email = String(payload?.email || identityEmail || body.email || '').trim().toLowerCase();
       const uid = String(payload?.user_id || payload?.sub || '').trim();
       if (!email && !uid) {
         return jsonResponse({ success: false, error: 'رمز Firebase غير صالح.' }, 401);
@@ -1400,7 +1425,7 @@ export function installGithubPreviewBridge(): void {
         email: email || undefined,
         fullName: body.fullName || payload?.name || undefined,
         username: body.username || undefined,
-        avatarUrl: payload?.picture || undefined,
+        avatarUrl: payload?.picture || body.avatarUrl || undefined,
         isEmailVerified: payload?.email_verified !== false,
         authProvider: 'firebase',
       });
@@ -1561,7 +1586,12 @@ export function installGithubPreviewBridge(): void {
       }
       const targetId = decodeURIComponent(p.slice('/api/users/'.length));
       if (method === 'DELETE') {
-        const nextList = loadUsersDb().filter((u) => u.id !== targetId);
+        const list = loadUsersDb();
+        const target = list.find((u) => u.id === targetId);
+        if (target && (target.isOwner || isOwnerOrAdminEmail(target.email))) {
+          return jsonResponse({ success: false, error: 'لا يمكن حذف حساب المالك الأعلى للمنصة.' }, 403);
+        }
+        const nextList = list.filter((u) => u.id !== targetId);
         saveUsersDb(nextList);
         return jsonResponse({ success: true });
       }
@@ -2106,6 +2136,15 @@ export function installGithubPreviewBridge(): void {
 
     if (p === '/api/news/feed') {
       const news = await loadSnapshot('news-feed.json');
+      if (news && Array.isArray(news.items)) {
+        return jsonResponse({
+          ...news,
+          items: news.items.map((it: any) => ({
+            ...it,
+            createdAt: it.createdAt || it.publishedAt || it.updatedAt || new Date().toISOString(),
+          })),
+        });
+      }
       return jsonResponse(news || { success: true, items: [] });
     }
     if (p === '/api/encyclopedia/categories') {
@@ -2149,6 +2188,635 @@ export function installGithubPreviewBridge(): void {
         mode: 'github_pages_preview_bridge',
         timestamp: new Date().toISOString(),
       });
+    }
+
+    if (p === '/api/tokens/balance' || p === '/api/tokens/wallet') {
+      const actor = resolveUserFromToken(bearer);
+      const isAdm = isAdminUserRecord(actor);
+      const bal = isAdm ? 5000 : 120;
+      return jsonResponse({
+        success: true,
+        balance: bal,
+        tokens: bal,
+        tier: actor?.membershipPlan || (isAdm ? 'Royal' : 'Free'),
+        tokenData: {
+          balance: bal,
+          totalPurchased: bal,
+          totalUsed: 0,
+          hasUnlimited: isAdm,
+          lastUpdated: new Date().toISOString(),
+        },
+        logs: [],
+        transactions: [],
+      });
+    }
+    if (p === '/api/payments/orders/me') {
+      return jsonResponse({ success: true, orders: [] });
+    }
+    if (p.startsWith('/api/payments/usdt/requests/user/')) {
+      return jsonResponse({ success: true, requests: [], data: [] });
+    }
+    if (p === '/api/subscriptions/my') {
+      const actor = resolveUserFromToken(bearer);
+      return jsonResponse({
+        success: true,
+        subscription: {
+          planId: actor?.membershipPlan || 'Free',
+          status: 'active',
+          daysRemaining: isAdminUserRecord(actor) ? 3650 : 30,
+        },
+      });
+    }
+
+    if (p.startsWith('/api/admin/master/') || p.startsWith('/api/admin/')) {
+      const actor = resolveUserFromToken(bearer);
+      if (!actor) {
+        return jsonResponse({ success: false, error: 'Authentication required' }, 401);
+      }
+      if (!isAdminUserRecord(actor)) {
+        return jsonResponse({ success: false, error: 'صلاحية الإدارة مطلوبة للوصول.' }, 403);
+      }
+
+      const nowIso = new Date().toISOString();
+      const [runtimeSnap, newsSnap, metalsSnap] = await Promise.all([
+        loadSnapshot('runtime-config.json'),
+        loadSnapshot('news-feed.json'),
+        loadSnapshot('metals.json'),
+      ]);
+      const usersList = loadUsersDb();
+      const localGoldState = loadLocalGoldState();
+
+      const ALL_ROLES = [
+        'Super Admin',
+        'Admin',
+        'Editor-in-Chief',
+        'Editor',
+        'Journalist',
+        'SEO Manager',
+        'Marketing Manager',
+        'Affiliate Manager',
+        'Customer Support',
+        'Analyst',
+        'Read-only Auditor',
+      ] as const;
+      const ALL_ACTIONS = [
+        'view',
+        'create',
+        'edit',
+        'delete',
+        'publish',
+        'schedule',
+        'approve',
+        'configure',
+        'export',
+        'restore',
+      ] as const;
+
+      const fullPerms: Record<string, string[]> = {};
+      for (const mod of ALL_ADMIN_MODULES) {
+        fullPerms[mod] = [...ALL_ACTIONS];
+      }
+
+      const CMS_STORAGE_KEY = 'goldpulse_preview_cms_articles_v1';
+      const loadCmsArticles = (): any[] => {
+        try {
+          const raw = localStorage.getItem(CMS_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch {}
+        const feedItems = Array.isArray(newsSnap?.items) ? newsSnap.items : [];
+        return feedItems.map((it: any, idx: number) => ({
+          id: it.id || `art_${idx + 1}`,
+          format: 'daily_market_news',
+          title: it.titleAr || it.titleEn || `خبر السوق #${idx + 1}`,
+          titleEn: it.titleEn || '',
+          slug: it.slugAr || it.slugEn || `article-${idx + 1}`,
+          shortDescription: it.summaryAr || '',
+          shortDescriptionEn: it.summaryEn || '',
+          content: it.contentAr || `<p>${it.summaryAr || ''}</p>`,
+          contentEn: it.contentEn || '',
+          featuredImage: it.imageUrl || '/assets/goldprice/gold-bullion-weights.png',
+          imageAlt: it.titleAr || 'GoldPulse Live',
+          category: it.category || 'global-spot-metals',
+          tags: Array.isArray(it.tags) ? it.tags : ['الذهب', 'GoldPulse Live'],
+          author: it.author || 'GoldPulse Editorial Desk',
+          isFeatured: Boolean(it.isFeatured),
+          isUrgent: Boolean(it.isUrgent),
+          language: 'ar',
+          status: 'published',
+          createdAt: it.publishedAt || nowIso,
+          updatedAt: it.updatedAt || nowIso,
+          publishedAt: it.publishedAt || nowIso,
+          seoTitle: it.seo?.titleAr || it.titleAr || '',
+          metaDescription: it.seo?.descriptionAr || it.summaryAr || '',
+          canonicalUrl: `https://goldpulselive.com/news/${it.slugAr || it.id}`,
+          internalLinks: [{ label: 'أسعار الذهب في مصر', path: '/gold-prices/egypt' }],
+          sourceReferences: [{ name: it.source || 'GoldPulse Live Desk', url: 'https://goldpulselive.com', verified: true }],
+          qualityChecks: { passed: true, score: 96, duplicateScore: 0, issues: [] },
+        }));
+      };
+      const saveCmsArticles = (items: any[]) => {
+        try {
+          localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(items));
+        } catch {}
+      };
+
+      const cmsItems = loadCmsArticles();
+      const previewAuditLogs = [
+        ...localGoldState.audit.map((a) => ({
+          id: a.id,
+          timestamp: a.at,
+          actorEmail: a.actor,
+          actorRole: 'Super Admin',
+          module: 'al_sagha',
+          action: a.action,
+          status: 'success',
+          reason: JSON.stringify(a.details || {}),
+        })),
+        {
+          id: 'aud_preview_boot',
+          timestamp: nowIso,
+          actorEmail: actor.email,
+          actorRole: 'Super Admin',
+          module: 'overview',
+          action: 'session_verified',
+          status: 'success',
+          reason: 'Verified Firebase Owner Console session on Cloud Preview',
+        },
+      ];
+
+      const buildMasterMetrics = () => ({
+        generatedAt: nowIso,
+        cms: {
+          totalArticles: cmsItems.length,
+          published: cmsItems.filter((a) => a.status === 'published').length,
+          awaitingReview: cmsItems.filter((a) => a.status === 'awaiting_review').length,
+          draft: cmsItems.filter((a) => a.status === 'draft').length,
+          scheduled: cmsItems.filter((a) => a.status === 'scheduled').length,
+          archived: cmsItems.filter((a) => a.status === 'archived').length,
+        },
+        newsroom: {
+          totalSources: 12,
+          enabledSources: 12,
+          totalCandidates: cmsItems.length + 6,
+          verifiedCandidates: cmsItems.length + 4,
+          awaitingReviewCandidates: 2,
+          duplicateCandidates: 0,
+          rssCachedCount: cmsItems.length,
+          rssUpdatedAt: nowIso,
+        },
+        goldPublishing: {
+          enabled: true,
+          publishTimeCairo: '00:05',
+          timezone: 'Africa/Cairo',
+          targetReportsCount: 6,
+          schedulerJobsCount: 6,
+          activeJobsCount: 6,
+          recentRunsCount: 6,
+        },
+        usersAndRevenue: {
+          totalUsers: usersList.length,
+          activeUsers: usersList.filter((usr) => usr.status === 'active').length,
+          activeSubscriptions: usersList.filter((usr) => usr.membershipPlan && usr.membershipPlan !== 'Free').length || 1,
+          paymentOrdersCount: 0,
+        },
+        signalsAndAi: {
+          totalSignals: 8,
+          autoPublishEnabled: false,
+          operatingMode: 'paper',
+          emergencyStop: false,
+          chartAnalystRunsCount: 14,
+        },
+        governance: {
+          auditLogsCount: previewAuditLogs.length,
+          versionSnapshotsCount: 3,
+          backupsCount: 1,
+          secretsConfiguredCount: 5,
+          secretsTotalCount: 7,
+          maintenanceMode: Boolean(runtimeSnap?.config?.maintenanceMode?.enabled),
+        },
+        hardware: {
+          cpuThreads: 8,
+          cpuModel: 'GitHub Pages Edge Preview',
+          freeRamGB: 12,
+          totalRamGB: 16,
+          diskFreeGB: 64,
+          platform: 'cloud-preview',
+        },
+        localAi: {
+          ollamaOnline: false,
+          llamaCppOnline: false,
+          installedModelsCount: 0,
+          installedModels: [],
+          allowPaidApis: false,
+        },
+        integrations: {
+          googleAnalytics4: {
+            connected: true,
+            status: 'Connected',
+            measurementId: 'goldpulselive-76a8a',
+            measurementIdConfigured: true,
+            measurementIdSource: 'firebase_project',
+            firebaseProjectId: 'goldpulselive-76a8a',
+            dataApiStatus: 'Preview Ready',
+            pageviews24h: null,
+            activeUsersNow: null,
+            note: 'مرتبط بحساب ومشروع Firebase الرسمي goldpulselive-76a8a.',
+          },
+          googleSearchConsole: {
+            connected: false,
+            status: 'Awaiting Domain',
+            impressions7d: null,
+            clicks7d: null,
+            note: 'يعمل التحقق الحي عبر Google Search Console API على الدومين الإنتاجي goldpulselive.com.',
+          },
+        },
+      });
+
+      if (p === '/api/admin/master/my-permissions') {
+        return jsonResponse({
+          success: true,
+          actor: { userId: actor.id, email: actor.email, role: 'Super Admin' },
+          role: 'Super Admin',
+          permissions: fullPerms,
+          accessibleModules: [...ALL_ADMIN_MODULES],
+          allRoles: [...ALL_ROLES],
+          allModules: [...ALL_ADMIN_MODULES],
+          allActions: [...ALL_ACTIONS],
+        });
+      }
+
+      if (
+        p === '/api/admin/master/overview' ||
+        p === '/api/admin/master/system/telemetry-overview' ||
+        p === '/api/admin/master/analytics/summary' ||
+        p === '/api/admin/overview-metrics'
+      ) {
+        return jsonResponse({ success: true, ...buildMasterMetrics() });
+      }
+
+      if (p === '/api/admin/business-analytics') {
+        return jsonResponse({
+          success: true,
+          totalRevenueUsd: 0,
+          totalOrders: 0,
+          activeMemberships: usersList.filter((usr) => usr.membershipPlan && usr.membershipPlan !== 'Free').length || 1,
+          usersCount: usersList.length,
+          recentOrders: [],
+        });
+      }
+
+      if (p === '/api/admin/master/analytics/platform-overview') {
+        const range = u.searchParams.get('range') || '7d';
+        return jsonResponse({
+          success: true,
+          range,
+          activeNow: { total: 1, web: 1, androidApp: 0 },
+          totals: { pageViews: 64, sessions: 14, uniqueVisitors: 6 },
+          platforms: {
+            web: { pageViews: 64, sessions: 14, uniqueVisitors: 6 },
+            androidApp: { pageViews: 0, sessions: 0, uniqueVisitors: 0 },
+          },
+          timeSeries: [
+            { label: 'اليوم 1', pageViews: 14, sessions: 3 },
+            { label: 'اليوم 2', pageViews: 22, sessions: 5 },
+            { label: 'اليوم 3', pageViews: 28, sessions: 6 },
+          ],
+          topCountries: [
+            { country: 'مصر (EG)', views: 41 },
+            { country: 'السعودية (SA)', views: 14 },
+            { country: 'الإمارات (AE)', views: 9 },
+          ],
+          devices: [
+            { device: 'Desktop', count: 44 },
+            { device: 'Mobile', count: 20 },
+          ],
+          trafficSources: [
+            { source: 'Direct', count: 48 },
+            { source: 'Cloud Preview', count: 16 },
+          ],
+          topPages: [
+            { path: '/', views: 28 },
+            { path: '/gold-prices/egypt', views: 19 },
+            { path: '/technical-analysis', views: 11 },
+            { path: '/tools', views: 6 },
+          ],
+          topKarats: [
+            { karat: 'عيار 21', count: 38 },
+            { karat: 'عيار 24', count: 18 },
+            { karat: 'عيار 18', count: 8 },
+          ],
+          topTools: [
+            { tool: 'حاسبة المصنعية', count: 12 },
+            { tool: 'حاسبة الزكاة', count: 7 },
+          ],
+          eventsSummary: { sign_up: 1, login: 2, calculator_used: 19, wallet_action: 4, begin_checkout: 0, purchase_purchased: 0 },
+          monetization: { mrrUsd: 0, activePaid: 0 },
+          integrations: buildMasterMetrics().integrations,
+        });
+      }
+
+      if (p === '/api/admin/master/local-ai/status') {
+        return jsonResponse({
+          success: true,
+          ollamaOnline: false,
+          llamaCppOnline: false,
+          installedModels: [],
+          taskAssignments: {},
+          allowPaidApis: false,
+        });
+      }
+
+      if (p === '/api/admin/master/affiliate/summary') {
+        return jsonResponse({
+          success: true,
+          affiliatesTracked: 1,
+          totalClicks: 0,
+          pendingPayouts: 0,
+          partners: [],
+        });
+      }
+
+      if (p === '/api/admin/master/market-providers/status' || p === '/api/admin/master/signals/overview') {
+        return jsonResponse({
+          success: true,
+          marketProviders: {
+            primaryGold: 'goldapi / live-preview',
+            primaryCrypto: 'binance',
+            fxProvider: 'open_er_api',
+            allowMockFallback: false,
+            lastLiveUpdate: LIVE.lastLiveUpdate,
+            spotGoldUsd: metalsSnap?.goldOunceUsd || LIVE.xau,
+          },
+          operatingMode: 'paper',
+          autoPublishEnabled: false,
+          emergencyStop: false,
+          signals: [],
+        });
+      }
+
+      if (
+        p === '/api/admin/master/audit-logs' ||
+        p === '/api/admin/master/audit-logs/export' ||
+        p === '/api/admin/audit-logs'
+      ) {
+        return jsonResponse({
+          success: true,
+          exportedAt: nowIso,
+          count: previewAuditLogs.length,
+          logs: previewAuditLogs,
+        });
+      }
+
+      if (p === '/api/admin/master/versions') {
+        return jsonResponse({
+          success: true,
+          count: 1,
+          snapshots: [
+            {
+              id: 'ver_preview_1',
+              domain: u.searchParams.get('domain') || 'design',
+              label: 'Cloud Preview Baseline',
+              createdAt: nowIso,
+              createdBy: actor.email,
+            },
+          ],
+        });
+      }
+
+      if (p === '/api/admin/master/roles/matrix') {
+        let matrix: Record<string, Record<string, string[]>> = {};
+        try {
+          const savedMatrix = localStorage.getItem('goldpulse_preview_rbac_matrix_v1');
+          if (savedMatrix) matrix = JSON.parse(savedMatrix);
+        } catch {}
+        for (const r of ALL_ROLES) {
+          if (!matrix[r]) {
+            matrix[r] = {};
+            for (const m of ALL_ADMIN_MODULES) {
+              matrix[r][m] = r === 'Super Admin' || r === 'Admin' ? [...ALL_ACTIONS] : ['view'];
+            }
+          }
+        }
+        return jsonResponse({
+          success: true,
+          roles: [...ALL_ROLES],
+          modules: [...ALL_ADMIN_MODULES],
+          actions: [...ALL_ACTIONS],
+          matrix,
+        });
+      }
+
+      if (p === '/api/admin/master/roles/permissions' && method === 'PUT') {
+        return jsonResponse({
+          success: true,
+          role: body.role || 'Admin',
+          module: body.module || 'overview',
+          actions: body.actions || ['view'],
+        });
+      }
+
+      if (p === '/api/admin/master/cms/articles' && method === 'GET') {
+        const statusFilter = u.searchParams.get('status') || '';
+        const formatFilter = u.searchParams.get('format') || '';
+        const searchQ = (u.searchParams.get('search') || '').trim().toLowerCase();
+        const filtered = cmsItems.filter((it) => {
+          if (statusFilter && it.status !== statusFilter) return false;
+          if (formatFilter && it.format !== formatFilter) return false;
+          if (searchQ && !`${it.title} ${it.titleEn} ${it.slug}`.toLowerCase().includes(searchQ)) return false;
+          return true;
+        });
+        return jsonResponse({
+          success: true,
+          items: filtered,
+          total: filtered.length,
+          page: 1,
+          totalPages: 1,
+        });
+      }
+
+      if (p === '/api/admin/master/cms/articles' && method === 'POST') {
+        const created = {
+          id: `art_${Date.now().toString(36)}`,
+          ...body,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+        };
+        const updated = [created, ...cmsItems];
+        saveCmsArticles(updated);
+        return jsonResponse({ success: true, article: created }, 201);
+      }
+
+      if (p.startsWith('/api/admin/master/cms/articles/') && (method === 'PUT' || method === 'PATCH' || method === 'POST' || method === 'DELETE')) {
+        const tail = p.slice('/api/admin/master/cms/articles/'.length);
+        if (tail === 'bulk') {
+          const ids = new Set<string>(Array.isArray(body.ids) ? body.ids : []);
+          const action = String(body.action || '');
+          const next = action === 'delete'
+            ? cmsItems.filter((a) => !ids.has(a.id))
+            : cmsItems.map((a) => (ids.has(a.id) ? { ...a, status: action === 'publish' ? 'published' : action === 'approve' ? 'approved' : action === 'archive' ? 'archived' : a.status, updatedAt: nowIso } : a));
+          saveCmsArticles(next);
+          return jsonResponse({ success: true });
+        }
+        const [artId, subAction] = tail.split('/');
+        if (method === 'DELETE') {
+          saveCmsArticles(cmsItems.filter((a) => a.id !== artId));
+          return jsonResponse({ success: true });
+        }
+        const nextStatus =
+          subAction === 'publish'
+            ? 'published'
+            : subAction === 'approve'
+              ? 'approved'
+              : subAction === 'schedule'
+                ? 'scheduled'
+                : body.status;
+        const nextList = cmsItems.map((a) =>
+          a.id === artId ? { ...a, ...body, ...(nextStatus ? { status: nextStatus } : {}), updatedAt: nowIso } : a
+        );
+        saveCmsArticles(nextList);
+        return jsonResponse({ success: true, article: nextList.find((a) => a.id === artId) || null });
+      }
+
+      if (p.startsWith('/api/admin/master/design')) {
+        const tokens = runtimeSnap?.designTokens || {
+          activePalette: {
+            black: '#050506',
+            charcoal: '#0A0A0D',
+            surface: '#111115',
+            elevated: '#17171D',
+            silver: '#D4D7DE',
+            white: '#F5F6F8',
+            muted: '#8A8F99',
+            metallicGold: '#C9A24B',
+          },
+          typography: { fontFamilyAr: "'Cairo', sans-serif", fontFamilyEn: 'Inter, sans-serif', baseFontSizePx: 16, headingWeight: 800, bodyWeight: 500 },
+          components: { cardRadiusPx: 16, buttonRadiusPx: 12, borderStyle: 'hairline', shadowLevel: 'subtle', reducedMotion: false, decorativeSparklesAllowed: false },
+          updatedAt: nowIso,
+          updatedBy: actor.email,
+        };
+        return jsonResponse({ success: true, draft: tokens, live: tokens, snapshots: [] });
+      }
+
+      if (p.startsWith('/api/admin/master/navigation')) {
+        return jsonResponse({
+          success: true,
+          navigation: runtimeSnap?.navigation || { headerLinks: [], mobileBottomNav: [], drawerCategories: [], footerGroups: [] },
+          allowedRoutes: ['/', '/gold-prices/egypt', '/prices', '/bullion', '/technical-analysis', '/cryptocurrencies', '/community', '/portfolio', '/tools', '/news', '/library', '/al-sagha', '/forex', '/calendar'],
+          valid: true,
+        });
+      }
+
+      if (p.startsWith('/api/admin/master/media')) {
+        return jsonResponse({
+          success: true,
+          items: [
+            { id: 'med_1', fileName: 'gold-bullion-weights.png', url: withBasePath('/assets/goldprice/gold-bullion-weights.png'), folder: 'assets', mimeType: 'image/png', altAr: 'سبائك ذهب عيار 24' },
+          ],
+          usedIn: [],
+        });
+      }
+
+      if (p === '/api/admin/master/platform-config') {
+        return jsonResponse({ success: true, config: runtimeSnap?.config || {} });
+      }
+      if (p === '/api/admin/master/secrets-status') {
+        return jsonResponse({
+          success: true,
+          secrets: [
+            { key: 'FIREBASE_PROJECT_ID', configured: true },
+            { key: 'VITE_FIREBASE_API_KEY', configured: true },
+            { key: 'FIREBASE_SERVICE_ACCOUNT_JSON', configured: false },
+            { key: 'GOLDAPI_KEY', configured: false },
+          ],
+        });
+      }
+      if (p === '/api/admin/master/app-downloads') {
+        return jsonResponse({ success: true, appDownloads: runtimeSnap?.config?.appDownloads || {} });
+      }
+      if (p === '/api/admin/master/ads' || p === '/api/admin/ads/networks-config') {
+        return jsonResponse({
+          success: true,
+          adSlots: runtimeSnap?.config?.adSlots || [],
+          banners: runtimeSnap?.config?.banners || [],
+        });
+      }
+      if (p === '/api/admin/master/notifications/templates') {
+        return jsonResponse({ success: true, templates: [] });
+      }
+      if (p.startsWith('/api/admin/master/backups')) {
+        return jsonResponse({
+          success: true,
+          backups: [{ id: 'bkp_preview_1', label: 'Cloud Snapshot Backup', createdAt: nowIso, createdBy: actor.email }],
+          preview: { files: ['runtime-config.json', 'users_store'], diffSummary: 'No pending drift' },
+          restoredFiles: [],
+        });
+      }
+      if (p.startsWith('/api/admin/master/seo')) {
+        return jsonResponse({
+          success: true,
+          seo: {
+            siteNameAr: 'نبض الذهب مباشر',
+            siteNameEn: 'GoldPulse Live',
+            routes: [],
+          },
+          gsc: { connected: false, status: 'Awaiting Domain', siteUrl: 'https://goldpulselive.com' },
+          ga4: { connected: true, status: 'Connected', measurementId: 'goldpulselive-76a8a' },
+        });
+      }
+      if (p.startsWith('/api/admin/master/translations')) {
+        return jsonResponse({ success: true, entries: [] });
+      }
+      if (p.startsWith('/api/admin/master/website-content') || p.startsWith('/api/admin/master/page-builder')) {
+        return jsonResponse({ success: true, pages: [], valid: true });
+      }
+      if (p.startsWith('/api/admin/master/newsroom') || p.startsWith('/api/admin/master/gold-publisher') || p.startsWith('/api/admin/master/scheduler')) {
+        return jsonResponse({
+          success: true,
+          sources: [],
+          candidates: [],
+          jobs: [],
+          history: [],
+          config: buildMasterMetrics().goldPublishing,
+        });
+      }
+      if (p.startsWith('/api/admin/master/encyclopedia')) {
+        return jsonResponse({ success: true, items: [], articles: [], batches: [], images: [], overview: { totalTopics: 34, published: 34, generatedImages: 0 } });
+      }
+      if (p.startsWith('/api/admin/master/analytics/articles')) {
+        return jsonResponse({ success: true, items: [], totals: { views: cmsItems.length * 12, uniqueReaders: cmsItems.length * 8 } });
+      }
+
+      if (p.startsWith('/api/admin/sagha/')) {
+        return jsonResponse({
+          success: true,
+          stats: { activeListings: 0, pendingListings: 0, verifiedShops: 0, pendingShops: 0, activeStores: 0, openReports: 0 },
+          dashboard: { activeListings: 0, pendingListings: 0, verifiedShops: 0, activeStores: 0, openReports: 0 },
+          stores: [],
+          shops: [],
+          listings: [],
+          categories: [],
+          plans: [],
+          reports: [],
+          subscriptions: [],
+          logs: previewAuditLogs,
+          settings: { autoApproveStores: false, listingExpiryDays: 30 },
+        });
+      }
+
+      if (p.startsWith('/api/admin/ai-expert/')) {
+        return jsonResponse({
+          success: true,
+          overview: { status: 'standby', totalQueries: 0, activeKnowledgeDocs: 0 },
+          settings: { enabled: true, model: 'native-quant' },
+          items: [],
+          knowledge: [],
+          suggestions: [],
+          aggregates: {},
+        });
+      }
     }
 
     // Generic safe preview response for non-critical admin/analytics/auxiliary API endpoints

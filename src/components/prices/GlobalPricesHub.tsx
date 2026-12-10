@@ -54,11 +54,11 @@ export const GlobalPricesHub: React.FC<GlobalPricesHubProps> = ({
     const canonicalUrl = `${base}${buildLocalizedPath('/prices', language)}`;
     updateHeadMetaData({
       title: isAr
-        ? 'أسعار الذهب والفضة حول العالم اليوم — 63 دولة تحديث لحظي'
-        : 'Global Live Gold & Silver Prices — 63 Countries',
+        ? 'أسعار الذهب والفضة حول العالم اليوم — 66 دولة تحديث لحظي'
+        : 'Global Live Gold & Silver Prices — 66 Countries',
       description: isAr
-        ? `تابع أسعار الذهب والفضة اليوم في 63 دولة عربية وعالمية بجميع العيارات والعملات المحلية مقابل الدولار لحظياً. ${TAX_STAMP_DISCLAIMER_AR}`
-        : 'Track live international gold and silver prices across 63 countries and local currencies in real time.',
+        ? `تابع أسعار الذهب والفضة اليوم في 66 دولة عربية وعالمية بجميع العيارات والعملات المحلية مقابل الدولار لحظياً. ${TAX_STAMP_DISCLAIMER_AR}`
+        : 'Track live international gold and silver prices across 66 countries and local currencies in real time.',
       canonicalUrl,
       lang: language,
       keywords: [

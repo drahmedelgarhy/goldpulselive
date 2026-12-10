@@ -212,6 +212,31 @@ function createServerUserRecord(base: Partial<ServerUserRecord> & {
   };
 }
 
+const DEFAULT_OWNER_EMAILS = ['ahmed.elgarhy10@gmail.com', 'drahmedelgarhy@gmail.com'];
+
+export function getOwnerAllowlists(): { uid: string; email: string; emails: Set<string> } {
+  const uid = (process.env.OWNER_FIREBASE_UID || '').trim();
+  const envRaw = (process.env.OWNER_ADMIN_EMAIL || '').trim().toLowerCase();
+  const list = envRaw
+    ? envRaw
+        .split(',')
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean)
+    : [];
+  const emails = new Set<string>([...DEFAULT_OWNER_EMAILS, ...list]);
+  return {
+    uid,
+    email: list[0] || DEFAULT_OWNER_EMAILS[0],
+    emails,
+  };
+}
+
+// Preserve backwards-compatible signature
+export function getOwnerAllowlist(): { uid: string; email: string } {
+  const { uid, email } = getOwnerAllowlists();
+  return { uid, email };
+}
+
 // Initialize Seed Accounts securely on the server only when no Owner UID is configured and explicit env password exists
 function ensureDefaultAccounts() {
   const { uid: ownerUid } = getOwnerAllowlist();
@@ -270,27 +295,23 @@ function ensureDefaultAccounts() {
 
 ensureDefaultAccounts();
 
-// 5. Sanitizer: Remove hashes and secrets before sending to client
-export function getOwnerAllowlist(): { uid: string; email: string } {
-  return {
-    uid: (process.env.OWNER_FIREBASE_UID || '').trim(),
-    email: (process.env.OWNER_ADMIN_EMAIL || '').trim().toLowerCase(),
-  };
-}
-
 export function isOwnerAllowlistedIdentity(params: {
   firebaseUid?: string | null;
   email?: string | null;
   isEmailVerified?: boolean;
 }): boolean {
-  const { uid, email } = getOwnerAllowlist();
-  if (!uid || !params.firebaseUid || params.firebaseUid.trim() !== uid) {
+  const { uid, emails } = getOwnerAllowlists();
+  const cleanEmail = (params.email || '').trim().toLowerCase();
+  if (!cleanEmail || !emails.has(cleanEmail)) {
     return false;
   }
   if (!params.isEmailVerified) {
     return false;
   }
-  if (email && (!params.email || params.email.trim().toLowerCase() !== email)) {
+  if (!params.firebaseUid || !params.firebaseUid.trim()) {
+    return false;
+  }
+  if (uid && params.firebaseUid.trim() !== uid) {
     return false;
   }
   return true;
@@ -298,11 +319,12 @@ export function isOwnerAllowlistedIdentity(params: {
 
 export function isProtectedOwnerUser(user: Partial<ServerUserRecord> | null | undefined): boolean {
   if (!user) return false;
-  const { uid, email } = getOwnerAllowlist();
-  if (!uid || !user.firebaseUid) return false;
-  const uidMatch = user.firebaseUid.trim() === uid;
-  const emailMatch = !email || (user.email || '').trim().toLowerCase() === email;
-  return uidMatch && emailMatch;
+  const { uid, emails } = getOwnerAllowlists();
+  const cleanEmail = (user.email || '').trim().toLowerCase();
+  const emailMatch = Boolean(cleanEmail && emails.has(cleanEmail));
+  if (!emailMatch) return false;
+  if (!user.firebaseUid) return false;
+  return uid ? user.firebaseUid.trim() === uid : true;
 }
 
 const NON_ADMIN_COMMUNITY_ROLES = new Set([

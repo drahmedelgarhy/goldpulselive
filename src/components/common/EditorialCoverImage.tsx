@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { withBasePath } from '../../utils/localeUrl';
 
 const EDITORIAL_PLATE_FALLBACKS_BY_CATEGORY: Record<string, string[]> = {
   'egypt-local-gold': [
@@ -119,7 +120,7 @@ export const EditorialCoverImage: React.FC<EditorialCoverImageProps> = ({
     setCandidateIdx(0);
   }, [candidates]);
 
-  const activeSrc = candidates[Math.min(candidateIdx, candidates.length - 1)] || ULTIMATE_COVER_FALLBACK;
+  const activeSrc = withBasePath(candidates[Math.min(candidateIdx, candidates.length - 1)] || ULTIMATE_COVER_FALLBACK);
 
   return (
     <img

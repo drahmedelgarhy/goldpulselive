@@ -35,7 +35,14 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
   }, [language, open, variant, themePreference]);
 
   useEffect(() => {
+    const onCloseTheme = () => setOpen(false);
+    window.addEventListener('goldpulse:close-theme-menu', onCloseTheme);
+    return () => window.removeEventListener('goldpulse:close-theme-menu', onCloseTheme);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
+    window.dispatchEvent(new Event('goldpulse:close-header-menus'));
     const onOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setOpen(false);

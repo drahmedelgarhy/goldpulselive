@@ -382,7 +382,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               onClick={() => onNavigateTab('buy-tokens')}
-              className="px-4 py-2.5 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-xs transition shadow-lg flex items-center gap-1.5 cursor-pointer"
+              className="goldprice-btn-gold px-4 py-2.5 rounded-xl font-black text-xs transition shadow-lg flex items-center gap-1.5 cursor-pointer"
             >
               <Coins className="w-4 h-4" />
               <span>شحن التوكنز</span>
@@ -555,7 +555,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     }}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-black transition cursor-pointer ${
                       selectedInterval === tf.value
-                        ? 'bg-[#C9A24B] text-[#050506] shadow'
+                        ? 'goldprice-pill-active shadow'
                         : 'text-[#8A8F99] hover:text-[#F5F6F8]'
                     }`}
                   >
@@ -579,7 +579,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           </div>
 
           {/* Instrument Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="flex flex-wrap items-center gap-1.5 pb-1">
             {PRESET_CHART_SYMBOLS.map((sym) => (
               <button
                 key={sym.symbol}
@@ -589,7 +589,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                     setSelectedSymbol(sym.symbol);
                   }
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer border ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer border ${
                   selectedSymbol === sym.symbol
                     ? 'bg-[#111115] text-[#F5F6F8] border-[#C9A24B]/45'
                     : 'bg-[#070709] text-[#8A8F99] hover:text-[#F5F6F8] border-white/15'
@@ -722,7 +722,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
               </p>
               <button
                 onClick={() => onNavigateTab('portfolio')}
-                className="px-4 py-2 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-xs cursor-pointer transition"
+                className="goldprice-btn-gold px-4 py-2 rounded-xl font-black text-xs cursor-pointer transition"
               >
                 إضافة أول حيازة ذهب
               </button>

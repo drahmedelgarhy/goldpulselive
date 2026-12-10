@@ -313,7 +313,7 @@ export const SaghaTopSubNav: React.FC<SaghaTopSubNavProps> = ({
     <div className="bg-[#FFFFFF] border-b border-[#E8E2D5] px-3 sm:px-5 py-3">
       <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
         {/* Brand & Main Navigation Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 xl:pb-0 min-w-0">
+        <div className="flex items-center gap-1.5 overflow-x-auto md:overflow-visible md:flex-wrap no-scrollbar pb-0.5 xl:pb-0 min-w-0">
           <button
             type="button"
             onClick={() => onNavigatePath('/al-sagha')}
@@ -339,7 +339,7 @@ export const SaghaTopSubNav: React.FC<SaghaTopSubNavProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => onNavigatePath(tab.path)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
                   isActive
                     ? 'bg-[#FDF8EC] text-[#B8860B] border border-[#E6D3A3]'
                     : 'text-[#4B5563] hover:text-[#111827] hover:bg-[#FAF8F4] border border-transparent'

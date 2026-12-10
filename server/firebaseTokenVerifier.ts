@@ -166,10 +166,18 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFi
     superAdmin: payload.superAdmin === true,
   };
 
+  const resolvedEmail =
+    typeof payload.email === 'string' && payload.email.trim()
+      ? payload.email.toLowerCase().trim()
+      : Array.isArray(payload.firebase?.identities?.email) &&
+          typeof payload.firebase.identities.email[0] === 'string'
+        ? payload.firebase.identities.email[0].toLowerCase().trim()
+        : undefined;
+
   return {
     uid: payload.sub,
-    email: typeof payload.email === 'string' ? payload.email.toLowerCase().trim() : undefined,
-    emailVerified: Boolean(payload.email_verified),
+    email: resolvedEmail,
+    emailVerified: Boolean(payload.email_verified || payload.firebase?.sign_in_provider === 'google.com'),
     name: typeof payload.name === 'string' ? payload.name.trim() : undefined,
     picture: typeof payload.picture === 'string' ? payload.picture : undefined,
     phoneNumber: typeof payload.phone_number === 'string' ? payload.phone_number : undefined,
