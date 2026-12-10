@@ -82,7 +82,7 @@ export class DataNormalizer {
     usdEgpRate: number,
     goldSpotChangePercent: number = 0,
     usdEgpChangePercent: number = 0,
-    options?: { saghaDollarDeltaEgp?: number; saghaBuySpread21Egp?: number }
+    options?: { saghaDollarRateEgp?: number | null; saghaDollarDeltaEgp?: number; saghaBuySpread21Egp?: number }
   ): {
     karats: EgyptGoldKarat[];
     packages: EgyptianGoldPackage[];
@@ -90,10 +90,17 @@ export class DataNormalizer {
   } {
     // International Troy Ounce = 31.1034768 grams of 24K pure gold
     const ounceGramWeight = 31.1034768;
+    const explicitRate =
+      options?.saghaDollarRateEgp !== null &&
+      options?.saghaDollarRateEgp !== undefined &&
+      Number.isFinite(Number(options.saghaDollarRateEgp)) &&
+      Number(options.saghaDollarRateEgp) >= 10
+        ? Number(options.saghaDollarRateEgp)
+        : null;
     const saghaDelta = Number.isFinite(Number(options?.saghaDollarDeltaEgp))
       ? Number(options?.saghaDollarDeltaEgp)
       : 0;
-    const effectiveUsdEgp = Math.max(1, usdEgpRate + saghaDelta);
+    const effectiveUsdEgp = explicitRate !== null ? explicitRate : Math.max(1, usdEgpRate + saghaDelta);
     const sp21 =
       options?.saghaBuySpread21Egp !== undefined && Number.isFinite(Number(options.saghaBuySpread21Egp))
         ? Math.max(0, Math.round(Number(options.saghaBuySpread21Egp)))

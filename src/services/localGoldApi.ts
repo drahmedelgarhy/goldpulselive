@@ -66,6 +66,7 @@ export interface LocalGoldSnapshotDto {
   disclaimerAr: string;
   disclaimerEn: string;
   anomalyWarnings: string[];
+  dynamicSaghaRateEgp?: number | null;
   dynamicSaghaDeltaEgp?: number;
   dynamicSaghaSpread21Egp?: number;
 }
@@ -114,7 +115,8 @@ export const localGoldApi = {
   },
 
   async updateSaghaDollarDelta(payload: {
-    saghaDollarDeltaEgp: number;
+    saghaDollarRateEgp?: number | null;
+    saghaDollarDeltaEgp?: number;
     saghaBuySpread21Egp?: number;
   }): Promise<any> {
     const res = await fetch('/api/admin/local-gold/sagha-delta', {

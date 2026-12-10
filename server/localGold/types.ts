@@ -137,6 +137,8 @@ export interface LocalGoldEngineConfig {
   maxJumpPercent: number;
   maxGapPercent: number;
   maxSpreadPercent: number;
+  /** Admin-controlled explicit Sagha USD/EGP exchange rate (null = follow official global rate) */
+  saghaDollarRateEgp?: number | null;
   /** Admin-controlled live offset between Egypt Sagha USD and official Bank USD/EGP (EGP) */
   saghaDollarDeltaEgp?: number;
   /** Dealer sell-minus-buy spread on 21K used when dynamic Sagha Dollar Offset is active (EGP) */
@@ -203,6 +205,8 @@ export interface LocalGoldSnapshot {
   disclaimerAr: string;
   disclaimerEn: string;
   anomalyWarnings: string[];
+  /** Explicit admin Sagha USD rate (null when following official global rate) */
+  dynamicSaghaRateEgp?: number | null;
   /** Active configured dynamic Sagha Dollar offset vs official Bank USD/EGP */
   dynamicSaghaDeltaEgp?: number;
   dynamicSaghaSpread21Egp?: number;

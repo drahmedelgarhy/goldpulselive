@@ -122,7 +122,11 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
   const karatQuotes = useMemo(() => {
     if (isEgypt) {
       const findEg = (k: string) => egyptGoldPrices.find((p) => String(p.karat).includes(k));
-      const isDynamic = egyptSnapshot?.sourceId === 'dynamic_sagha_delta';
+      const isDynamic =
+        !egyptSnapshot ||
+        egyptSnapshot.sourceId === 'dynamic_sagha_delta' ||
+        egyptSnapshot.sourceId === 'global_reference' ||
+        egyptSnapshot.mode === 'global_calculated';
       const base24 = isDynamic
         ? findEg('24')?.sellPrice || egyptSnapshot?.karats?.k24?.sell || usdGram24 * fxRate
         : egyptSnapshot?.karats?.k24?.sell || findEg('24')?.sellPrice || usdGram24 * fxRate;

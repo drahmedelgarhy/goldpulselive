@@ -71,6 +71,7 @@ interface PreviewStoredUser {
 }
 
 interface LocalGoldBridgeState {
+  saghaDollarRateEgp: number | null;
   saghaDollarDeltaEgp: number;
   saghaBuySpread21Egp: number;
   manualOverride: {
@@ -90,17 +91,29 @@ interface LocalGoldBridgeState {
     createdAt: string;
   } | null;
   history: Array<{
+    id?: string;
     at: string;
+    recordedAt?: string;
+    mode?: string;
+    sourceLabelAr?: string;
     saghaDollarDeltaEgp: number;
     saghaBuySpread21Egp: number;
     k21Sell: number;
+    k21Buy?: number;
     k24Sell: number;
+    globalK24Egp?: number;
+    gap24Egp?: number;
+    gapPercent?: number;
+    saghaUsdEgp?: number | null;
+    anomalyRejected?: boolean;
     actor: string;
   }>;
   audit: Array<{
     id: string;
     at: string;
+    createdAt?: string;
     actor: string;
+    actorEmail?: string;
     action: string;
     details: Record<string, any>;
   }>;
@@ -397,6 +410,7 @@ function resolveUserFromToken(token?: string | null): PreviewStoredUser | null {
 
 function loadLocalGoldState(): LocalGoldBridgeState {
   const defaultState: LocalGoldBridgeState = {
+    saghaDollarRateEgp: null,
     saghaDollarDeltaEgp: 0,
     saghaBuySpread21Egp: 20,
     manualOverride: null,
@@ -682,14 +696,104 @@ export function installGithubPreviewBridge(): void {
         disclaimerAr: 'الأسعار المعروضة أسعار ذهب خام استرشادية ولا تشمل المصنعية أو الدمغة.',
         disclaimerEn: 'Displayed figures are indicative raw gold prices excluding making fees and stamp tax.',
         anomalyWarnings: [],
+        dynamicSaghaRateEgp: state.saghaDollarRateEgp ?? null,
         dynamicSaghaDeltaEgp: state.saghaDollarDeltaEgp,
         dynamicSaghaSpread21Egp: state.saghaBuySpread21Egp,
       };
     }
 
-    const delta = Number(state.saghaDollarDeltaEgp || 0);
+    const explicitRate =
+      state.saghaDollarRateEgp !== null &&
+      state.saghaDollarRateEgp !== undefined &&
+      Number.isFinite(Number(state.saghaDollarRateEgp)) &&
+      Number(state.saghaDollarRateEgp) >= 10
+        ? r2(Math.max(10, Math.min(250, Number(state.saghaDollarRateEgp))))
+        : null;
+    const rawDelta = Number(state.saghaDollarDeltaEgp || 0);
+    const hasCustomSagha = explicitRate !== null || Math.abs(rawDelta) >= 0.01;
     const spread21 = Math.max(0, Math.round(Number(state.saghaBuySpread21Egp ?? 20)));
-    const saghaUsdEgp = Math.max(1, bankUsdEgp + delta);
+
+    if (!hasCustomSagha) {
+      const k24Sell = Math.round(fair24Exact);
+      const k21Sell = Math.round(fair21Exact);
+      const k22Sell = Math.round((fair24Exact * 22) / 24);
+      const k18Sell = Math.round((fair24Exact * 18) / 24);
+      const k14Sell = Math.round((fair24Exact * 14) / 24);
+      const spread24 = Math.round((spread21 * 24) / 21);
+      const k21Buy = Math.max(0, k21Sell - spread21);
+      const k24Buy = Math.max(0, k24Sell - spread24);
+      const k22Buy = Math.max(0, k22Sell - Math.round((spread21 * 22) / 21));
+      const k18Buy = Math.max(0, k18Sell - Math.round((spread21 * 18) / 21));
+      const k14Buy = Math.max(0, k14Sell - Math.round((spread21 * 14) / 21));
+
+      return {
+        success: true,
+        mode: 'global_calculated',
+        modeLabelAr: 'السعر الرسمي العالمي الحي (تحديث تلقائي)',
+        modeLabelEn: 'Live Official Global Price (Auto-Updated)',
+        isLiveLocal: false,
+        isStale: false,
+        staleReason: null,
+        sourceId: 'global_reference',
+        sourceLabelAr: 'السعر الرسمي العالمي المباشر (الأونصة × دولار البنك)',
+        sourceLabelEn: 'Live Official Global Spot × Bank USD/EGP',
+        subSourcesUsed: [],
+        karats: {
+          k24: { sell: k24Sell, buy: k24Buy, spread: spread24 },
+          k22: { sell: k22Sell, buy: k22Buy, spread: Math.max(0, k22Sell - k22Buy) },
+          k21: { sell: k21Sell, buy: k21Buy, spread: spread21 },
+          k18: { sell: k18Sell, buy: k18Buy, spread: Math.max(0, k18Sell - k18Buy) },
+          k14: { sell: k14Sell, buy: k14Buy, spread: Math.max(0, k14Sell - k14Buy) },
+          goldPound: { sell: k21Sell * 8, buy: k21Buy * 8, spread: spread21 * 8 },
+        },
+        globalReference: {
+          xauUsd: r2(xauUsd),
+          bankUsdEgp: r2(bankUsdEgp),
+          k24: r2(fair24Exact),
+          k22: r2(fair24Exact * (22 / 24)),
+          k21: r2(fair21Exact),
+          k18: r2(fair24Exact * (18 / 24)),
+          k14: r2(fair24Exact * (14 / 24)),
+          goldPound: r2(fair21Exact * 8),
+          providerName: 'gold-api.com + open.er-api.com (Live)',
+          updatedAt: LIVE.lastLiveUpdate,
+          isFresh: true,
+          isFallback: false,
+        },
+        gap: {
+          isVerifiedLocal: false,
+          gap24Egp: 0,
+          gap21Egp: 0,
+          gapPercent: 0,
+          saghaUsdEgp: r2(bankUsdEgp),
+          saghaDollarDeltaEgp: 0,
+          dealerSpread21kEgp: spread21,
+          dealerSpread24kEgp: spread24,
+          conceptualSeparation: {
+            localPremiumNoteAr: 'يعرض الموقع حالياً السعر الرسمي العالمي المحدّث تلقائياً دون أي فارق صاغة مضاف.',
+            localPremiumNoteEn: 'Currently displaying live official global parity with zero custom Sagha markup.',
+            dealerSpreadNoteAr: 'هامش التاجر (البيع minus الشراء) منفصل تماماً عن الفجوة السعرية.',
+            dealerSpreadNoteEn: 'Dealer spread is strictly separate from the price gap.',
+            makingFeeExcluded: true,
+            stampAndVatExcluded: true,
+            makingFeeAndTaxNoteAr: 'المصنعية والدمغة والضريبة غير مضافة إلى سعر الجرام الخام أعلاه.',
+            makingFeeAndTaxNoteEn: 'Making fees, stamp fees, and VAT are excluded from raw gram prices.',
+          },
+        },
+        providerUpdatedAt: LIVE.lastLiveUpdate,
+        fetchedAt: nowIso,
+        expiresAt: null,
+        disclaimerAr: 'الأسعار المعروضة أسعار ذهب خام استرشادية ولا تشمل المصنعية أو الدمغة أو الضريبة.',
+        disclaimerEn: 'Displayed figures are indicative raw gold prices excluding making fees, stamp fees, and VAT.',
+        anomalyWarnings: [],
+        dynamicSaghaRateEgp: null,
+        dynamicSaghaDeltaEgp: 0,
+        dynamicSaghaSpread21Egp: spread21,
+      };
+    }
+
+    const saghaUsdEgp = explicitRate !== null ? explicitRate : Math.max(1, bankUsdEgp + rawDelta);
+    const effectiveDelta = r2(saghaUsdEgp - bankUsdEgp);
     const k24Sell = Math.round((xauUsd / TROY_OUNCE_GRAMS) * saghaUsdEgp);
     const k21Sell = Math.round((k24Sell * 21) / 24);
     const k22Sell = Math.round((k24Sell * 22) / 24);
@@ -709,14 +813,26 @@ export function installGithubPreviewBridge(): void {
     return {
       success: true,
       mode: 'live_local',
-      modeLabelAr: 'محرك فرق دولار الصاغة المباشر (24/7)',
-      modeLabelEn: 'Live Dynamic Sagha Dollar Engine (24/7)',
+      modeLabelAr:
+        explicitRate !== null
+          ? 'سعر الصاغة الحي (بدولار الصاغة المعتمد)'
+          : 'محرك فرق دولار الصاغة المباشر (24/7)',
+      modeLabelEn:
+        explicitRate !== null
+          ? 'Live Sagha Price (Admin Sagha USD Rate)'
+          : 'Live Dynamic Sagha Dollar Engine (24/7)',
       isLiveLocal: true,
       isStale: false,
       staleReason: null,
       sourceId: 'dynamic_sagha_delta',
-      sourceLabelAr: 'محرك دولار الصاغة الديناميكي المتتبع للأونصة اللحظية',
-      sourceLabelEn: 'Dynamic Sagha Dollar Offset Engine',
+      sourceLabelAr:
+        explicitRate !== null
+          ? `تسعير الصاغة التلقائي على دولار الصاغة (${saghaUsdEgp.toFixed(2)} ج.م)`
+          : 'محرك دولار الصاغة الديناميكي المتتبع للأونصة اللحظية',
+      sourceLabelEn:
+        explicitRate !== null
+          ? `Auto Sagha Pricing at ${saghaUsdEgp.toFixed(2)} EGP/USD`
+          : 'Dynamic Sagha Dollar Offset Engine',
       subSourcesUsed: ['dynamic_sagha_delta'],
       karats: {
         k24: { sell: k24Sell, buy: k24Buy, spread: spread24 },
@@ -746,7 +862,7 @@ export function installGithubPreviewBridge(): void {
         gap21Egp,
         gapPercent,
         saghaUsdEgp: r2(saghaUsdEgp),
-        saghaDollarDeltaEgp: r2(delta),
+        saghaDollarDeltaEgp: effectiveDelta,
         dealerSpread21kEgp: spread21,
         dealerSpread24kEgp: spread24,
         conceptualSeparation: {
@@ -766,7 +882,8 @@ export function installGithubPreviewBridge(): void {
       disclaimerAr: 'الأسعار المعروضة أسعار ذهب خام استرشادية ولا تشمل المصنعية أو الدمغة أو الضريبة.',
       disclaimerEn: 'Displayed figures are indicative raw gold prices excluding making fees, stamp fees, and VAT.',
       anomalyWarnings: [],
-      dynamicSaghaDeltaEgp: delta,
+      dynamicSaghaRateEgp: explicitRate,
+      dynamicSaghaDeltaEgp: effectiveDelta,
       dynamicSaghaSpread21Egp: spread21,
     };
   }
@@ -1214,7 +1331,11 @@ export function installGithubPreviewBridge(): void {
     let fxRateUsed = 1;
     if (currency !== 'USD') {
       if (currency === 'EGP' && unit === 'gram') {
-        fxRateUsed = Math.max(1, Number(LIVE.rates.EGP || 53.98) + loadLocalGoldState().saghaDollarDeltaEgp);
+        const st = loadLocalGoldState();
+        fxRateUsed =
+          st.saghaDollarRateEgp !== null && st.saghaDollarRateEgp !== undefined && Number(st.saghaDollarRateEgp) >= 10
+            ? Number(st.saghaDollarRateEgp)
+            : Math.max(1, Number(LIVE.rates.EGP || 53.98) + Number(st.saghaDollarDeltaEgp || 0));
       } else {
         fxRateUsed = Number(LIVE.rates[currency] || 1);
       }
@@ -1625,6 +1746,7 @@ export function installGithubPreviewBridge(): void {
           maxJumpPercent: 10,
           maxGapPercent: 25,
           maxSpreadPercent: 5,
+          saghaDollarRateEgp: state.saghaDollarRateEgp ?? null,
           saghaDollarDeltaEgp: state.saghaDollarDeltaEgp,
           saghaBuySpread21Egp: state.saghaBuySpread21Egp,
           updatedBy: state.updatedBy,
@@ -1642,6 +1764,8 @@ export function installGithubPreviewBridge(): void {
             configured: true,
             status: 'healthy',
             lastFetchedAt: LIVE.lastLiveUpdate,
+            commercialNotesAr: 'يتبع الأونصة العالمية لحظة بلحظة باستخدام دولار الصاغة المعتمد أو يعود تلقائياً للسعر الرسمي العالمي عند إزالته.',
+            envVarsRequired: [],
           },
         ],
         activeManualOverride: state.manualOverride,
@@ -1653,20 +1777,144 @@ export function installGithubPreviewBridge(): void {
     if (p === '/api/admin/local-gold/sagha-delta' && method === 'PUT') {
       const actor = resolveUserFromToken(bearer);
       if (!actor || !isAdminUserRecord(actor)) {
-        return jsonResponse({ success: false, error: 'تسجيل الدخول كمسؤول مطلوب لتعديل فرق دولار الصاغة.' }, 403);
-      }
-      const delta = Number(body.saghaDollarDeltaEgp);
-      if (!Number.isFinite(delta) || delta < -15 || delta > 25) {
-        return jsonResponse({ success: false, error: 'يجب أن يكون فرق دولار الصاغة رقماً بين -15 و +25 ج.م' }, 400);
+        return jsonResponse({ success: false, error: 'تسجيل الدخول كمسؤول مطلوب لتعديل دولار الصاغة.' }, 403);
       }
       const state = loadLocalGoldState();
-      const cleanDelta = Math.round(delta * 100) / 100;
       const spread21 =
         body.saghaBuySpread21Egp !== undefined && Number.isFinite(Number(body.saghaBuySpread21Egp))
           ? Math.max(0, Math.min(200, Math.round(Number(body.saghaBuySpread21Egp))))
           : state.saghaBuySpread21Egp;
 
+      if ('saghaDollarRateEgp' in body) {
+        const rawRate = body.saghaDollarRateEgp;
+        if (rawRate === null || rawRate === '' || Number(rawRate) === 0) {
+          state.manualOverride = null;
+          state.saghaDollarRateEgp = null;
+          state.saghaDollarDeltaEgp = 0;
+          state.saghaBuySpread21Egp = spread21;
+          state.updatedAt = new Date().toISOString();
+          state.updatedBy = actor.email;
+          saveLocalGoldState(state);
+
+          const snapshot = buildEgyptLocalSnapshotPayload();
+          state.history.unshift({
+            id: `hist_${Date.now().toString(36)}`,
+            at: state.updatedAt,
+            recordedAt: state.updatedAt,
+            mode: snapshot.mode,
+            sourceLabelAr: snapshot.sourceLabelAr,
+            saghaDollarDeltaEgp: 0,
+            saghaBuySpread21Egp: spread21,
+            k21Sell: snapshot.karats.k21.sell,
+            k21Buy: snapshot.karats.k21.buy,
+            k24Sell: snapshot.karats.k24.sell,
+            globalK24Egp: Math.round(snapshot.globalReference.k24),
+            gap24Egp: snapshot.gap.gap24Egp ?? 0,
+            gapPercent: snapshot.gap.gapPercent ?? 0,
+            saghaUsdEgp: snapshot.gap.saghaUsdEgp,
+            anomalyRejected: false,
+            actor: actor.email,
+          });
+          state.history = state.history.slice(0, 60);
+          state.audit.unshift({
+            id: `aud_${Date.now().toString(36)}`,
+            at: state.updatedAt,
+            createdAt: state.updatedAt,
+            actor: actor.email,
+            actorEmail: actor.email,
+            action: 'clear_sagha_dollar_rate',
+            details: {
+              saghaDollarRateEgp: null,
+              saghaBuySpread21Egp: spread21,
+              reason: 'إزالة دولار الصاغة والعودة للسعر الرسمي العالمي الحي',
+            },
+          });
+          state.audit = state.audit.slice(0, 60);
+          saveLocalGoldState(state);
+
+          return jsonResponse({
+            success: true,
+            config: {
+              saghaDollarRateEgp: null,
+              saghaDollarDeltaEgp: 0,
+              saghaBuySpread21Egp: spread21,
+              updatedBy: actor.email,
+              updatedAt: state.updatedAt,
+            },
+            snapshot,
+          });
+        }
+
+        const rate = Number(rawRate);
+        if (!Number.isFinite(rate) || rate < 10 || rate > 250) {
+          return jsonResponse({ success: false, error: 'يجب أن يكون سعر دولار الصاغة بين 10 و 250 ج.م، أو اتركه فارغاً للعودة للسعر الرسمي العالمي.' }, 400);
+        }
+        const cleanRate = Math.round(rate * 100) / 100;
+        state.manualOverride = null;
+        state.saghaDollarRateEgp = cleanRate;
+        state.saghaDollarDeltaEgp = 0;
+        state.saghaBuySpread21Egp = spread21;
+        state.updatedAt = new Date().toISOString();
+        state.updatedBy = actor.email;
+        saveLocalGoldState(state);
+
+        const snapshot = buildEgyptLocalSnapshotPayload();
+        state.history.unshift({
+          id: `hist_${Date.now().toString(36)}`,
+          at: state.updatedAt,
+          recordedAt: state.updatedAt,
+          mode: snapshot.mode,
+          sourceLabelAr: snapshot.sourceLabelAr,
+          saghaDollarDeltaEgp: snapshot.dynamicSaghaDeltaEgp ?? 0,
+          saghaBuySpread21Egp: spread21,
+          k21Sell: snapshot.karats.k21.sell,
+          k21Buy: snapshot.karats.k21.buy,
+          k24Sell: snapshot.karats.k24.sell,
+          globalK24Egp: Math.round(snapshot.globalReference.k24),
+          gap24Egp: snapshot.gap.gap24Egp ?? 0,
+          gapPercent: snapshot.gap.gapPercent ?? 0,
+          saghaUsdEgp: cleanRate,
+          anomalyRejected: false,
+          actor: actor.email,
+        });
+        state.history = state.history.slice(0, 60);
+        state.audit.unshift({
+          id: `aud_${Date.now().toString(36)}`,
+          at: state.updatedAt,
+          createdAt: state.updatedAt,
+          actor: actor.email,
+          actorEmail: actor.email,
+          action: 'set_sagha_dollar_rate',
+          details: {
+            saghaDollarRateEgp: cleanRate,
+            saghaBuySpread21Egp: spread21,
+            reason: `تفعيل تسعير الصاغة التلقائي على دولار الصاغة (${cleanRate.toFixed(2)} ج.م)`,
+          },
+        });
+        state.audit = state.audit.slice(0, 60);
+        saveLocalGoldState(state);
+
+        return jsonResponse({
+          success: true,
+          config: {
+            saghaDollarRateEgp: cleanRate,
+            saghaDollarDeltaEgp: 0,
+            saghaBuySpread21Egp: spread21,
+            updatedBy: actor.email,
+            updatedAt: state.updatedAt,
+          },
+          snapshot,
+        });
+      }
+
+      const delta = Number(body.saghaDollarDeltaEgp);
+      if (!Number.isFinite(delta) || delta < -15 || delta > 25) {
+        return jsonResponse({ success: false, error: 'يجب أن يكون فرق دولار الصاغة رقماً بين -15 و +25 ج.م' }, 400);
+      }
+      const cleanDelta = Math.round(delta * 100) / 100;
+
       state.manualOverride = null;
+      state.saghaDollarRateEgp = null;
       state.saghaDollarDeltaEgp = cleanDelta;
       state.saghaBuySpread21Egp = spread21;
       state.updatedAt = new Date().toISOString();
@@ -1675,18 +1923,30 @@ export function installGithubPreviewBridge(): void {
 
       const snapshot = buildEgyptLocalSnapshotPayload();
       state.history.unshift({
+        id: `hist_${Date.now().toString(36)}`,
         at: state.updatedAt,
+        recordedAt: state.updatedAt,
+        mode: snapshot.mode,
+        sourceLabelAr: snapshot.sourceLabelAr,
         saghaDollarDeltaEgp: cleanDelta,
         saghaBuySpread21Egp: spread21,
         k21Sell: snapshot.karats.k21.sell,
+        k21Buy: snapshot.karats.k21.buy,
         k24Sell: snapshot.karats.k24.sell,
+        globalK24Egp: Math.round(snapshot.globalReference.k24),
+        gap24Egp: snapshot.gap.gap24Egp ?? 0,
+        gapPercent: snapshot.gap.gapPercent ?? 0,
+        saghaUsdEgp: snapshot.gap.saghaUsdEgp,
+        anomalyRejected: false,
         actor: actor.email,
       });
       state.history = state.history.slice(0, 60);
       state.audit.unshift({
         id: `aud_${Date.now().toString(36)}`,
         at: state.updatedAt,
+        createdAt: state.updatedAt,
         actor: actor.email,
+        actorEmail: actor.email,
         action: 'update_sagha_delta',
         details: { saghaDollarDeltaEgp: cleanDelta, saghaBuySpread21Egp: spread21 },
       });
@@ -1696,6 +1956,7 @@ export function installGithubPreviewBridge(): void {
       return jsonResponse({
         success: true,
         config: {
+          saghaDollarRateEgp: null,
           saghaDollarDeltaEgp: cleanDelta,
           saghaBuySpread21Egp: spread21,
           updatedBy: actor.email,
@@ -1711,6 +1972,14 @@ export function installGithubPreviewBridge(): void {
         return jsonResponse({ success: false, error: 'Admin required' }, 403);
       }
       const state = loadLocalGoldState();
+      if ('saghaDollarRateEgp' in body) {
+        if (body.saghaDollarRateEgp === null || body.saghaDollarRateEgp === '' || Number(body.saghaDollarRateEgp) === 0) {
+          state.saghaDollarRateEgp = null;
+          if (body.saghaDollarDeltaEgp === undefined) state.saghaDollarDeltaEgp = 0;
+        } else if (Number.isFinite(Number(body.saghaDollarRateEgp)) && Number(body.saghaDollarRateEgp) >= 10) {
+          state.saghaDollarRateEgp = Math.round(Math.max(10, Math.min(250, Number(body.saghaDollarRateEgp))) * 100) / 100;
+        }
+      }
       if (body.saghaDollarDeltaEgp !== undefined && Number.isFinite(Number(body.saghaDollarDeltaEgp))) {
         state.saghaDollarDeltaEgp = Math.round(Math.max(-15, Math.min(25, Number(body.saghaDollarDeltaEgp))) * 100) / 100;
       }

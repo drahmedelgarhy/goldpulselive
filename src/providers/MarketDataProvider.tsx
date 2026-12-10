@@ -39,17 +39,27 @@ export const MarketDataProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const applyLocalGoldSnapshot = useCallback((snap: LocalGoldSnapshotDto | null) => {
     if (!snap) return;
     setEgyptLocalSnapshot(snap);
-    const useDynamic = snap.sourceId === 'dynamic_sagha_delta' || snap.mode === 'global_calculated';
-    const delta = useDynamic
-      ? Number(snap.dynamicSaghaDeltaEgp ?? snap.gap?.saghaDollarDeltaEgp ?? 0)
-      : Number(snap.gap?.saghaDollarDeltaEgp ?? snap.dynamicSaghaDeltaEgp ?? 0);
-    const spread21 = useDynamic
-      ? Number(snap.dynamicSaghaSpread21Egp ?? snap.gap?.dealerSpread21kEgp ?? 20)
-      : Number(snap.gap?.dealerSpread21kEgp ?? snap.dynamicSaghaSpread21Egp ?? 20);
-    priceService.setEgyptSaghaOffset(
-      Number.isFinite(delta) ? delta : 0,
-      Number.isFinite(spread21) ? spread21 : 20
-    );
+    if (snap.mode === 'global_calculated' || snap.sourceId === 'global_reference') {
+      priceService.setEgyptSaghaConfig({
+        rateEgp: null,
+        deltaEgp: 0,
+        spread21Egp: Number(snap.dynamicSaghaSpread21Egp ?? snap.gap?.dealerSpread21kEgp ?? 20),
+      });
+      return;
+    }
+    if (snap.sourceId === 'dynamic_sagha_delta') {
+      priceService.setEgyptSaghaConfig({
+        rateEgp: snap.dynamicSaghaRateEgp ?? null,
+        deltaEgp: Number(snap.dynamicSaghaDeltaEgp ?? snap.gap?.saghaDollarDeltaEgp ?? 0),
+        spread21Egp: Number(snap.dynamicSaghaSpread21Egp ?? snap.gap?.dealerSpread21kEgp ?? 20),
+      });
+      return;
+    }
+    priceService.setEgyptSaghaConfig({
+      rateEgp: snap.gap?.saghaUsdEgp ?? null,
+      deltaEgp: Number(snap.gap?.saghaDollarDeltaEgp ?? 0),
+      spread21Egp: Number(snap.gap?.dealerSpread21kEgp ?? 20),
+    });
   }, []);
 
   const refreshEgyptLocalSnapshot = useCallback(async () => {

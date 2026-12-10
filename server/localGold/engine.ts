@@ -125,8 +125,20 @@ export class LocalGoldPricingEngine {
 
   public updateConfig(patch: Partial<LocalGoldEngineConfig>, actorEmail: string): LocalGoldEngineConfig {
     const current = this.storage.getConfig();
-    const rawDelta =
-      patch.saghaDollarDeltaEgp !== undefined
+    let cleanRate: number | null = current.saghaDollarRateEgp ?? null;
+    let resetDeltaBecauseRateCleared = false;
+    if ('saghaDollarRateEgp' in patch) {
+      const r = patch.saghaDollarRateEgp;
+      if (r === null || Number(r) === 0 || (typeof r === 'string' && String(r).trim() === '')) {
+        cleanRate = null;
+        resetDeltaBecauseRateCleared = patch.saghaDollarDeltaEgp === undefined;
+      } else if (Number.isFinite(Number(r)) && Number(r) >= 10) {
+        cleanRate = Math.round(Math.max(10, Math.min(250, Number(r))) * 100) / 100;
+      }
+    }
+    const rawDelta = resetDeltaBecauseRateCleared
+      ? 0
+      : patch.saghaDollarDeltaEgp !== undefined
         ? Number(patch.saghaDollarDeltaEgp)
         : Number(current.saghaDollarDeltaEgp ?? 0);
     const cleanDelta = Number.isFinite(rawDelta)
@@ -148,6 +160,7 @@ export class LocalGoldPricingEngine {
       maxJumpPercent: Math.max(1, Math.min(25, Number(patch.maxJumpPercent ?? current.maxJumpPercent))),
       maxGapPercent: Math.max(5, Math.min(50, Number(patch.maxGapPercent ?? current.maxGapPercent))),
       maxSpreadPercent: Math.max(1, Math.min(20, Number(patch.maxSpreadPercent ?? current.maxSpreadPercent))),
+      saghaDollarRateEgp: cleanRate,
       saghaDollarDeltaEgp: cleanDelta,
       saghaBuySpread21Egp: cleanSpread21,
       sources: {
@@ -167,6 +180,7 @@ export class LocalGoldPricingEngine {
       maxStaleMinutes: saved.maxStaleMinutes,
       maxJumpPercent: saved.maxJumpPercent,
       maxGapPercent: saved.maxGapPercent,
+      saghaDollarRateEgp: saved.saghaDollarRateEgp ?? null,
       saghaDollarDeltaEgp: saved.saghaDollarDeltaEgp ?? 0,
       saghaBuySpread21Egp: saved.saghaBuySpread21Egp ?? 20,
     });
@@ -235,11 +249,17 @@ export class LocalGoldPricingEngine {
   public async getSnapshot(opts: { forceFresh?: boolean; nowMs?: number } = {}): Promise<LocalGoldSnapshot> {
     const cfg = this.storage.getConfig();
     const nowMs = opts.nowMs ?? Date.now();
+    const rawRate = cfg.saghaDollarRateEgp;
+    const configuredRate =
+      rawRate !== null && rawRate !== undefined && Number.isFinite(Number(rawRate)) && Number(rawRate) >= 10
+        ? Math.round(Math.max(10, Math.min(250, Number(rawRate))) * 100) / 100
+        : null;
     const configuredDelta = Number(cfg.saghaDollarDeltaEgp ?? 0);
     const configuredSpread21 = Math.max(0, Math.round(Number(cfg.saghaBuySpread21Egp ?? 20)));
     const hasConfiguredDelta = Number.isFinite(configuredDelta) && Math.abs(configuredDelta) >= 0.01;
-    // When Dynamic Sagha Dollar Offset is active, refresh every 15s so local prices track XAU/USD + USD/EGP smoothly in real time
-    const ttlMs = (hasConfiguredDelta ? 15 : Math.max(15, cfg.refreshIntervalSec)) * 1000;
+    const hasCustomSagha = configuredRate !== null || hasConfiguredDelta;
+    // When explicit Sagha Dollar or Dynamic Offset is active, refresh every 15s so local prices track XAU/USD smoothly in real time
+    const ttlMs = (hasCustomSagha ? 15 : Math.max(15, cfg.refreshIntervalSec)) * 1000;
 
     if (!opts.forceFresh && this.cachedSnapshot && nowMs - this.cachedSnapshot.cachedAtMs < ttlMs) {
       const expIso = this.cachedSnapshot.snapshot.expiresAt;
@@ -262,8 +282,9 @@ export class LocalGoldPricingEngine {
         fetchedAt,
         'local_engine_disabled_by_admin',
         anomalyWarnings,
-        configuredDelta,
-        configuredSpread21
+        0,
+        configuredSpread21,
+        null
       );
       this.cachedSnapshot = { snapshot: snap, cachedAtMs: nowMs };
       return snap;
@@ -459,17 +480,19 @@ export class LocalGoldPricingEngine {
         disclaimerAr: DISCLAIMER_AR,
         disclaimerEn: DISCLAIMER_EN,
         anomalyWarnings,
+        dynamicSaghaRateEgp: configuredRate,
         dynamicSaghaDeltaEgp: configuredDelta,
         dynamicSaghaSpread21Egp: configuredSpread21,
       };
       this.lastVerifiedK21Sell = chosen.karats.k21.sell;
-    } else if (hasConfiguredDelta && globalRef.xauUsd > 500 && globalRef.bankUsdEgp > 5) {
+    } else if (hasCustomSagha && globalRef.xauUsd > 500 && globalRef.bankUsdEgp > 5) {
       snapshot = this.buildDynamicSaghaDeltaSnapshot(
         globalRef,
         configuredDelta,
         configuredSpread21,
         fetchedAt,
-        anomalyWarnings
+        anomalyWarnings,
+        configuredRate
       );
       this.lastVerifiedK21Sell = snapshot.karats.k21.sell;
     } else {
@@ -478,8 +501,9 @@ export class LocalGoldPricingEngine {
         fetchedAt,
         staleNotice || 'no_active_verified_local_source',
         anomalyWarnings,
-        configuredDelta,
-        configuredSpread21
+        0,
+        configuredSpread21,
+        null
       );
     }
 
@@ -493,11 +517,20 @@ export class LocalGoldPricingEngine {
     deltaEgp: number,
     spread21Egp: number,
     fetchedAt: string,
-    anomalyWarnings: string[]
+    anomalyWarnings: string[],
+    explicitRateEgp: number | null = null
   ): LocalGoldSnapshot {
+    const cleanRate =
+      explicitRateEgp !== null && Number.isFinite(explicitRateEgp) && explicitRateEgp >= 10
+        ? Math.round(Math.max(10, Math.min(250, explicitRateEgp)) * 100) / 100
+        : null;
     const cleanDelta = Math.round(deltaEgp * 100) / 100;
     const sp21 = Math.max(0, Math.round(spread21Egp));
-    const effectiveSaghaUsd = Math.max(1, Math.round((globalRef.bankUsdEgp + cleanDelta) * 100) / 100);
+    const effectiveSaghaUsd =
+      cleanRate !== null
+        ? cleanRate
+        : Math.max(1, Math.round((globalRef.bankUsdEgp + cleanDelta) * 100) / 100);
+    const effectiveDelta = Math.round((effectiveSaghaUsd - globalRef.bankUsdEgp) * 100) / 100;
 
     const k24Sell = Math.round((globalRef.xauUsd * effectiveSaghaUsd) / TROY_OUNCE_GRAMS);
     const k22Sell = Math.round((k24Sell * 22) / 24);
@@ -528,20 +561,32 @@ export class LocalGoldPricingEngine {
     const gap = {
       ...computedGap,
       saghaUsdEgp: effectiveSaghaUsd,
-      saghaDollarDeltaEgp: cleanDelta,
+      saghaDollarDeltaEgp: effectiveDelta,
     };
-    const sign = cleanDelta > 0 ? '+' : '';
+    const sign = effectiveDelta > 0 ? '+' : '';
     return {
       success: true,
       mode: 'live_local',
-      modeLabelAr: 'سعر صاغة حي (فارق دولار الصاغة التلقائي)',
-      modeLabelEn: 'Live Sagha Price (Dynamic Sagha Dollar Offset)',
+      modeLabelAr:
+        cleanRate !== null
+          ? 'سعر الصاغة الحي (بدولار الصاغة المعتمد)'
+          : 'سعر صاغة حي (فارق دولار الصاغة التلقائي)',
+      modeLabelEn:
+        cleanRate !== null
+          ? 'Live Sagha Price (Admin Sagha USD Rate)'
+          : 'Live Sagha Price (Dynamic Sagha Dollar Offset)',
       isLiveLocal: true,
       isStale: false,
       staleReason: null,
       sourceId: 'dynamic_sagha_delta',
-      sourceLabelAr: `دولار الصاغة الحي (${sign}${cleanDelta.toFixed(2)} ج.م عن الدولار البنكي)`,
-      sourceLabelEn: `Dynamic Sagha Dollar (${sign}${cleanDelta.toFixed(2)} EGP vs Bank USD)`,
+      sourceLabelAr:
+        cleanRate !== null
+          ? `تسعير الصاغة التلقائي على دولار الصاغة (${effectiveSaghaUsd.toFixed(2)} ج.م)`
+          : `دولار الصاغة الحي (${sign}${cleanDelta.toFixed(2)} ج.م عن الدولار البنكي)`,
+      sourceLabelEn:
+        cleanRate !== null
+          ? `Auto Sagha Pricing at ${effectiveSaghaUsd.toFixed(2)} EGP/USD`
+          : `Dynamic Sagha Dollar (${sign}${cleanDelta.toFixed(2)} EGP vs Bank USD)`,
       subSourcesUsed: ['dynamic_sagha_delta'],
       karats,
       globalReference: globalRef,
@@ -552,7 +597,8 @@ export class LocalGoldPricingEngine {
       disclaimerAr: DISCLAIMER_AR,
       disclaimerEn: DISCLAIMER_EN,
       anomalyWarnings,
-      dynamicSaghaDeltaEgp: cleanDelta,
+      dynamicSaghaRateEgp: cleanRate,
+      dynamicSaghaDeltaEgp: effectiveDelta,
       dynamicSaghaSpread21Egp: sp21,
     };
   }
@@ -563,7 +609,8 @@ export class LocalGoldPricingEngine {
     reason: string,
     anomalyWarnings: string[],
     dynamicSaghaDeltaEgp = 0,
-    dynamicSaghaSpread21Egp = 20
+    dynamicSaghaSpread21Egp = 20,
+    dynamicSaghaRateEgp: number | null = null
   ): LocalGoldSnapshot {
     const karats = buildCalculatedFallbackKarats(globalRef);
     const gap = computeGapAndSaghaDollar({
@@ -593,6 +640,7 @@ export class LocalGoldPricingEngine {
       disclaimerAr: DISCLAIMER_AR,
       disclaimerEn: DISCLAIMER_EN,
       anomalyWarnings,
+      dynamicSaghaRateEgp,
       dynamicSaghaDeltaEgp,
       dynamicSaghaSpread21Egp,
     };

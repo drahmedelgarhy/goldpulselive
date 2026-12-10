@@ -23,6 +23,7 @@ export class PriceService {
   private egyptGoldKarats: EgyptGoldKarat[] = [];
   private egyptGoldPackages: EgyptianGoldPackage[] = [];
   private egyptGoldCards: MarketAsset[] = [];
+  private saghaDollarRateEgp: number | null = null;
   private saghaDollarDeltaEgp = 0;
   private saghaBuySpread21Egp = 20;
   
@@ -633,27 +634,52 @@ export class PriceService {
     }
   }
 
-  // Dynamic Sagha Dollar Offset vs official Bank USD/EGP (set from /api/markets/egypt-local-gold)
-  public setEgyptSaghaOffset(deltaEgp: number, spread21Egp?: number): void {
-    const cleanDelta = Number.isFinite(deltaEgp) ? Math.round(Math.max(-15, Math.min(25, deltaEgp)) * 100) / 100 : 0;
+  // Dynamic Sagha Dollar Rate or Offset vs official Bank USD/EGP (set from /api/markets/egypt-local-gold)
+  public setEgyptSaghaConfig(opts: { rateEgp?: number | null; deltaEgp?: number; spread21Egp?: number }): void {
+    const cleanRate =
+      opts.rateEgp !== null &&
+      opts.rateEgp !== undefined &&
+      Number.isFinite(Number(opts.rateEgp)) &&
+      Number(opts.rateEgp) >= 10
+        ? Math.round(Math.max(10, Math.min(250, Number(opts.rateEgp))) * 100) / 100
+        : null;
+    const cleanDelta =
+      opts.deltaEgp !== undefined && Number.isFinite(Number(opts.deltaEgp))
+        ? Math.round(Math.max(-15, Math.min(25, Number(opts.deltaEgp))) * 100) / 100
+        : 0;
     const cleanSpread =
-      spread21Egp !== undefined && Number.isFinite(spread21Egp)
-        ? Math.max(0, Math.min(200, Math.round(spread21Egp)))
+      opts.spread21Egp !== undefined && Number.isFinite(Number(opts.spread21Egp))
+        ? Math.max(0, Math.min(200, Math.round(Number(opts.spread21Egp))))
         : this.saghaBuySpread21Egp;
-    if (Math.abs(cleanDelta - this.saghaDollarDeltaEgp) < 0.001 && cleanSpread === this.saghaBuySpread21Egp) {
+
+    if (
+      cleanRate === this.saghaDollarRateEgp &&
+      Math.abs(cleanDelta - this.saghaDollarDeltaEgp) < 0.001 &&
+      cleanSpread === this.saghaBuySpread21Egp
+    ) {
       return;
     }
+
+    this.saghaDollarRateEgp = cleanRate;
     this.saghaDollarDeltaEgp = cleanDelta;
     this.saghaBuySpread21Egp = cleanSpread;
     this.recalculateEgyptGold();
     this.notifyObservers();
   }
 
-  public getEgyptSaghaOffset(): { deltaEgp: number; spread21Egp: number } {
-    return { deltaEgp: this.saghaDollarDeltaEgp, spread21Egp: this.saghaBuySpread21Egp };
+  public setEgyptSaghaOffset(deltaEgp: number, spread21Egp?: number): void {
+    this.setEgyptSaghaConfig({ rateEgp: null, deltaEgp, spread21Egp });
   }
 
-  // Recalculate Egypt Gold prices strictly from valid Gold Spot & USD/EGP (never stale hardcoded 2024 prices)
+  public getEgyptSaghaOffset(): { rateEgp: number | null; deltaEgp: number; spread21Egp: number } {
+    return {
+      rateEgp: this.saghaDollarRateEgp,
+      deltaEgp: this.saghaDollarDeltaEgp,
+      spread21Egp: this.saghaBuySpread21Egp,
+    };
+  }
+
+  // Recalculate Egypt Gold prices strictly from valid Gold Spot & USD/EGP (or Admin explicit Sagha Dollar)
   private recalculateEgyptGold(): void {
     const goldSpot = this.assets['XAU/USD']?.price;
     const usdEgp = this.assets['USD/EGP']?.price;
@@ -669,6 +695,7 @@ export class PriceService {
       goldSpotChangePercent,
       usdEgpChangePercent,
       {
+        saghaDollarRateEgp: this.saghaDollarRateEgp,
         saghaDollarDeltaEgp: this.saghaDollarDeltaEgp,
         saghaBuySpread21Egp: this.saghaBuySpread21Egp,
       }

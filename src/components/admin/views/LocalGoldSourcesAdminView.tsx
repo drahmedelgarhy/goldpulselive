@@ -65,8 +65,8 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
   // Editable config state
   const [cfg, setCfg] = useState<any | null>(null);
 
-  // Dynamic Sagha Dollar Offset (Live 24/7 Free Auto-Tracking)
-  const [saghaDeltaInput, setSaghaDeltaInput] = useState<string>('0');
+  // Direct Sagha Dollar Rate (Live 24/7 Auto-Tracking, empty = Official Global Price)
+  const [saghaRateInput, setSaghaRateInput] = useState<string>('');
   const [saghaSpread21Input, setSaghaSpread21Input] = useState<string>('20');
   const [target21Input, setTarget21Input] = useState<string>('');
   const [savingDelta, setSavingDelta] = useState<boolean>(false);
@@ -89,7 +89,16 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
       if (st?.success) {
         setStatusData(st);
         setCfg(st.config);
-        setSaghaDeltaInput(String(st.config?.saghaDollarDeltaEgp ?? st.snapshot?.dynamicSaghaDeltaEgp ?? 0));
+        const explicitRate = st.config?.saghaDollarRateEgp ?? st.snapshot?.dynamicSaghaRateEgp ?? null;
+        const legacyDelta = Number(st.config?.saghaDollarDeltaEgp ?? st.snapshot?.dynamicSaghaDeltaEgp ?? 0);
+        const bankUsd = Number(st.snapshot?.globalReference?.bankUsdEgp || 0);
+        if (explicitRate !== null && explicitRate !== undefined && Number(explicitRate) >= 10) {
+          setSaghaRateInput(String(Number(explicitRate)));
+        } else if (Math.abs(legacyDelta) >= 0.01 && bankUsd > 5) {
+          setSaghaRateInput((bankUsd + legacyDelta).toFixed(2));
+        } else {
+          setSaghaRateInput('');
+        }
         setSaghaSpread21Input(String(st.config?.saghaBuySpread21Egp ?? st.snapshot?.dynamicSaghaSpread21Egp ?? 20));
       }
       if (hist?.success) {
@@ -182,31 +191,61 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
     }
   };
 
-  const handleSaveSaghaDelta = async (overrideDelta?: number) => {
+  const handleClearSaghaRate = async () => {
     setErrorMsg(null);
-    const parsedDelta = overrideDelta !== undefined ? overrideDelta : Number(saghaDeltaInput);
     const parsedSpread = Number(saghaSpread21Input);
-    if (!Number.isFinite(parsedDelta) || parsedDelta < -15 || parsedDelta > 25) {
-      setErrorMsg('يرجى إدخال فرق دولار صاغة صحيح بين -15 و +25 ج.م.');
-      return;
-    }
     const cleanSpread = Number.isFinite(parsedSpread) ? Math.max(0, Math.min(200, Math.round(parsedSpread))) : 20;
     setSavingDelta(true);
     try {
       const res = await localGoldApi.updateSaghaDollarDelta({
-        saghaDollarDeltaEgp: Math.round(parsedDelta * 100) / 100,
+        saghaDollarRateEgp: null,
         saghaBuySpread21Egp: cleanSpread,
       });
       if (!res?.success) {
-        setErrorMsg(res?.error || 'تعذر حفظ فرق دولار الصاغة.');
+        setErrorMsg(res?.error || 'تعذر إزالة سعر دولار الصاغة.');
         return;
       }
-      setSaghaDeltaInput(String(res.config?.saghaDollarDeltaEgp ?? parsedDelta));
+      setSaghaRateInput('');
+      setSaghaSpread21Input(String(res.config?.saghaBuySpread21Egp ?? cleanSpread));
+      onSuccessToast('تمت إزالة دولار الصاغة — الموقع يعرض الآن السعر الرسمي العالمي الحي تلقائياً.');
+      await loadAll();
+    } finally {
+      setSavingDelta(false);
+    }
+  };
+
+  const handleSaveSaghaDelta = async () => {
+    setErrorMsg(null);
+    const trimmed = saghaRateInput.trim();
+    const parsedSpread = Number(saghaSpread21Input);
+    const cleanSpread = Number.isFinite(parsedSpread) ? Math.max(0, Math.min(200, Math.round(parsedSpread))) : 20;
+
+    if (trimmed === '') {
+      await handleClearSaghaRate();
+      return;
+    }
+
+    const parsedRate = Number(trimmed);
+    if (!Number.isFinite(parsedRate) || parsedRate < 10 || parsedRate > 250) {
+      setErrorMsg('يرجى إدخال سعر دولار صاغة صحيح بين 10 و 250 ج.م، أو اترك الخانة فارغة للعودة للسعر الرسمي العالمي.');
+      return;
+    }
+
+    const cleanRate = Math.round(parsedRate * 100) / 100;
+    setSavingDelta(true);
+    try {
+      const res = await localGoldApi.updateSaghaDollarDelta({
+        saghaDollarRateEgp: cleanRate,
+        saghaBuySpread21Egp: cleanSpread,
+      });
+      if (!res?.success) {
+        setErrorMsg(res?.error || 'تعذر حفظ سعر دولار الصاغة.');
+        return;
+      }
+      setSaghaRateInput(String(res.config?.saghaDollarRateEgp ?? cleanRate));
       setSaghaSpread21Input(String(res.config?.saghaBuySpread21Egp ?? cleanSpread));
       onSuccessToast(
-        Math.abs(parsedDelta) < 0.01
-          ? 'تمت إعادة دولار الصاغة للتوازن مع الدولار البنكي (0.00 ج.م).'
-          : `تم تفعيل فرق دولار الصاغة (${parsedDelta > 0 ? '+' : ''}${parsedDelta.toFixed(2)} ج.م) — الأسعار تتحرك الآن تلقائياً مع الأونصة العالمية!`
+        `تم تفعيل التسعير التلقائي على دولار الصاغة (${cleanRate.toFixed(2)} ج.م) — الأسعار والفجوة تتحرك الآن مع الأونصة العالمية!`
       );
       await loadAll();
     } finally {
@@ -217,29 +256,39 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
   const handleDeriveDeltaFromTarget21 = () => {
     const t21 = Number(target21Input);
     const xau = Number(statusData?.snapshot?.globalReference?.xauUsd || 0);
-    const bank = Number(statusData?.snapshot?.globalReference?.bankUsdEgp || 0);
-    if (!Number.isFinite(t21) || t21 < 500 || xau <= 500 || bank <= 5) {
-      setErrorMsg('يرجى إدخال سعر عيار 21 صحيح وتوفر الأونصة العالمية لحساب الفارق تلقائياً.');
+    if (!Number.isFinite(t21) || t21 < 500 || xau <= 500) {
+      setErrorMsg('يرجى إدخال سعر عيار 21 صحيح وتوفر الأونصة العالمية لحساب دولار الصاغة تلقائياً.');
       return;
     }
     setErrorMsg(null);
     const implied24 = (t21 * 24) / 21;
-    const impliedUsd = (implied24 * 31.1034768) / xau;
-    const delta = Math.round((impliedUsd - bank) * 100) / 100;
-    setSaghaDeltaInput(String(Math.max(-15, Math.min(25, delta))));
+    const impliedUsd = Math.round(((implied24 * 31.1034768) / xau) * 100) / 100;
+    setSaghaRateInput(Math.max(10, Math.min(250, impliedUsd)).toFixed(2));
   };
 
   const snap = statusData?.snapshot;
   const activeManual = statusData?.activeManualOverride;
   const adapters = statusData?.adapters || [];
 
-  // Live preview of Dynamic Sagha Dollar Offset
+  const activeExplicitRate =
+    typeof cfg?.saghaDollarRateEgp === 'number' && cfg.saghaDollarRateEgp >= 10
+      ? cfg.saghaDollarRateEgp
+      : typeof snap?.dynamicSaghaRateEgp === 'number' && snap.dynamicSaghaRateEgp >= 10
+        ? snap.dynamicSaghaRateEgp
+        : null;
+  const activeEffectiveDelta = Number(snap?.gap?.saghaDollarDeltaEgp ?? snap?.dynamicSaghaDeltaEgp ?? cfg?.saghaDollarDeltaEgp ?? 0);
+
+  // Live preview of Direct Sagha Dollar Rate (or Bank USD when cleared)
   const previewBankUsd = Number(snap?.globalReference?.bankUsdEgp || 0);
   const previewXauUsd = Number(snap?.globalReference?.xauUsd || 0);
-  const previewDelta = Number.isFinite(Number(saghaDeltaInput)) ? Number(saghaDeltaInput) : 0;
+  const hasDraftCustomRate =
+    saghaRateInput.trim() !== '' && Number.isFinite(Number(saghaRateInput)) && Number(saghaRateInput) >= 10;
   const previewSpread21 = Number.isFinite(Number(saghaSpread21Input)) ? Math.max(0, Math.round(Number(saghaSpread21Input))) : 20;
-  const previewSaghaUsd = Math.max(1, previewBankUsd + previewDelta);
-  const previewK24 = previewXauUsd > 0 && previewBankUsd > 0 ? Math.round((previewXauUsd * previewSaghaUsd) / 31.1034768) : 0;
+  const previewSaghaUsd = hasDraftCustomRate
+    ? Math.max(10, Math.min(250, Number(saghaRateInput)))
+    : previewBankUsd;
+  const previewDelta = previewBankUsd > 0 ? Math.round((previewSaghaUsd - previewBankUsd) * 100) / 100 : 0;
+  const previewK24 = previewXauUsd > 0 && previewSaghaUsd > 0 ? Math.round((previewXauUsd * previewSaghaUsd) / 31.1034768) : 0;
   const previewK21 = Math.round((previewK24 * 21) / 24);
   const previewFair21 = Number(snap?.globalReference?.k21 || 0);
   const previewGap21 = previewK21 > 0 && previewFair21 > 0 ? Math.round(previewK21 - previewFair21) : 0;
@@ -331,67 +380,87 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
         </div>
       )}
 
-      {/* Dynamic Sagha Dollar Offset — FREE 24/7 Live Auto-Tracking Control */}
+      {/* Direct Sagha Dollar Rate Control — Live 24/7 Auto-Tracking or Official Global Fallback */}
       <div className="rounded-3xl bg-gradient-to-br from-[#14120C] via-[#0E0D0B] to-[#0B0B0E] border-2 border-[#C9A24B]/55 p-5 sm:p-6 space-y-5 shadow-[0_16px_40px_rgba(201,162,75,0.12)]">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C9A24B]/15 border border-[#C9A24B]/40 text-[11px] font-black text-[#F3DC96]">
-              <span>⚡ تحرك تلقائي حي 24/7 مع الأونصة العالمية — مجاني تماماً</span>
+              <span>
+                {activeExplicitRate !== null
+                  ? `⚡ مفعّل الآن: التسعير التلقائي على دولار الصاغة (${activeExplicitRate.toFixed(2)} ج.م)`
+                  : activeEffectiveDelta !== 0
+                    ? `⚡ مفعّل الآن: فارق دولار الصاغة (${activeEffectiveDelta > 0 ? '+' : ''}${activeEffectiveDelta.toFixed(2)} ج.م)`
+                    : `🌍 مفعّل الآن: السعر الرسمي العالمي الحي تلقائياً (دولار البنك ${previewBankUsd > 0 ? previewBankUsd.toFixed(2) : '—'} ج.م)`}
+              </span>
             </div>
             <h3 className="text-base sm:text-lg font-black text-[#FFFDF7]">
-              ضبط فرق دولار الصاغة عن الدولار المحلي (البنكي)
+              تحديد سعر دولار الصاغة (أو تركه فارغاً للسعر الرسمي العالمي)
             </h3>
             <p className="text-xs text-[#B0B5BF] leading-relaxed">
-              حدد الفارق بين دولار الصاغة والدولار البنكي (مثلاً <strong dir="ltr">+1.00</strong> أو <strong dir="ltr">+1.50</strong> أو <strong dir="ltr">-0.50</strong> ج.م)، وسيقوم الموقع تلقائياً بعرض جميع العيارات (24، 22، 21، 18، 14، الجنيه الذهب والسبائك) والفجوة السعرية بالفرق وتحديثها لحظياً مع كل حركة للأونصة العالمية.
+              اكتب <strong className="text-[#F3DC96]">سعر دولار الصاغة</strong> مباشرة (مثلاً <strong dir="ltr">51.50</strong> ج.م)، وسيحسب الموقع فوراً أسعار جميع العيارات (24، 22، 21، 18، 14، الجنيه الذهب والسبائك) ويحدّثها تلقائياً مع حركة الأونصة العالمية والفجوة السعرية. وعند مسح السعر أو الضغط على <strong>إزالة</strong> يعود الموقع فوراً إلى <strong>السعر الرسمي العالمي الحي</strong>.
             </p>
           </div>
           <button
             type="button"
             disabled={savingDelta}
-            onClick={() => {
-              setSaghaDeltaInput('0');
-              void handleSaveSaghaDelta(0);
-            }}
-            className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-bold text-[#D4D7DE] cursor-pointer"
+            onClick={() => void handleClearSaghaRate()}
+            className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-bold text-[#D4D7DE] cursor-pointer shrink-0"
           >
-            إعادة للتوازن (0.00 ج.م)
+            إزالة دولار الصاغة (السعر الرسمي العالمي)
           </button>
         </div>
 
-        {/* Quick Preset Pills */}
+        {/* Quick Preset Pills relative to live Bank USD */}
         <div className="space-y-2">
-          <div className="text-[11px] font-bold text-[#B0B5BF]">اختيار سريع لفرق دولار الصاغة عن الدولار البنكي (ج.م):</div>
+          <div className="text-[11px] font-bold text-[#B0B5BF]">
+            أو اختر سريعاً بناءً على دولار البنك الحالي ({previewBankUsd > 0 ? `${previewBankUsd.toFixed(2)} ج.م` : '—'}):
+          </div>
           <div className="flex flex-wrap gap-2" dir="ltr">
-            {[-1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3].map((preset) => {
-              const active = Math.abs(previewDelta - preset) < 0.01;
+            {[-0.5, 0.5, 1, 1.5, 2, 3, 5].map((offset) => {
+              const targetPreset =
+                previewBankUsd > 0 ? Math.round((previewBankUsd + offset) * 100) / 100 : null;
+              const active =
+                targetPreset !== null &&
+                saghaRateInput.trim() !== '' &&
+                Math.abs(Number(saghaRateInput) - targetPreset) < 0.02;
               return (
                 <button
-                  key={preset}
+                  key={offset}
                   type="button"
-                  onClick={() => setSaghaDeltaInput(String(preset))}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-black font-mono transition-all cursor-pointer border ${
+                  disabled={targetPreset === null}
+                  onClick={() => {
+                    if (targetPreset !== null) setSaghaRateInput(targetPreset.toFixed(2));
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-black font-mono transition-all cursor-pointer border disabled:opacity-50 ${
                     active
                       ? 'bg-[#C9A24B] text-[#050506] border-[#F3DC96] shadow-[0_0_16px_rgba(201,162,75,0.4)]'
                       : 'bg-[#15151B] hover:bg-[#1E1E26] text-[#F5F6F8] border-white/15'
                   }`}
                 >
-                  {preset > 0 ? `+${preset.toFixed(2)}` : preset.toFixed(2)} EGP
+                  {targetPreset !== null
+                    ? `${targetPreset.toFixed(2)} (البنك ${offset > 0 ? '+' : ''}${offset})`
+                    : `البنك ${offset > 0 ? '+' : ''}${offset}`}
                 </button>
               );
             })}
           </div>
         </div>
 
-        {/* Exact Numeric Inputs + Reverse 21K Calculator */}
+        {/* Direct Rate + Spread + Reverse 21K Calculator */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="rounded-2xl bg-[#111116] border border-white/10 p-3.5 space-y-2">
+          <div className="rounded-2xl bg-[#111116] border border-[#C9A24B]/35 p-3.5 space-y-2">
             <label className="text-[11px] font-bold text-[#DFBE6F] block">
-              فرق دولار الصاغة عن البنك (ج.م)
+              سعر دولار الصاغة (ج.م)
             </label>
             <div className="flex items-center gap-1.5" dir="ltr">
               <button
                 type="button"
-                onClick={() => setSaghaDeltaInput(String(Math.round((previewDelta - 0.25) * 100) / 100))}
+                onClick={() => {
+                  const base = saghaRateInput.trim() !== '' && Number.isFinite(Number(saghaRateInput))
+                    ? Number(saghaRateInput)
+                    : previewBankUsd || 50;
+                  setSaghaRateInput(Math.max(10, Math.round((base - 0.25) * 100) / 100).toFixed(2));
+                }}
                 className="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-black text-white cursor-pointer"
               >
                 -0.25
@@ -399,19 +468,29 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
               <input
                 type="number"
                 step="0.05"
-                min="-15"
-                max="25"
-                value={saghaDeltaInput}
-                onChange={(e) => setSaghaDeltaInput(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg bg-[#08080B] border border-[#C9A24B]/45 text-sm font-black font-mono text-center text-[#FFFDF7] outline-none"
+                min="10"
+                max="250"
+                data-testid="admin-sagha-rate-input"
+                placeholder="اتركه فارغاً للسعر الرسمي العالمي"
+                value={saghaRateInput}
+                onChange={(e) => setSaghaRateInput(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg bg-[#08080B] border border-[#C9A24B]/45 text-sm font-black font-mono text-center text-[#FFFDF7] outline-none placeholder:text-[10px] placeholder:font-sans placeholder:text-[#8A8F99]"
               />
               <button
                 type="button"
-                onClick={() => setSaghaDeltaInput(String(Math.round((previewDelta + 0.25) * 100) / 100))}
+                onClick={() => {
+                  const base = saghaRateInput.trim() !== '' && Number.isFinite(Number(saghaRateInput))
+                    ? Number(saghaRateInput)
+                    : previewBankUsd || 50;
+                  setSaghaRateInput(Math.min(250, Math.round((base + 0.25) * 100) / 100).toFixed(2));
+                }}
                 className="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-black text-white cursor-pointer"
               >
                 +0.25
               </button>
+            </div>
+            <div className="text-[10px] text-[#8A8F99]">
+              اترك الخانة فارغة إذا أردت عرض السعر الرسمي العالمي للناس
             </div>
           </div>
 
@@ -434,7 +513,7 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
 
           <div className="rounded-2xl bg-[#111116] border border-white/10 p-3.5 space-y-2">
             <label className="text-[11px] font-bold text-[#D4D7DE] block">
-              أو اكتب سعر عيار 21 الفعلي لحساب الفارق تلقائياً
+              أو اكتب سعر عيار 21 الفعلي لحساب دولار الصاغة تلقائياً
             </label>
             <div className="flex items-center gap-1.5">
               <input
@@ -460,16 +539,18 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 rounded-2xl bg-[#0A0A0D] border border-[#C9A24B]/30 p-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1 text-xs">
             <div>
-              <div className="text-[10px] text-[#8A8F99]">دولار الصاغة الناتج</div>
+              <div className="text-[10px] text-[#8A8F99]">
+                {hasDraftCustomRate ? 'دولار الصاغة المعتمد' : 'دولار البنك الرسمي (عالمي)'}
+              </div>
               <div dir="ltr" className="font-mono font-black text-[#F3DC96] mt-0.5">
-                {previewBankUsd > 0 ? `${previewSaghaUsd.toFixed(2)} EGP` : '—'}
+                {previewSaghaUsd > 0 ? `${previewSaghaUsd.toFixed(2)} EGP` : '—'}
               </div>
               <div className="text-[10px] text-[#8A8F99]" dir="ltr">
                 البنك: {previewBankUsd.toFixed(2)} ({previewDelta > 0 ? '+' : ''}{previewDelta.toFixed(2)})
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-[#8A8F99]">عيار 21 (بيع / شراء)</div>
+              <div className="text-[10px] text-[#8A8F99]">عيار 21 الظاهر للناس (بيع / شراء)</div>
               <div dir="ltr" className="font-mono font-black text-white mt-0.5">
                 {previewK21 > 0 ? `${previewK21.toLocaleString('en-US')} / ${Math.max(0, previewK21 - previewSpread21).toLocaleString('en-US')}` : '—'}
               </div>
@@ -496,11 +577,18 @@ export const LocalGoldSourcesAdminView: React.FC<LocalGoldSourcesAdminViewProps>
           <button
             type="button"
             disabled={savingDelta}
+            data-testid="admin-save-sagha-rate-btn"
             onClick={() => void handleSaveSaghaDelta()}
             className="px-5 py-3 rounded-xl bg-gradient-to-r from-[#C9A24B] via-[#E8C974] to-[#B88926] hover:brightness-105 text-[#080705] text-xs sm:text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 shadow-[0_8px_24px_rgba(201,162,75,0.35)]"
           >
             <Save className="w-4 h-4" />
-            <span>{savingDelta ? 'جاري الحفظ...' : 'حفظ وتفعيل فرق دولار الصاغة فوراً'}</span>
+            <span>
+              {savingDelta
+                ? 'جاري الحفظ...'
+                : saghaRateInput.trim() === ''
+                  ? 'حفظ والعودة للسعر الرسمي العالمي'
+                  : 'حفظ وتفعيل سعر دولار الصاغة فوراً'}
+            </span>
           </button>
         </div>
       </div>

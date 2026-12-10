@@ -256,10 +256,9 @@ export const CountryGoldPrices: React.FC<CountryGoldPricesProps> = ({
           (p) => String(p.karat || '').replace(/[^0-9]/g, '') === spec.short
         );
         if (liveMatch && liveMatch.buyPrice > 0 && liveMatch.sellPrice > 0) {
-          const midLocal = (liveMatch.buyPrice + liveMatch.sellPrice) / 2;
           return {
             ...spec,
-            spotLocal: midLocal,
+            spotLocal: liveMatch.sellPrice,
             dealerBuyLocal: liveMatch.buyPrice,
             dealerSellLocal: liveMatch.sellPrice,
             spotUsd: gram24Usd * spec.ratio,

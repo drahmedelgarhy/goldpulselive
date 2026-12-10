@@ -31,6 +31,7 @@ export const DEFAULT_LOCAL_GOLD_CONFIG: LocalGoldEngineConfig = {
   maxJumpPercent: 5,
   maxGapPercent: 20,
   maxSpreadPercent: 8,
+  saghaDollarRateEgp: null,
   saghaDollarDeltaEgp: 0,
   saghaBuySpread21Egp: 20,
   sources: {

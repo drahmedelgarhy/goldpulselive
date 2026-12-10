@@ -115,10 +115,52 @@ export function createLocalGoldRouter(deps: LocalGoldRouterDeps) {
     }
   });
 
-  // 3B. Admin: Dedicated 1-Click Dynamic Sagha Dollar Offset vs Bank USD/EGP (Live Auto-Tracking 24/7)
+  // 3B. Admin: Dedicated 1-Click Direct Sagha Dollar Rate or Offset vs Bank USD/EGP (Live Auto-Tracking 24/7)
   router.put('/api/admin/local-gold/sagha-delta', deps.requireAdmin, async (req: Request, res: Response) => {
     try {
       const b = req.body || {};
+      const spread21 =
+        b.saghaBuySpread21Egp !== undefined && Number.isFinite(Number(b.saghaBuySpread21Egp))
+          ? Math.max(0, Math.min(200, Math.round(Number(b.saghaBuySpread21Egp))))
+          : undefined;
+      const actor = String((req as any).user?.email || (req as any).user?.userId || 'Admin');
+
+      if ('saghaDollarRateEgp' in b) {
+        const rawRate = b.saghaDollarRateEgp;
+        if (rawRate === null || rawRate === '' || Number(rawRate) === 0) {
+          engine.storage.revokeActiveManualOverride();
+          const saved = engine.updateConfig(
+            {
+              saghaDollarRateEgp: null,
+              saghaDollarDeltaEgp: 0,
+              ...(spread21 !== undefined ? { saghaBuySpread21Egp: spread21 } : {}),
+            },
+            actor
+          );
+          const snapshot = await engine.getSnapshot({ forceFresh: true });
+          return res.json({ success: true, config: saved, snapshot });
+        }
+
+        const rate = Number(rawRate);
+        if (!Number.isFinite(rate) || rate < 10 || rate > 250) {
+          return res.status(400).json({
+            success: false,
+            error: 'يجب أن يكون سعر دولار الصاغة بين 10 و 250 ج.م، أو اتركه فارغاً للعودة للسعر الرسمي العالمي.',
+          });
+        }
+        engine.storage.revokeActiveManualOverride();
+        const saved = engine.updateConfig(
+          {
+            saghaDollarRateEgp: Math.round(rate * 100) / 100,
+            saghaDollarDeltaEgp: 0,
+            ...(spread21 !== undefined ? { saghaBuySpread21Egp: spread21 } : {}),
+          },
+          actor
+        );
+        const snapshot = await engine.getSnapshot({ forceFresh: true });
+        return res.json({ success: true, config: saved, snapshot });
+      }
+
       const delta = Number(b.saghaDollarDeltaEgp);
       if (!Number.isFinite(delta) || delta < -15 || delta > 25) {
         return res.status(400).json({
@@ -126,15 +168,11 @@ export function createLocalGoldRouter(deps: LocalGoldRouterDeps) {
           error: 'يجب أن يكون فرق دولار الصاغة رقماً بين -15 و +25 ج.م',
         });
       }
-      const spread21 =
-        b.saghaBuySpread21Egp !== undefined && Number.isFinite(Number(b.saghaBuySpread21Egp))
-          ? Math.max(0, Math.min(200, Math.round(Number(b.saghaBuySpread21Egp))))
-          : undefined;
-      const actor = String((req as any).user?.email || (req as any).user?.userId || 'Admin');
       // If an old fixed manual override is still active, revoke it so the live dynamic Sagha delta takes effect immediately
       engine.storage.revokeActiveManualOverride();
       const saved = engine.updateConfig(
         {
+          saghaDollarRateEgp: null,
           saghaDollarDeltaEgp: Math.round(delta * 100) / 100,
           ...(spread21 !== undefined ? { saghaBuySpread21Egp: spread21 } : {}),
         },

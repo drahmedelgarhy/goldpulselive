@@ -57,10 +57,10 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
   const [loading, setLoading] = useState(false);
   const [showFormula, setShowFormula] = useState(false);
 
-  // Admin-only inline 1-click Sagha Dollar Offset Editor right on the homepage!
+  // Admin-only inline 1-click Direct Sagha Dollar Rate Editor right on the homepage!
   const [isAdmin, setIsAdmin] = useState<boolean>(() => authService.isLoggedIn() && authService.isAdminUser());
   const [editorOpen, setEditorOpen] = useState(false);
-  const [deltaInput, setDeltaInput] = useState<string>('0');
+  const [rateInput, setRateInput] = useState<string>('');
   const [spread21Input, setSpread21Input] = useState<string>('20');
   const [target21Input, setTarget21Input] = useState<string>('');
   const [savingDelta, setSavingDelta] = useState(false);
@@ -74,7 +74,16 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
 
   useEffect(() => {
     if (!editorOpen && snapshot) {
-      setDeltaInput(String(snapshot.dynamicSaghaDeltaEgp ?? snapshot.gap?.saghaDollarDeltaEgp ?? 0));
+      const explicitRate = snapshot.dynamicSaghaRateEgp ?? null;
+      const legacyDelta = Number(snapshot.dynamicSaghaDeltaEgp ?? snapshot.gap?.saghaDollarDeltaEgp ?? 0);
+      const bankUsd = Number(snapshot.globalReference?.bankUsdEgp || 0);
+      if (explicitRate !== null && explicitRate !== undefined && Number(explicitRate) >= 10) {
+        setRateInput(String(Number(explicitRate)));
+      } else if (Math.abs(legacyDelta) >= 0.01 && bankUsd > 5) {
+        setRateInput((bankUsd + legacyDelta).toFixed(2));
+      } else {
+        setRateInput('');
+      }
       setSpread21Input(String(snapshot.dynamicSaghaSpread21Egp ?? snapshot.gap?.dealerSpread21kEgp ?? 20));
     }
   }, [snapshot, editorOpen]);
@@ -88,7 +97,7 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
     }
   };
 
-  // Live tick-by-tick values synced with MarketDataProvider & Dynamic Sagha Dollar Offset
+  // Live tick-by-tick values synced with MarketDataProvider & Admin Sagha Dollar
   const xauAsset = liveMarketAssets.find((a) => a.symbol === 'XAU/USD') || assets['XAU/USD'];
   const liveXauUsd = xauAsset?.price || snapshot?.globalReference?.xauUsd || 0;
   const liveBankUsd = getExchangeRate('EGP', snapshot?.globalReference?.bankUsdEgp || 50.15);
@@ -100,85 +109,128 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
       : snapshot?.globalReference?.k24 || 0;
   const fair21 = fair24 * (21 / 24);
 
+  const isGlobalFallback =
+    !snapshot || snapshot.mode === 'global_calculated' || snapshot.sourceId === 'global_reference';
   const isDynamicMode = snapshot?.sourceId === 'dynamic_sagha_delta';
-  const local21Sell = isDynamicMode
-    ? findEg('21')?.sellPrice || snapshot?.karats?.k21?.sell || fair21
-    : snapshot?.karats?.k21?.sell || findEg('21')?.sellPrice || fair21;
-  const local21Buy = isDynamicMode
-    ? findEg('21')?.buyPrice || snapshot?.karats?.k21?.buy || local21Sell * 0.992
-    : snapshot?.karats?.k21?.buy || findEg('21')?.buyPrice || local21Sell * 0.992;
-  const local24Sell = isDynamicMode
-    ? findEg('24')?.sellPrice || snapshot?.karats?.k24?.sell || fair24
-    : snapshot?.karats?.k24?.sell || findEg('24')?.sellPrice || fair24;
-  const localPound = isDynamicMode
+  const activeSpread21 = Math.max(
+    0,
+    Math.round(Number(snapshot?.dynamicSaghaSpread21Egp ?? snapshot?.gap?.dealerSpread21kEgp ?? 20))
+  );
+
+  const local21Sell = isGlobalFallback
+    ? findEg('21')?.sellPrice || Math.round(fair21)
+    : isDynamicMode
+      ? findEg('21')?.sellPrice || snapshot?.karats?.k21?.sell || fair21
+      : snapshot?.karats?.k21?.sell || findEg('21')?.sellPrice || fair21;
+  const local21Buy = isGlobalFallback
+    ? findEg('21')?.buyPrice || Math.max(0, Math.round(local21Sell - activeSpread21))
+    : isDynamicMode
+      ? findEg('21')?.buyPrice || snapshot?.karats?.k21?.buy || local21Sell * 0.992
+      : snapshot?.karats?.k21?.buy || findEg('21')?.buyPrice || local21Sell * 0.992;
+  const local24Sell = isGlobalFallback
+    ? findEg('24')?.sellPrice || Math.round(fair24)
+    : isDynamicMode
+      ? findEg('24')?.sellPrice || snapshot?.karats?.k24?.sell || fair24
+      : snapshot?.karats?.k24?.sell || findEg('24')?.sellPrice || fair24;
+  const localPound = isGlobalFallback || isDynamicMode
     ? local21Sell * 8
     : snapshot?.karats?.goldPound?.sell || local21Sell * 8;
 
-  const isVerifiedLocal = Boolean(snapshot?.gap?.isVerifiedLocal);
-  const gap21Egp = isDynamicMode
-    ? local21Sell > 0 && fair21 > 0
-      ? Math.round(local21Sell - fair21)
-      : 0
-    : snapshot?.gap?.gap21Egp !== null && snapshot?.gap?.gap21Egp !== undefined
-      ? snapshot.gap.gap21Egp
-      : local21Sell > 0 && fair21 > 0
-        ? local21Sell - fair21
-        : 0;
-  const gap24Egp = isDynamicMode
-    ? local24Sell > 0 && fair24 > 0
-      ? Math.round(local24Sell - fair24)
-      : 0
-    : snapshot?.gap?.gap24Egp !== null && snapshot?.gap?.gap24Egp !== undefined
-      ? snapshot.gap.gap24Egp
-      : local24Sell > 0 && fair24 > 0
-        ? local24Sell - fair24
-        : 0;
-  const gapPercent = isDynamicMode
-    ? fair21 > 0
-      ? ((local21Sell - fair21) / fair21) * 100
-      : 0
-    : snapshot?.gap?.gapPercent !== null && snapshot?.gap?.gapPercent !== undefined
-      ? snapshot.gap.gapPercent
-      : fair21 > 0
+  const isVerifiedLocal = !isGlobalFallback && Boolean(snapshot?.gap?.isVerifiedLocal);
+  const gap21Egp = isGlobalFallback
+    ? 0
+    : isDynamicMode
+      ? local21Sell > 0 && fair21 > 0
+        ? Math.round(local21Sell - fair21)
+        : 0
+      : snapshot?.gap?.gap21Egp !== null && snapshot?.gap?.gap21Egp !== undefined
+        ? snapshot.gap.gap21Egp
+        : local21Sell > 0 && fair21 > 0
+          ? local21Sell - fair21
+          : 0;
+  const gap24Egp = isGlobalFallback
+    ? 0
+    : isDynamicMode
+      ? local24Sell > 0 && fair24 > 0
+        ? Math.round(local24Sell - fair24)
+        : 0
+      : snapshot?.gap?.gap24Egp !== null && snapshot?.gap?.gap24Egp !== undefined
+        ? snapshot.gap.gap24Egp
+        : local24Sell > 0 && fair24 > 0
+          ? local24Sell - fair24
+          : 0;
+  const gapPercent = isGlobalFallback
+    ? 0
+    : isDynamicMode
+      ? fair21 > 0
         ? ((local21Sell - fair21) / fair21) * 100
-        : 0;
+        : 0
+      : snapshot?.gap?.gapPercent !== null && snapshot?.gap?.gapPercent !== undefined
+        ? snapshot.gap.gapPercent
+        : fair21 > 0
+          ? ((local21Sell - fair21) / fair21) * 100
+          : 0;
 
-  // Implied Sagha Dollar (exact Bank + dynamic offset when dynamic mode is active)
+  // Implied Sagha Dollar (explicit admin rate or Bank + offset when active, or Bank USD in global fallback)
+  const activeDynamicRate =
+    typeof snapshot?.dynamicSaghaRateEgp === 'number' && snapshot.dynamicSaghaRateEgp >= 10
+      ? snapshot.dynamicSaghaRateEgp
+      : null;
   const activeDynamicDelta = Number(snapshot?.dynamicSaghaDeltaEgp ?? 0);
-  const saghaUsdEgp = isDynamicMode
-    ? liveBankUsd + activeDynamicDelta
-    : snapshot?.gap?.saghaUsdEgp !== null && snapshot?.gap?.saghaUsdEgp !== undefined
-      ? snapshot.gap.saghaUsdEgp
-      : liveXauUsd > 0 && local24Sell > 0
-        ? (local24Sell * TROY_OUNCE_GRAMS) / liveXauUsd
-        : liveBankUsd;
-  const saghaDollarDelta = isDynamicMode
-    ? activeDynamicDelta
-    : snapshot?.gap?.saghaDollarDeltaEgp !== null && snapshot?.gap?.saghaDollarDeltaEgp !== undefined
-      ? snapshot.gap.saghaDollarDeltaEgp
-      : saghaUsdEgp - liveBankUsd;
+  const saghaUsdEgp = isGlobalFallback
+    ? liveBankUsd
+    : isDynamicMode
+      ? activeDynamicRate !== null
+        ? activeDynamicRate
+        : liveBankUsd + activeDynamicDelta
+      : snapshot?.gap?.saghaUsdEgp !== null && snapshot?.gap?.saghaUsdEgp !== undefined
+        ? snapshot.gap.saghaUsdEgp
+        : liveXauUsd > 0 && local24Sell > 0
+          ? (local24Sell * TROY_OUNCE_GRAMS) / liveXauUsd
+          : liveBankUsd;
+  const saghaDollarDelta = isGlobalFallback
+    ? 0
+    : isDynamicMode
+      ? Math.round((saghaUsdEgp - liveBankUsd) * 100) / 100
+      : snapshot?.gap?.saghaDollarDeltaEgp !== null && snapshot?.gap?.saghaDollarDeltaEgp !== undefined
+        ? snapshot.gap.saghaDollarDeltaEgp
+        : saghaUsdEgp - liveBankUsd;
 
-  const parsedDraftDelta = Number.isFinite(Number(deltaInput)) ? Number(deltaInput) : 0;
+  const hasDraftRateInput =
+    rateInput.trim() !== '' && Number.isFinite(Number(rateInput)) && Number(rateInput) >= 10;
   const parsedDraftSpread = Number.isFinite(Number(spread21Input)) ? Math.max(0, Math.round(Number(spread21Input))) : 20;
-  const draftSaghaUsd = Math.max(1, liveBankUsd + parsedDraftDelta);
-  const draft24 = liveXauUsd > 0 ? Math.round((liveXauUsd * draftSaghaUsd) / TROY_OUNCE_GRAMS) : 0;
+  const draftSaghaUsd = hasDraftRateInput
+    ? Math.max(10, Math.min(250, Number(rateInput)))
+    : liveBankUsd;
+  const draft24 = liveXauUsd > 0 && draftSaghaUsd > 0 ? Math.round((liveXauUsd * draftSaghaUsd) / TROY_OUNCE_GRAMS) : 0;
   const draft21 = Math.round((draft24 * 21) / 24);
-  const draftGap21 = draft21 > 0 && fair21 > 0 ? Math.round(draft21 - fair21) : 0;
+  const draftGap21 = hasDraftRateInput && draft21 > 0 && fair21 > 0 ? Math.round(draft21 - fair21) : 0;
 
-  const handleSaveQuickDelta = async (overrideVal?: number) => {
-    const val = overrideVal !== undefined ? overrideVal : Number(deltaInput);
-    if (!Number.isFinite(val) || val < -15 || val > 25) {
-      setSaveFeedback({
-        type: 'err',
-        text: isAr ? 'أدخل رقماً صحيحاً بين -15 و +25 ج.م' : 'Enter a delta between -15 and +25 EGP',
-      });
-      return;
+  const handleSaveQuickDelta = async (overrideVal?: number | null) => {
+    let payloadRate: number | null = null;
+    if (overrideVal !== undefined) {
+      payloadRate = overrideVal;
+    } else if (rateInput.trim() === '') {
+      payloadRate = null;
+    } else {
+      const val = Number(rateInput);
+      if (!Number.isFinite(val) || val < 10 || val > 250) {
+        setSaveFeedback({
+          type: 'err',
+          text: isAr
+            ? 'أدخل سعر دولار صاغة بين 10 و 250 ج.م أو اتركه فارغاً للسعر الرسمي العالمي'
+            : 'Enter a Sagha USD rate between 10 and 250 EGP, or clear for Official Global Price',
+        });
+        return;
+      }
+      payloadRate = Math.round(val * 100) / 100;
     }
+
     setSavingDelta(true);
     setSaveFeedback(null);
     try {
       const res = await localGoldApi.updateSaghaDollarDelta({
-        saghaDollarDeltaEgp: Math.round(val * 100) / 100,
+        saghaDollarRateEgp: payloadRate,
         saghaBuySpread21Egp: parsedDraftSpread,
       });
       if (!res?.success) {
@@ -188,12 +240,18 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
         });
         return;
       }
-      setDeltaInput(String(res.config?.saghaDollarDeltaEgp ?? val));
+      const savedRate = res.config?.saghaDollarRateEgp ?? payloadRate;
+      setRateInput(savedRate !== null && savedRate !== undefined ? String(savedRate) : '');
       setSaveFeedback({
         type: 'ok',
-        text: isAr
-          ? `تم التحديث فوراً! فرق دولار الصاغة الآن ${val > 0 ? '+' : ''}${val.toFixed(2)} ج.م`
-          : `Saved! Sagha USD delta is now ${val > 0 ? '+' : ''}${val.toFixed(2)} EGP`,
+        text:
+          savedRate === null
+            ? isAr
+              ? 'تمت إزالة دولار الصاغة — السعر الرسمي العالمي الحي مفعّل الآن تلقائياً!'
+              : 'Cleared! Now tracking live Official Global Price automatically.'
+            : isAr
+              ? `تم التحديث فوراً! الأسعار تتحرك الآن على دولار الصاغة (${Number(savedRate).toFixed(2)} ج.م)`
+              : `Saved! Now tracking Sagha USD (${Number(savedRate).toFixed(2)} EGP)`,
       });
       setTimeout(() => {
         setSaveFeedback(null);
@@ -206,11 +264,10 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
 
   const handleDeriveFrom21K = () => {
     const t21 = Number(target21Input);
-    if (!Number.isFinite(t21) || t21 < 500 || liveXauUsd <= 500 || liveBankUsd <= 5) return;
+    if (!Number.isFinite(t21) || t21 < 500 || liveXauUsd <= 500) return;
     const implied24 = (t21 * 24) / 21;
-    const impliedUsd = (implied24 * TROY_OUNCE_GRAMS) / liveXauUsd;
-    const delta = Math.round((impliedUsd - liveBankUsd) * 100) / 100;
-    setDeltaInput(String(Math.max(-15, Math.min(25, delta))));
+    const impliedUsd = Math.round(((implied24 * TROY_OUNCE_GRAMS) / liveXauUsd) * 100) / 100;
+    setRateInput(Math.max(10, Math.min(250, impliedUsd)).toFixed(2));
   };
 
   const isHigherLocal = gap21Egp > 5;
@@ -249,8 +306,8 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
                     ? snapshot?.modeLabelAr || 'صاغة حي'
                     : snapshot?.modeLabelEn || 'Live Sagha'
                   : isAr
-                    ? 'مرجع عالمي حي'
-                    : 'Live Global Parity'}
+                    ? 'مرجع عالمي رسمي حي'
+                    : 'Live Official Global'}
               </span>
             </span>
           </div>
@@ -273,7 +330,7 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
               className="gpl-gold3d-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black cursor-pointer"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{isAr ? 'ضبط فرق دولار الصاغة' : 'Adjust Sagha USD'}</span>
+              <span>{isAr ? 'تحديد دولار الصاغة' : 'Set Sagha USD'}</span>
             </button>
           )}
           <button
@@ -295,7 +352,7 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
         </div>
       </div>
 
-      {/* Admin-Only Inline 1-Click Dynamic Sagha Dollar Offset Control */}
+      {/* Admin-Only Inline 1-Click Direct Sagha Dollar Rate Control */}
       {isAdmin && editorOpen && (
         <div className="rounded-2xl bg-white/85 dark:bg-[#151310]/90 border-2 border-[#C99B35]/60 p-3.5 sm:p-4 space-y-3 shadow-[0_12px_30px_rgba(180,132,32,0.14)]">
           <div className="flex items-center justify-between gap-2">
@@ -303,8 +360,8 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
               <SlidersHorizontal className="w-3.5 h-3.5" />
               <span>
                 {isAr
-                  ? 'تحكم الأدمن السريع — فرق دولار الصاغة عن الدولار البنكي (تحرك تلقائي 24/7)'
-                  : 'Admin Quick Control — Dynamic Sagha USD Offset'}
+                  ? 'تحكم الأدمن السريع — سعر دولار الصاغة (أو إزالته للسعر الرسمي العالمي)'
+                  : 'Admin Quick Control — Direct Sagha USD Rate'}
               </span>
             </div>
             <button
@@ -316,22 +373,31 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
             </button>
           </div>
 
-          {/* Preset Pills */}
+          {/* Preset Pills relative to live Bank USD */}
           <div className="flex flex-wrap gap-1.5" dir="ltr">
-            {[-1, -0.5, 0, 0.5, 1, 1.5, 2, 3].map((p) => {
-              const active = Math.abs(parsedDraftDelta - p) < 0.01;
+            {[-0.5, 0.5, 1, 1.5, 2, 3].map((offset) => {
+              const target = liveBankUsd > 0 ? Math.round((liveBankUsd + offset) * 100) / 100 : null;
+              const active =
+                target !== null &&
+                rateInput.trim() !== '' &&
+                Math.abs(Number(rateInput) - target) < 0.02;
               return (
                 <button
-                  key={p}
+                  key={offset}
                   type="button"
-                  onClick={() => setDeltaInput(String(p))}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-black gp-num cursor-pointer transition-all ${
+                  disabled={target === null}
+                  onClick={() => {
+                    if (target !== null) setRateInput(target.toFixed(2));
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-black gp-num cursor-pointer transition-all disabled:opacity-50 ${
                     active
                       ? 'gpl-gold3d-btn'
                       : 'gpl-crystal-pill text-[#18181B] dark:text-[#FFFDF7]'
                   }`}
                 >
-                  {p > 0 ? `+${p.toFixed(2)}` : p.toFixed(2)}
+                  {target !== null
+                    ? `${target.toFixed(2)} (${offset > 0 ? '+' : ''}${offset})`
+                    : `${offset > 0 ? '+' : ''}${offset}`}
                 </button>
               );
             })}
@@ -341,12 +407,17 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="space-y-1">
               <label className="text-[10.5px] font-extrabold text-[#57534E] dark:text-[#D9D1C0] block">
-                {isAr ? 'الفرق بين دولار الصاغة والبنك (ج.م)' : 'Sagha vs Bank USD Delta (EGP)'}
+                {isAr ? 'سعر دولار الصاغة (ج.م)' : 'Sagha USD Rate (EGP)'}
               </label>
               <div className="flex items-center gap-1" dir="ltr">
                 <button
                   type="button"
-                  onClick={() => setDeltaInput(String(Math.round((parsedDraftDelta - 0.25) * 100) / 100))}
+                  onClick={() => {
+                    const base = rateInput.trim() !== '' && Number.isFinite(Number(rateInput))
+                      ? Number(rateInput)
+                      : liveBankUsd || 50;
+                    setRateInput(Math.max(10, Math.round((base - 0.25) * 100) / 100).toFixed(2));
+                  }}
                   className="gpl-crystal-pill px-2 py-1.5 rounded-lg text-[11px] font-black text-[#18181B] cursor-pointer"
                 >
                   -0.25
@@ -354,15 +425,22 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
                 <input
                   type="number"
                   step="0.05"
-                  min="-15"
-                  max="25"
-                  value={deltaInput}
-                  onChange={(e) => setDeltaInput(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1E1C18] border border-[#C99B35]/50 text-xs font-black gp-num text-center text-[#141416] dark:text-[#FFFDF7] outline-none"
+                  min="10"
+                  max="250"
+                  data-testid="gap-card-sagha-rate-input"
+                  placeholder={isAr ? 'فارغ = الرسمي العالمي' : 'Empty = Official Global'}
+                  value={rateInput}
+                  onChange={(e) => setRateInput(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#1E1C18] border border-[#C99B35]/50 text-xs font-black gp-num text-center text-[#141416] dark:text-[#FFFDF7] outline-none placeholder:text-[10px] placeholder:font-normal"
                 />
                 <button
                   type="button"
-                  onClick={() => setDeltaInput(String(Math.round((parsedDraftDelta + 0.25) * 100) / 100))}
+                  onClick={() => {
+                    const base = rateInput.trim() !== '' && Number.isFinite(Number(rateInput))
+                      ? Number(rateInput)
+                      : liveBankUsd || 50;
+                    setRateInput(Math.min(250, Math.round((base + 0.25) * 100) / 100).toFixed(2));
+                  }}
                   className="gpl-crystal-pill px-2 py-1.5 rounded-lg text-[11px] font-black text-[#18181B] cursor-pointer"
                 >
                   +0.25
@@ -415,7 +493,7 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
             <div className="text-[11px] font-bold text-[#4A4742] dark:text-[#D9D1C0]">
               {isAr ? (
                 <>
-                  معاينة فورية: دولار الصاغة{' '}
+                  معاينة فورية: {hasDraftRateInput ? 'دولار الصاغة' : 'دولار البنك'}{' '}
                   <strong dir="ltr" className="gp-num text-[#7B5610] dark:text-[#F3DC96]">
                     {draftSaghaUsd.toFixed(2)} ج.م
                   </strong>{' '}
@@ -430,7 +508,7 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
                 </>
               ) : (
                 <>
-                  Preview: Sagha USD <strong>{draftSaghaUsd.toFixed(2)}</strong> · 21K:{' '}
+                  Preview: {hasDraftRateInput ? 'Sagha USD' : 'Bank USD'} <strong>{draftSaghaUsd.toFixed(2)}</strong> · 21K:{' '}
                   <strong>{fmtNum(draft21, 0)} EGP</strong> · Gap:{' '}
                   <strong>{fmtSigned(draftGap21, 0)} EGP</strong>
                 </>
@@ -441,22 +519,30 @@ export const EgyptFairPriceGapCard: React.FC<EgyptFairPriceGapCardProps> = ({ on
               <button
                 type="button"
                 disabled={savingDelta}
+                data-testid="gap-card-clear-rate-btn"
                 onClick={() => {
-                  setDeltaInput('0');
-                  void handleSaveQuickDelta(0);
+                  setRateInput('');
+                  void handleSaveQuickDelta(null);
                 }}
                 className="gpl-crystal-pill px-3 py-1.5 rounded-full text-[11px] font-extrabold text-[#57534E] cursor-pointer"
               >
-                {isAr ? 'تصفير (0)' : 'Reset (0)'}
+                {isAr ? 'إزالة (السعر الرسمي العالمي)' : 'Clear (Official Global)'}
               </button>
               <button
                 type="button"
                 disabled={savingDelta}
+                data-testid="gap-card-save-rate-btn"
                 onClick={() => void handleSaveQuickDelta()}
                 className="gpl-gold3d-btn inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[11.5px] font-black cursor-pointer"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>{savingDelta ? (isAr ? 'جاري الحفظ...' : 'Saving...') : isAr ? 'حفظ وتطبيق فوراً' : 'Apply Now'}</span>
+                <span>
+                  {savingDelta
+                    ? isAr ? 'جاري الحفظ...' : 'Saving...'
+                    : rateInput.trim() === ''
+                      ? isAr ? 'اعتماد الرسمي العالمي' : 'Use Official Global'
+                      : isAr ? 'حفظ وتطبيق فوراً' : 'Apply Now'}
+                </span>
               </button>
             </div>
           </div>
