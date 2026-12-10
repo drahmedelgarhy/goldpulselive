@@ -1,0 +1,9 @@
+Gold Pulse Live ofrece el precio del oro en vivo al segundo (XAU/USD), plata (XAG/USD), divisas y Bitcoin (BTC), junto con cotizaciones locales de oro 24K, 22K, 21K y 18K en más de 63 países.
+
+Funciones principales:
+• Cotización al segundo de Oro (XAU/USD), Plata, EUR/USD y Bitcoin.
+• Precios por quilate (24K, 22K, 21K, 18K, 14K) y tablas por peso (1g a 1kg).
+• 17 calculadoras de precisión para lingotes, monedas, comisiones y Zakat de oro.
+• Gráficos interactivos en vivo, análisis técnico, portafolio personal y alertas instantáneas.
+
+Soporte: support@goldpulselive.com | Web: https://goldpulselive.com

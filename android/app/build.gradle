@@ -1,0 +1,115 @@
+apply plugin: 'com.android.application'
+
+def keystoreProps = new Properties()
+def candidateKeystoreFiles = [
+    new File(System.getProperty("user.home"), "GoldPulseLive-Keys/keystore.properties"),
+    rootProject.file("keystore.properties")
+]
+for (File f : candidateKeystoreFiles) {
+    if (f.exists()) {
+        f.withInputStream { keystoreProps.load(it) }
+        break
+    }
+}
+
+def releaseStoreFilePath = System.getenv("GPL_KEYSTORE_PATH") ?: keystoreProps.getProperty("storeFile")
+def releaseStorePassword = System.getenv("GPL_KEYSTORE_PASS") ?: keystoreProps.getProperty("storePassword")
+def releaseKeyAlias = System.getenv("GPL_KEY_ALIAS") ?: keystoreProps.getProperty("keyAlias")
+def releaseKeyPassword = System.getenv("GPL_KEY_PASS") ?: keystoreProps.getProperty("keyPassword")
+def hasReleaseSigning = releaseStoreFilePath && new File(releaseStoreFilePath).exists() && releaseStorePassword && releaseKeyAlias && releaseKeyPassword
+
+android {
+    namespace = "com.goldpulselive.live"
+    compileSdk = rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId "com.goldpulselive.live"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    // 16 KB Page-Size alignment compatibility (Android 15+ / Google Play requirement)
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFilePath)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    flavorDimensions += "store"
+    productFlavors {
+        play {
+            dimension "store"
+            applicationId "com.goldpulselive.live"
+            buildConfigField "String", "STORE_CHANNEL", '"play"'
+            buildConfigField "boolean", "GMS_REQUIRED", "true"
+        }
+        appgallery {
+            dimension "store"
+            applicationId "com.goldpulselive.live"
+            buildConfigField "String", "STORE_CHANNEL", '"appgallery"'
+            buildConfigField "boolean", "GMS_REQUIRED", "false"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+repositories {
+    flatDir {
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+// Apply google-services safely when google-services.json is present (non-fatal on HMS-only devices at runtime)
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.exists() && servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch (Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied.")
+}

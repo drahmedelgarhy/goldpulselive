@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.goldpulselive.app',
+  appId: 'com.goldpulselive.live',
   appName: 'نبض الذهب مباشر',
   webDir: 'dist',
   server: {

@@ -1,0 +1,65 @@
+{
+  "bundleId": "com.goldpulselive.app",
+  "primaryLocale": "ar",
+  "secondaryLocale": "en-US",
+  "website": "https://goldpulselive.com",
+  "supportEmail": "support@goldpulselive.com",
+  "privacyPolicyUrl": "https://goldpulselive.com/privacy",
+  "termsUrl": "https://goldpulselive.com/terms",
+  "accountDeletionUrl": "https://goldpulselive.com/delete-account",
+  "appleAppStore": {
+    "defaultLocale": "ar-SA",
+    "ar-SA": {
+      "name": "نبض الذهب مباشر - سعر الذهب",
+      "nameLength": 27,
+      "subtitle": "سعر الذهب بالثانية وعيار 21",
+      "subtitleLength": 27,
+      "keywords": "سعر الذهب,الذهب اليوم,مصر,السعودية,الامارات,عيار21,عيار24,دولار الصاغة,سبائك,جنيه ذهب,فضة,بيتكوين",
+      "keywordsLength": 97,
+      "description": "نبض الذهب مباشر - سعر الذهب بالثانية لحظة بلحظة في مصر والسعودية والإمارات وأكثر من 63 دولة حول العالم بدقة فائقة وتصميم بلوري فائق السرعة.\n\nتابع لحظياً دون تأخير:\n• سعر الذهب بالثانية (XAU/USD) والفضة (XAG/USD) والدولار واليورو والبيتكوين (BTC).\n• أسعار الذهب اليوم في مصر: عيار 24، عيار 22، عيار 21، عيار 18، عيار 14، وسعر الجنيه الذهب بالعملة المحلية والدولار.\n• مؤشر الفجوة السعرية ودولار الصاغة في مصر: اعرف الفارق بين سعر الصاغة المحلي والسعر الرسمي العالمي وسعر التحوط المضمّن فورياً.\n• أسعار الذهب في السعودية والإمارات والكويت وقطر والبحرين وعُمان والأردن والعراق والمغرب و60+ دولة.\n• حاسبة أسعار السبائك والجنيهات والأوزان المخصصة (1 جم حتى 1 كجم) مع بطاقة مشاركة أنيقة عبر واتساب وتيليجرام.\n• حاسبة الذهب والمصنعية والدمغة + حاسبة زكاة الذهب الشرعية المعتمدة (نصاب 85 جرام عيار 24 بنسبة 2.5%).\n• التحليل الفني المباشر ومؤشرات السوق والرسوم البيانية التفاعلية + محفظتك الشخصية + تنبيهات الأسعار الفورية.\n\nالدعم: support@goldpulselive.com | الموقع: https://goldpulselive.com | الخصوصية: https://goldpulselive.com/privacy"
+    },
+    "en-US": {
+      "name": "Gold Pulse Live - Gold price",
+      "nameLength": 28,
+      "subtitle": "Live 24K & 21K Spot Gold Rates",
+      "subtitleLength": 30,
+      "keywords": "gold price,live gold,xauusd,24k,21k,egypt gold,saudi gold,uae gold,bullion,silver,zakat,calculator",
+      "keywordsLength": 98,
+      "description": "Gold Pulse Live tracks real-time spot gold prices (XAU/USD), silver (XAG/USD), forex rates, and Bitcoin (BTC) alongside live local gold prices in Egypt, Saudi Arabia, UAE, and 63+ countries.\n\nKey Features:\n• Per-second global Gold (XAU/USD), Silver, Forex (USD/EGP, EUR/USD) & Bitcoin tracking.\n• Live Egypt gold prices (24K, 22K, 21K, 18K, 14K & Gold Pound) + Egypt Fair Price Gap & Implied Sagha Dollar monitor.\n• Instant multi-country gold & gram weight tables for Saudi Arabia, UAE, Kuwait, Qatar, Jordan, Bahrain, Oman & 60+ countries.\n• Making-fee, bullion & Islamic Gold Zakat (85g 24K Nisab, 2.5%) calculators.\n• Live interactive multi-asset charts, technical analysis, personal gold portfolio & instant price alerts.\n\nSupport: support@goldpulselive.com | Web: https://goldpulselive.com | Privacy: https://goldpulselive.com/privacy"
+    }
+  },
+  "googlePlay": {
+    "defaultLocale": "ar",
+    "ar": {
+      "appName": "نبض الذهب مباشر - سعر الذهب",
+      "appNameLength": 27,
+      "shortDescription": "نبض الذهب مباشر - سعر الذهب بالثانية في مصر والسعودية والإمارات وعيار 21 لحظياً",
+      "shortDescriptionLength": 79
+    },
+    "en-US": {
+      "appName": "Gold Pulse Live - Gold price",
+      "appNameLength": 28,
+      "shortDescription": "Live gold price per second in Egypt, KSA, UAE & world, XAU/USD & calculators",
+      "shortDescriptionLength": 76
+    },
+    "dataSafety": {
+      "accountDeletionUrl": "https://goldpulselive.com/delete-account",
+      "financialFeaturesDeclaration": "Informational live market prices, bullion/zakat calculators, and personal portfolio tracking only. No loans, no brokerage, no real-money trading execution."
+    }
+  },
+  "huaweiAppGallery": {
+    "defaultLocale": "ar-EG",
+    "ar": {
+      "appName": "نبض الذهب مباشر - سعر الذهب بالثانية",
+      "appNameLength": 36,
+      "briefIntroduction": "سعر الذهب بالثانية في مصر والسعودية والإمارات وعيار 21 ودولار الصاغة وحاسباته",
+      "briefLength": 77
+    },
+    "en-US": {
+      "appName": "Gold Pulse Live - Gold price",
+      "appNameLength": 28,
+      "briefIntroduction": "Live per-second gold prices in Egypt, Saudi Arabia, UAE, 24K/21K, silver & BTC",
+      "briefLength": 78
+    }
+  }
+}

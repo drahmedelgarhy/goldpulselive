@@ -1,0 +1,10 @@
+Gold Pulse Live affiche le cours de l’or en temps réel (XAU/USD), l’argent (XAG/USD), les devises et le Bitcoin (BTC), ainsi que le prix du gramme d’or 24K, 22K, 21K et 18K dans plus de 63 pays (Maroc, Algérie, Tunisie, France, Égypte, Arabie Saoudite, Émirats et monde).
+
+Fonctionnalités clés :
+• Cours mondial de l’or (XAU/USD), argent, EUR/USD et Bitcoin actualisés en continu.
+• Prix par carat (24K, 22K, 21K, 18K, 14K) et tableaux de poids (1g à 1kg).
+• Indicateur exclusif d’écart de prix et dollar local en Égypte.
+• 17 calculatrices : lingots, frais de fabrication et calculatrice de Zakat sur l’or (85g 24K à 2,5%).
+• Graphiques interactifs, analyse technique en direct, portefeuille personnel et alertes de prix.
+
+Support : support@goldpulselive.com | Web : https://goldpulselive.com

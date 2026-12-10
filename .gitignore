@@ -44,9 +44,16 @@ android/app/release/
 android/captures/
 android/.idea/
 android/app/google-services.json
+android/app/src/*/google-services.json
 android/app/agconnect-services.json
+android/app/src/*/agconnect-services.json
+release-artifacts/
+resources/stores/localized/
+resources/stores/screenshots/
 ios/App/Pods/
 ios/App/build/
+ios/App/App/public/
+android/app/src/main/assets/public/
 ios/App/App/GoogleService-Info.plist
 *.apk
 *.aab

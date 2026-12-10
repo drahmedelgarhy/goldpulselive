@@ -3,69 +3,88 @@ import path from 'path';
 import sharp from 'sharp';
 
 const root = process.cwd();
-const emblemSvgPath = path.join(root, 'public', 'brand', 'goldpulselive-emblem.svg');
-const ogSvgPath = path.join(root, 'public', 'brand', 'goldpulselive-og.svg');
+const masterLogoPath = path.join(root, 'public', 'brand', 'goldpulselive-master-logo.jpg');
 
-const emblemSvg = fs.readFileSync(emblemSvgPath);
-const ogSvg = fs.readFileSync(ogSvgPath);
+// Exact symmetrical crystal squircle bounds on 1024x1024 master image (excluding outer studio drop shadow)
+const CROP_TIGHT = { left: 204, top: 199, width: 616, height: 616 };
+const CROP_FULL_BLEED = { left: 178, top: 173, width: 668, height: 668 };
 
-async function buildIcon(size, outPath, opts = {}) {
-  const { bg, format = 'png' } = opts;
-  fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  let pipeline = sharp(emblemSvg, { density: 300 }).resize(size, size, { fit: 'contain', background: bg || { r: 0, g: 0, b: 0, alpha: 0 } });
-  if (bg) {
-    pipeline = pipeline.flatten({ background: bg });
-  }
-  if (format === 'webp') {
-    await pipeline.webp({ quality: 92 }).toFile(outPath);
-  } else {
-    await pipeline.png({ compressionLevel: 9 }).toFile(outPath);
-  }
+async function buildTransparentCutoutBuffer(size = 1024) {
+  // Smooth squircle alpha mask matching the outer 3D crystal bevel cleanly (zero white corner artifacts)
+  const radius = Math.round(size * 0.215);
+  const maskSvg = Buffer.from(
+    `<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg">` +
+      `<rect x="0" y="0" width="${size}" height="${size}" rx="${radius}" ry="${radius}" fill="#ffffff"/>` +
+      `</svg>`
+  );
+
+  const cropped = await sharp(masterLogoPath)
+    .extract(CROP_TIGHT)
+    .resize(size, size, { kernel: 'lanczos3' })
+    .ensureAlpha()
+    .png()
+    .toBuffer();
+
+  return sharp(cropped)
+    .composite([{ input: maskSvg, blend: 'dest-in' }])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+}
+
+async function buildOpaqueStoreIconBuffer(size = 1024) {
+  // Opaque 3-channel RGB (no alpha channel) for Apple App Store & full-bleed store listings
+  return sharp(masterLogoPath)
+    .extract(CROP_FULL_BLEED)
+    .resize(size, size, { kernel: 'lanczos3' })
+    .flatten({ background: { r: 250, g: 249, b: 246 } })
+    .removeAlpha()
+    .png({ compressionLevel: 9 })
+    .toBuffer();
 }
 
 async function buildIco(png32Path, outIcoPath) {
   const pngBuf = fs.readFileSync(png32Path);
-  // Standard single-image PNG-in-ICO container (supported by all modern browsers & Windows)
   const header = Buffer.alloc(6);
-  header.writeUInt16LE(0, 0); // reserved
-  header.writeUInt16LE(1, 2); // type = icon
-  header.writeUInt16LE(1, 4); // count = 1
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(1, 4);
 
   const entry = Buffer.alloc(16);
-  entry.writeUInt8(32, 0); // width
-  entry.writeUInt8(32, 1); // height
-  entry.writeUInt8(0, 2);  // color count
-  entry.writeUInt8(0, 3);  // reserved
-  entry.writeUInt16LE(1, 4); // planes
-  entry.writeUInt16LE(32, 6); // bit count
-  entry.writeUInt32LE(pngBuf.length, 8); // bytes in res
-  entry.writeUInt32LE(22, 12); // image offset
+  entry.writeUInt8(32, 0);
+  entry.writeUInt8(32, 1);
+  entry.writeUInt8(0, 2);
+  entry.writeUInt8(0, 3);
+  entry.writeUInt16LE(1, 4);
+  entry.writeUInt16LE(32, 6);
+  entry.writeUInt32LE(pngBuf.length, 8);
+  entry.writeUInt32LE(22, 12);
 
   fs.writeFileSync(outIcoPath, Buffer.concat([header, entry, pngBuf]));
 }
 
-async function buildPaddedCanvasIcon(size, emblemSize, outPath, opts = {}) {
+async function writeResized(buf, size, outPath, opts = {}) {
+  const { format = 'png', bg, opaque = false } = opts;
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  let p = sharp(buf).resize(size, size, { kernel: 'lanczos3' });
+  if (bg) p = p.flatten({ background: bg });
+  if (opaque) p = p.removeAlpha();
+  if (format === 'webp') {
+    await p.webp({ quality: 94 }).toFile(outPath);
+  } else {
+    await p.png({ compressionLevel: 9 }).toFile(outPath);
+  }
+}
+
+async function buildPaddedCanvas(emblemBuf, canvasSize, emblemSize, outPath, opts = {}) {
   const { bg, opaque = false } = opts;
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  const emblemPng = await sharp(emblemSvg, { density: 300 })
-    .resize(emblemSize, emblemSize, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .png()
-    .toBuffer();
-
+  const resized = await sharp(emblemBuf).resize(emblemSize, emblemSize, { kernel: 'lanczos3' }).png().toBuffer();
   const canvasBg = bg || { r: 0, g: 0, b: 0, alpha: 0 };
-  let pipeline = sharp({
-    create: {
-      width: size,
-      height: size,
-      channels: 4,
-      background: canvasBg,
-    },
-  }).composite([{ input: emblemPng, gravity: 'center' }]);
-
-  if (opaque && bg) {
-    pipeline = pipeline.flatten({ background: bg }).removeAlpha();
-  }
-  await pipeline.png({ compressionLevel: 9 }).toFile(outPath);
+  let p = sharp({
+    create: { width: canvasSize, height: canvasSize, channels: 4, background: canvasBg },
+  }).composite([{ input: resized, gravity: 'center' }]);
+  if (opaque && bg) p = p.flatten({ background: bg }).removeAlpha();
+  await p.png({ compressionLevel: 9 }).toFile(outPath);
 }
 
 async function main() {
@@ -73,75 +92,54 @@ async function main() {
   const resourcesDir = path.join(root, 'resources');
   const storesDir = path.join(resourcesDir, 'stores');
   const whiteBg = { r: 255, g: 255, b: 255 };
-  const darkBg = { r: 18, g: 16, b: 12 };
-  const ogBg = { r: 255, g: 253, b: 247 };
+  const marbleBg = { r: 250, g: 248, b: 244 };
+  const darkBg = { r: 11, g: 11, b: 13 };
 
-  // Pure transparent emblem cutouts
-  await buildIcon(512, path.join(pub, 'brand', 'goldpulselive-emblem.png'));
-  await buildIcon(512, path.join(pub, 'brand', 'goldpulselive-emblem.webp'), { format: 'webp' });
-  await buildIcon(128, path.join(pub, 'brand', 'goldpulselive-emblem-sm.webp'), { format: 'webp' });
+  const cutout1024 = await buildTransparentCutoutBuffer(1024);
+  const opaque1024 = await buildOpaqueStoreIconBuffer(1024);
 
-  // Editorial cover seal & legacy fallback asset aliases (replaced with new GoldPulse Live emblem!)
-  await buildIcon(128, path.join(pub, 'assets', 'goldprice', 'goldprice-gp-icon-sm.webp'), { format: 'webp' });
-  await buildIcon(256, path.join(pub, 'assets', 'goldprice', 'processed', 'goldprice-gp-icon.png'));
+  // 1. Web Header, Footer & Brand Logo Cutouts (True Transparent Squircle!)
+  await writeResized(cutout1024, 512, path.join(pub, 'brand', 'goldpulselive-emblem.png'));
+  await writeResized(cutout1024, 512, path.join(pub, 'brand', 'goldpulselive-emblem.webp'), { format: 'webp' });
+  await writeResized(cutout1024, 160, path.join(pub, 'brand', 'goldpulselive-emblem-sm.webp'), { format: 'webp' });
+  await writeResized(cutout1024, 512, path.join(pub, 'logo-goldpulselive.png'));
 
-  // Favicons & PWA App Icons on pure luminous white
-  await buildIcon(16, path.join(pub, 'favicon-16x16.png'));
-  await buildIcon(32, path.join(pub, 'favicon-32x32.png'));
-  await buildIcon(48, path.join(pub, 'favicon-48x48.png'));
+  // Legacy editorial/seal aliases synced to new logo
+  await writeResized(cutout1024, 128, path.join(pub, 'assets', 'goldprice', 'goldprice-gp-icon-sm.webp'), { format: 'webp' });
+  await writeResized(cutout1024, 256, path.join(pub, 'assets', 'goldprice', 'processed', 'goldprice-gp-icon.png'));
+
+  // 2. Favicons & PWA App Icons
+  await writeResized(cutout1024, 16, path.join(pub, 'favicon-16x16.png'));
+  await writeResized(cutout1024, 32, path.join(pub, 'favicon-32x32.png'));
+  await writeResized(cutout1024, 48, path.join(pub, 'favicon-48x48.png'));
   await buildIco(path.join(pub, 'favicon-32x32.png'), path.join(pub, 'favicon.ico'));
-  await buildIcon(180, path.join(pub, 'apple-touch-icon.png'), { bg: whiteBg });
-  await buildIcon(192, path.join(pub, 'icon-192.png'), { bg: whiteBg });
-  await buildIcon(512, path.join(pub, 'icon-512.png'), { bg: whiteBg });
+  await writeResized(opaque1024, 180, path.join(pub, 'apple-touch-icon.png'), { opaque: true });
+  await writeResized(cutout1024, 192, path.join(pub, 'icon-192.png'));
+  await writeResized(cutout1024, 512, path.join(pub, 'icon-512.png'));
 
-  // Open Graph Share Banner (1200x630 Pure White & Radiant Gold)
-  await sharp(ogSvg, { density: 180 })
-    .resize(1200, 630)
-    .png({ compressionLevel: 9 })
-    .toFile(path.join(pub, 'og-goldpulselive.png'));
-
-  await sharp(ogSvg, { density: 180 })
-    .resize(1200, 630)
-    .webp({ quality: 92 })
-    .toFile(path.join(pub, 'og-goldpulselive.webp'));
-
-  // Capacitor Assets Source Pack (resources/ for @capacitor/assets generate --ios --android)
-  await buildPaddedCanvasIcon(1024, 860, path.join(resourcesDir, 'icon.png'), { bg: whiteBg, opaque: true });
-  await buildIcon(1024, path.join(resourcesDir, 'icon-only.png'));
-  await buildPaddedCanvasIcon(1024, 660, path.join(resourcesDir, 'icon-foreground.png'));
+  // 3. Capacitor Native Assets (resources/ for @capacitor/assets generate --ios --android)
+  fs.mkdirSync(resourcesDir, { recursive: true });
+  fs.writeFileSync(path.join(resourcesDir, 'icon.png'), opaque1024);
+  fs.writeFileSync(path.join(resourcesDir, 'icon-only.png'), cutout1024);
+  // Safe-zone Android Adaptive Icon foreground (66% inside 1024x1024 so round/squircle launchers never clip crystal bezel)
+  await buildPaddedCanvas(cutout1024, 1024, 672, path.join(resourcesDir, 'icon-foreground.png'));
   await sharp({
-    create: { width: 1024, height: 1024, channels: 3, background: whiteBg },
+    create: { width: 1024, height: 1024, channels: 3, background: marbleBg },
   })
     .png({ compressionLevel: 9 })
     .toFile(path.join(resourcesDir, 'icon-background.png'));
-  await buildPaddedCanvasIcon(2732, 640, path.join(resourcesDir, 'splash.png'), { bg: whiteBg, opaque: true });
-  await buildPaddedCanvasIcon(2732, 640, path.join(resourcesDir, 'splash-dark.png'), { bg: darkBg, opaque: true });
+  await buildPaddedCanvas(cutout1024, 2732, 680, path.join(resourcesDir, 'splash.png'), { bg: whiteBg, opaque: true });
+  await buildPaddedCanvas(cutout1024, 2732, 680, path.join(resourcesDir, 'splash-dark.png'), { bg: darkBg, opaque: true });
 
-  // Store Submission Icon & Feature Graphic Pack (Apple App Store, Google Play, Huawei AppGallery)
-  await buildPaddedCanvasIcon(1024, 860, path.join(storesDir, 'app-store-icon-1024x1024.png'), {
-    bg: whiteBg,
-    opaque: true,
-  });
-  await buildPaddedCanvasIcon(512, 430, path.join(storesDir, 'google-play-icon-512x512.png'), {
-    bg: whiteBg,
-    opaque: true,
-  });
-  await buildPaddedCanvasIcon(512, 430, path.join(storesDir, 'huawei-appgallery-icon-512x512.png'), {
-    bg: whiteBg,
-    opaque: true,
-  });
-  await buildPaddedCanvasIcon(216, 182, path.join(storesDir, 'huawei-appgallery-icon-216x216.png'), {
-    bg: whiteBg,
-    opaque: true,
-  });
-  await sharp(ogSvg, { density: 180 })
-    .resize(1024, 500, { fit: 'contain', background: ogBg })
-    .flatten({ background: ogBg })
-    .removeAlpha()
-    .png({ compressionLevel: 9 })
-    .toFile(path.join(storesDir, 'google-play-feature-graphic-1024x500.png'));
+  // 4. Store Submission Icons (Apple App Store opaque RGB, Google Play, Huawei AppGallery)
+  fs.mkdirSync(storesDir, { recursive: true });
+  fs.writeFileSync(path.join(storesDir, 'app-store-icon-1024x1024.png'), opaque1024);
+  await writeResized(opaque1024, 512, path.join(storesDir, 'google-play-icon-512x512.png'), { opaque: true });
+  await writeResized(opaque1024, 512, path.join(storesDir, 'huawei-appgallery-icon-512x512.png'), { opaque: true });
+  await writeResized(opaque1024, 216, path.join(storesDir, 'huawei-appgallery-icon-216x216.png'), { opaque: true });
 
-  console.log('BRAND_ASSETS_BUILT_OK');
+  const meta = await sharp(path.join(storesDir, 'app-store-icon-1024x1024.png')).metadata();
+  console.log('BRAND_ASSETS_BUILT_OK', JSON.stringify({ appStoreIcon: { w: meta.width, h: meta.height, channels: meta.channels, hasAlpha: meta.hasAlpha } }));
 }
 
 main().catch((err) => {

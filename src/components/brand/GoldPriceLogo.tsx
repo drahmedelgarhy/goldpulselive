@@ -2,7 +2,9 @@ import React, { useId, useState, useEffect } from 'react';
 import { heroService } from '../../services/heroService';
 import { useAppConfig } from '../../providers/AppConfigProvider';
 import { resolveApiUrl } from '../../services/capacitorRuntimeBridge';
-import { Gold3DPulseMedallion } from './Gold3DAssets';
+
+const OFFICIAL_EMBLEM_WEBP = '/brand/goldpulselive-emblem.webp';
+const OFFICIAL_EMBLEM_PNG = '/brand/goldpulselive-emblem.png';
 
 export interface GoldPriceLogoProps {
   className?: string;
@@ -219,11 +221,19 @@ export const GoldPriceLogo: React.FC<GoldPriceLogoProps> = ({
             className="w-full h-full object-contain transition-transform duration-200 hover:scale-105"
           />
         ) : (
-          <GoldPulseEmblemSvg className="w-full h-full transition-transform duration-300 hover:scale-105 drop-shadow-[0_3px_10px_rgba(212,175,55,0.28)]" />
+          <picture className="w-full h-full block">
+            <source srcSet={OFFICIAL_EMBLEM_WEBP} type="image/webp" />
+            <img
+              src={OFFICIAL_EMBLEM_PNG}
+              alt={alt}
+              decoding="async"
+              className="w-full h-full object-contain transition-transform duration-300 hover:scale-105 drop-shadow-[0_4px_12px_rgba(20,16,8,0.22)]"
+            />
+          </picture>
         )}
         {showPulse && (
           <span
-            className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white bg-[#D4AF37] animate-pulse pointer-events-none shadow-[0_0_8px_rgba(212,175,55,0.7)]"
+            className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white bg-emerald-500 animate-pulse pointer-events-none shadow-[0_0_8px_rgba(16,185,129,0.75)]"
           />
         )}
       </div>
@@ -255,10 +265,18 @@ export const GoldPriceLogo: React.FC<GoldPriceLogoProps> = ({
       onClick={onClick}
       aria-label={alt}
     >
-      <div className="relative w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-full flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
-        <Gold3DPulseMedallion className="w-full h-full" />
+      <div className="relative w-10 h-10 sm:w-12 sm:h-12 shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
+        <picture className="w-full h-full block">
+          <source srcSet={OFFICIAL_EMBLEM_WEBP} type="image/webp" />
+          <img
+            src={OFFICIAL_EMBLEM_PNG}
+            alt={alt}
+            decoding="async"
+            className="w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(20,16,8,0.22)]"
+          />
+        </picture>
         {showPulse && (
-          <span className="absolute top-0 right-0 flex h-2.5 w-2.5">
+          <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-80" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 border-[1.5px] border-white" />
           </span>
