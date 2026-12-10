@@ -32,7 +32,6 @@ import { InteractiveGoldChart, type ChartMarketSymbol } from './InteractiveGoldC
 import { HomepageNewsSection } from '../news/HomepageNewsSection';
 import { DynamicCountryGoldBoard } from './DynamicCountryGoldBoard';
 import { LivePortfolioHomeWidget } from './LivePortfolioHomeWidget';
-import { LiveRetentionTopBar } from './LiveRetentionTopBar';
 import { SmartOpportunityAlertsBar } from './SmartOpportunityAlertsBar';
 import { DailyGoldSentimentCard } from './DailyGoldSentimentCard';
 import { SmartShopAndBudgetAdvisor } from './SmartShopAndBudgetAdvisor';
@@ -291,15 +290,6 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
         onClose={() => setAlertModalOpen(false)}
         asset={xauDetailedAsset}
       />
-
-      <div className="relative z-10 min-w-0 max-w-full">
-        <LiveRetentionTopBar
-          xauUsd={xauUsd}
-          xauPct={xauPct}
-          selectedCountrySlug={selectedCountry}
-          onNavigateCalendar={() => onNavigateTab('calendar')}
-        />
-      </div>
 
       {/* =====================================================================
           SECTION 1: COMPACT TITLE + 1 WIDE GLOBAL GOLD CARD + 3 SIDE-BY-SIDE CARDS
