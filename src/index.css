@@ -826,17 +826,19 @@ body {
     --gp-bottom-nav-clearance: calc(var(--gp-sticky-ad-height, 0px) + 24px);
   }
 }
-.pt-safe {
-  padding-top: var(--gp-safe-top, 0px);
-}
-.pb-safe {
-  padding-bottom: var(--gp-safe-bottom, 0px);
-}
-.pl-safe {
-  padding-left: var(--gp-safe-left, 0px);
-}
-.pr-safe {
-  padding-right: var(--gp-safe-right, 0px);
+@layer utilities {
+  .pt-safe {
+    padding-top: max(var(--gp-safe-top, 0px), env(safe-area-inset-top, 0px));
+  }
+  .pb-safe {
+    padding-bottom: max(var(--gp-safe-bottom, 0px), env(safe-area-inset-bottom, 0px));
+  }
+  .pl-safe {
+    padding-left: max(var(--gp-safe-left, 0px), env(safe-area-inset-left, 0px));
+  }
+  .pr-safe {
+    padding-right: max(var(--gp-safe-right, 0px), env(safe-area-inset-right, 0px));
+  }
 }
 
 /* Unified Mobile & Desktop Header Control Button */

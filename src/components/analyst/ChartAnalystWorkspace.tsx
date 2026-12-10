@@ -678,7 +678,7 @@ export const ChartAnalystWorkspace: React.FC<ChartAnalystWorkspaceProps> = ({
   return (
     <div
       dir={dir}
-      className="min-h-screen w-full max-w-full overflow-x-clip bg-[#050506] text-white pt-4 pb-12 font-sans"
+      className="min-h-screen w-full max-w-full min-w-0 bg-[#050506] text-white pt-4 pb-12 font-sans"
     >
       {/* Top Institutional Workspace Header (De-crowded & Responsive on Mobile) */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 mb-5 min-w-0 space-y-3">

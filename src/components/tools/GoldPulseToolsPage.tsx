@@ -239,7 +239,7 @@ export const GoldPulseToolsPage: React.FC<GoldPulseToolsPageProps> = ({
   });
 
   return (
-    <div dir={isAr ? 'rtl' : 'ltr'} className="w-full min-h-screen bg-[#050506] text-zinc-100 py-4 sm:py-8 font-sans overflow-x-clip">
+    <div dir={isAr ? 'rtl' : 'ltr'} className="w-full min-h-screen bg-[#050506] text-zinc-100 py-4 sm:py-8 font-sans">
       {/* HEADER BANNER */}
       <div className="max-w-7xl mx-auto mb-8">
         <div className="bg-[#0B0B0F] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">

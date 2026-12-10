@@ -103,7 +103,7 @@ export const ChartAnalystLanding: React.FC<ChartAnalystLandingProps> = ({
   const activeShowcase = showcaseItems[activeSampleIndex] || showcaseItems[0] || null;
 
   return (
-    <div dir="rtl" className="max-w-7xl mx-auto px-3 sm:px-6 space-y-10 pb-12 font-['Cairo',sans-serif] w-full min-w-0 overflow-x-clip">
+    <div dir="rtl" className="max-w-7xl mx-auto px-3 sm:px-6 space-y-10 pb-12 font-['Cairo',sans-serif] w-full min-w-0">
       {/* Engine Pipeline Architecture */}
       <section className="bg-[#0B0B0F] border border-[#22222A] rounded-2xl p-6 sm:p-8 space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#22222A] pb-5">

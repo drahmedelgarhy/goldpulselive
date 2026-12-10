@@ -201,7 +201,7 @@ export const CryptocurrenciesHubPage: React.FC<Props> = ({ onNavigate }) => {
     : '—';
 
   return (
-    <div className="space-y-6 pb-16 w-full max-w-full overflow-x-hidden" dir={isAr ? 'rtl' : 'ltr'}>
+    <div className="space-y-6 pb-16 w-full max-w-full min-w-0" dir={isAr ? 'rtl' : 'ltr'}>
       <nav className="text-xs text-[#8A8F99] pt-2 flex gap-2">
         <button onClick={() => go('/')} className="hover:text-white cursor-pointer">{isAr ? 'الرئيسية' : 'Home'}</button>
         <span>/</span>

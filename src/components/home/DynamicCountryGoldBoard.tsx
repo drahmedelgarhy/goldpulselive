@@ -489,7 +489,7 @@ export const DynamicCountryGoldBoard: React.FC<DynamicCountryGoldBoardProps> = (
             createPortal(
               <div
                 onClick={() => setShareOpen(false)}
-                className="fixed inset-0 z-[80] bg-[#050506]/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto pt-safe pb-safe"
+                className="fixed inset-0 z-[80] bg-[#050506]/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
               >
                 <div
                   dir={isAr ? 'rtl' : 'ltr'}

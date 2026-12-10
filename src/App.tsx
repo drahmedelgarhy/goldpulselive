@@ -2321,27 +2321,29 @@ function AppInner() {
 
         {/* Verified Payment Return Status Banner */}
         {paymentReturnNotice && (
-          <div className="max-w-[1440px] mx-auto px-3 sm:px-5 xl:px-6 pt-3">
-            <div
-              role="status"
-              dir={language === 'ar' ? 'rtl' : 'ltr'}
-              className={`rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 text-xs sm:text-sm font-bold ${
-                paymentReturnNotice.kind === 'success'
-                  ? 'bg-[#111115] border-emerald-500/45 text-[#F5F6F8]'
-                  : paymentReturnNotice.kind === 'pending'
-                  ? 'bg-[#111115] border-[#C9A24B]/50 text-[#F5F6F8]'
-                  : 'bg-[#111115] border-rose-500/45 text-[#F5F6F8]'
-              }`}
-            >
-              <span>{paymentReturnNotice.text}</span>
-              <button
-                type="button"
-                onClick={() => setPaymentReturnNotice(null)}
-                aria-label="Close"
-                className="p-1 rounded-lg hover:bg-white/10 text-[#8A8F99] hover:text-[#F5F6F8] cursor-pointer shrink-0"
+          <div className="px-3 sm:px-6 lg:px-8 pt-3">
+            <div className="max-w-7xl mx-auto">
+              <div
+                role="status"
+                dir={language === 'ar' ? 'rtl' : 'ltr'}
+                className={`rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 text-xs sm:text-sm font-bold ${
+                  paymentReturnNotice.kind === 'success'
+                    ? 'bg-[#111115] border-emerald-500/45 text-[#F5F6F8]'
+                    : paymentReturnNotice.kind === 'pending'
+                    ? 'bg-[#111115] border-[#C9A24B]/50 text-[#F5F6F8]'
+                    : 'bg-[#111115] border-rose-500/45 text-[#F5F6F8]'
+                }`}
               >
-                <X className="w-4 h-4" />
-              </button>
+                <span>{paymentReturnNotice.text}</span>
+                <button
+                  type="button"
+                  onClick={() => setPaymentReturnNotice(null)}
+                  aria-label="Close"
+                  className="p-1 rounded-lg hover:bg-white/10 text-[#8A8F99] hover:text-[#F5F6F8] cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -2371,12 +2373,13 @@ function AppInner() {
         {/* Main Page Content (unmounted/blocked when mandatory update lock is active) */}
         {!(mandatoryGateState.locked || otaBanner?.kind === 'native_required') && (
         <main
-          className={`w-full max-w-7xl min-w-0 mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-7 ${
+          className={`w-full min-w-0 px-3 sm:px-6 lg:px-8 pt-5 sm:pt-7 ${
             showGlobalFooter
               ? 'pb-8 lg:pb-12'
               : 'pb-[var(--gp-bottom-nav-clearance,106px)] lg:pb-10'
-          } pl-safe pr-safe overflow-x-clip`}
+          }`}
         >
+          <div className="max-w-7xl w-full min-w-0 mx-auto">
           {/* Unified Top-of-Content Banner Ad across eligible pages (normal flow, zero title overlap) */}
           <TopContentBannerAd
             routeType={route.type}
@@ -2464,7 +2467,7 @@ function AppInner() {
 
           {route.type === 'chart-analyst' && (
             <ErrorBoundary fallbackTitle={language === 'ar' ? 'عفواً، تعذر عرض خدمة تحليل الشارت بالذكاء الاصطناعي' : 'Unable to display AI Chart Analyst'}>
-              <div className="space-y-8 w-full max-w-full min-w-0 overflow-x-clip">
+              <div className="space-y-8 w-full max-w-full min-w-0">
                 <ChartAnalystWorkspace
                   onOpenBuyCoins={() => navigateTo({ type: 'buy-tokens' })}
                   onOpenAuth={(mode) => setAuthMode(mode)}
@@ -2875,22 +2878,27 @@ function AppInner() {
             </ErrorBoundary>
           )}
           </React.Suspense>
+          </div>
         </main>
         )}
 
         {/* Internal SEO Discovery Hub across secondary public pages */}
         {showBottomLinksMesh && (
-          <div className="max-w-[1440px] mx-auto px-3 sm:px-5 xl:px-6 pb-4">
-            <React.Suspense fallback={null}>
-              <SeoInternalLinksMesh onNavigate={handleCryptoNavigate} />
-            </React.Suspense>
+          <div className="px-3 sm:px-6 lg:px-8 pb-4">
+            <div className="max-w-7xl mx-auto">
+              <React.Suspense fallback={null}>
+                <SeoInternalLinksMesh onNavigate={handleCryptoNavigate} />
+              </React.Suspense>
+            </div>
           </div>
         )}
 
         {/* Before Footer Ad */}
         {allowShellAds && (
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 my-4">
-            <AdSlot placement="before-footer" />
+          <div className="px-3 sm:px-6 lg:px-8 my-4">
+            <div className="max-w-7xl mx-auto">
+              <AdSlot placement="before-footer" />
+            </div>
           </div>
         )}
 

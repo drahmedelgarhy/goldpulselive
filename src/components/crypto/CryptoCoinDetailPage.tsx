@@ -199,7 +199,7 @@ export const CryptoCoinDetailPage: React.FC<Props> = ({ slug, onNavigate }) => {
   }, [allPts, range]);
 
   const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="space-y-6 pb-16 w-full max-w-full overflow-x-hidden" dir={isAr ? 'rtl' : 'ltr'}>{children}</div>
+    <div className="space-y-6 pb-16 w-full max-w-full min-w-0" dir={isAr ? 'rtl' : 'ltr'}>{children}</div>
   );
 
   if (state === 'loading') return <Shell><div className="h-64 rounded-2xl bg-[#0B0B0F] border border-white/10 animate-pulse" /></Shell>;

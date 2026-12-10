@@ -288,7 +288,7 @@ export const AuthModals: React.FC<AuthModalsProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
-      className="fixed inset-0 bg-[#050506]/85 backdrop-blur-sm z-[80] flex items-center justify-center p-3 sm:p-4 overflow-y-auto pt-safe pb-safe"
+      className="fixed inset-0 bg-[#050506]/85 backdrop-blur-sm z-[80] flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
     >
       <div
         onClick={(e) => e.stopPropagation()}

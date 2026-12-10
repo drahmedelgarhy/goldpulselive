@@ -199,7 +199,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   const isMoreActive = ['tools', 'news', 'library', 'al-sagha', 'forex', 'crypto-hub', 'portfolio', 'watchlist'].includes(activeTab);
 
   const navPillClass = (active: boolean) =>
-    `inline-flex items-center gap-1.5 px-2.5 2xl:px-3.5 py-1.5 text-xs 2xl:text-[13px] font-bold transition-all duration-200 rounded-full whitespace-nowrap cursor-pointer no-underline ${
+    `inline-flex items-center gap-1 2xl:gap-1.5 px-1.5 2xl:px-3.5 py-1.5 text-xs 2xl:text-[13px] font-bold transition-all duration-200 rounded-full whitespace-nowrap cursor-pointer no-underline ${
       active
         ? 'gpl-crystal-pill text-[#18181B] dark:text-[#F5E2A3] ring-1 ring-[#18181B]/20 dark:ring-[#CFA64B]/45'
         : isLight
@@ -215,7 +215,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
     <header
       ref={headerRef}
       data-site-floating-header="true"
-      className="sticky top-0 z-40 w-full px-2 sm:px-4 lg:px-6 pt-2 sm:pt-3 pb-1"
+      className="sticky top-0 z-40 w-full px-3 sm:px-6 lg:px-8 pt-2 sm:pt-3 pb-1"
     >
       <div
         className={`max-w-7xl w-full min-w-0 box-border mx-auto h-[58px] sm:h-[66px] px-3 sm:px-4 rounded-full flex items-center justify-between gap-1.5 sm:gap-2.5 ${
@@ -443,7 +443,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 type="button"
                 onClick={() => navigate('community', 'messages')}
                 aria-label={isAr ? 'رسائل المجتمع' : 'Community Messages'}
-                className="gpl-crystal-pill hidden sm:inline-flex w-9 h-9 rounded-full items-center justify-center cursor-pointer"
+                className="gpl-crystal-pill hidden 2xl:inline-flex w-9 h-9 rounded-full items-center justify-center cursor-pointer"
               >
                 <CommunityDmIcon className="w-4 h-4 text-[#B58724]" strokeWidth={2} />
               </button>
