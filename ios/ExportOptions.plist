@@ -13,7 +13,7 @@
 	<key>provisioningProfiles</key>
 	<dict>
 		<key>com.goldpulselive.live</key>
-		<string>GoldPulseLive AppStore Profile</string>
+		<string>GoldPulseLive CI AppStore Profile</string>
 	</dict>
 	<key>stripSwiftSymbols</key>
 	<true/>
