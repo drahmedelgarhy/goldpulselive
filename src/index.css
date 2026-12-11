@@ -1,4 +1,8 @@
 @import "tailwindcss";
+@source not "../server.ts";
+@source not "../server";
+@source not "../release-artifacts";
+@source not "../android";
 @custom-variant dark (.dark &, &.dark);
 
 /* --------------------------------------------------
