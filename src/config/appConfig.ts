@@ -28,18 +28,21 @@ export const APP_CONFIG = {
   // Official Communication & Support Emails
   SUPPORT_EMAIL: 'support@goldpulselive.com',
   NO_REPLY_EMAIL: 'no-reply@goldpulselive.com',
-  PAYMENT_EMAIL: 'payment@goldpulselive.com',
+  PAYMENT_EMAIL: 'support@goldpulselive.com',
   ADMIN_EMAIL: 'admin@goldpulselive.com',
   HELLO_EMAIL: 'hello@goldpulselive.com',
 
   // Official Socials & Links
   TELEGRAM_CHANNEL: 'https://t.me/goldpulselive',
   WHATSAPP_SUPPORT: 'https://wa.me/201000000000',
-  ANDROID_PACKAGE_ID: 'com.goldpulselive.app',
-  IOS_BUNDLE_ID: 'com.goldpulselive.app',
-  HUAWEI_PACKAGE_ID: 'com.goldpulselive.app',
-  GOOGLE_PLAY_URL: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
-  APPLE_APP_STORE_URL: 'https://goldpulselive.com/downloads',
+  ANDROID_PACKAGE_ID: 'com.goldpulselive.live',
+  IOS_BUNDLE_ID: 'com.goldpulselive.live',
+  HUAWEI_PACKAGE_ID: 'com.goldpulselive.live',
+  GOOGLE_PLAY_URL:
+    import.meta.env.VITE_STORE_CHANNEL === 'appstore'
+      ? 'https://goldpulselive.com'
+      : 'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
+  APPLE_APP_STORE_URL: 'https://apps.apple.com/app/id6845749095',
   HUAWEI_APPGALLERY_URL: 'https://goldpulselive.com/downloads',
   OFFICIAL_LOGO_URL: 'https://goldpulselive.com/brand/goldpulselive-emblem.png',
 
@@ -60,10 +63,7 @@ export const APP_CONFIG = {
         (process.env.APP_URL || process.env.PUBLIC_APP_URL || process.env.VITE_APP_URL)) ||
       'https://goldpulselive.com';
     const cleanBase = baseUrl.replace(/\/$/, '');
-    if (provider === 'kashier' || provider === 'paypal') {
-      return `${cleanBase}/api/webhooks/${provider}`;
-    }
-    return `${cleanBase}/api/payments/webhook/${provider}`;
+    return `${cleanBase}/api/webhooks/${provider}`;
   },
 };
 

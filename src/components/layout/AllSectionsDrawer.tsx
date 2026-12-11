@@ -398,35 +398,29 @@ export const AllSectionsDrawer: React.FC<AllSectionsDrawerProps> = ({
     ];
 
     const membershipItems: DrawerItem[] = [
-      {
-        id: 'srv-tokens',
-        labelAr: 'العضويات وباقات التوكنز',
-        labelEn: 'Memberships & Token Packs',
-        keywords: 'العضويات الاشتراك باقات التوكنز membership buy tokens',
-        icon: <Gem className="w-4 h-4" />,
-        isActive: activeTab === 'buy-tokens',
-        tone: 'gold',
-        onClick: () => navigate('buy-tokens'),
-      },
-      {
-        id: 'srv-app',
-        labelAr: 'تطبيق نبض الذهب مباشر (Google Play وPWA)',
-        labelEn: 'GoldPulse Live App (Google Play & PWA)',
-        keywords: 'تطبيق جولد برايس ويندوز ايفون اندرويد app pwa google play',
-        icon: <Download className="w-4 h-4" />,
-        isActive: activeTab === 'app',
-        tone: 'gold',
-        onClick: () => navigate('app'),
-      },
-      {
-        id: 'srv-downloads',
-        labelAr: 'مركز التحميل والتطبيقات',
-        labelEn: 'Download Center & Apps',
-        keywords: 'التحميل التطبيقات اندرويد ايفون سطح المكتب downloads',
-        icon: <Download className="w-4 h-4" />,
-        isActive: activeTab === 'downloads',
-        onClick: () => navigate('downloads'),
-      },
+      ...(import.meta.env.VITE_STORE_CHANNEL !== 'appstore'
+        ? [
+            {
+              id: 'srv-app',
+              labelAr: 'تطبيق نبض الذهب مباشر (Google Play وPWA)',
+              labelEn: 'GoldPulse Live App (Google Play & PWA)',
+              keywords: 'تطبيق نبض الذهب ويندوز ايفون اندرويد app pwa google play',
+              icon: <Download className="w-4 h-4" />,
+              isActive: activeTab === 'app',
+              tone: 'gold' as const,
+              onClick: () => navigate('app'),
+            },
+            {
+              id: 'srv-downloads',
+              labelAr: 'مركز التحميل والتطبيقات',
+              labelEn: 'Download Center & Apps',
+              keywords: 'التحميل التطبيقات اندرويد ايفون سطح المكتب downloads',
+              icon: <Download className="w-4 h-4" />,
+              isActive: activeTab === 'downloads',
+              onClick: () => navigate('downloads'),
+            },
+          ]
+        : []),
       {
         id: 'srv-faq',
         labelAr: 'المساعدة والأسئلة الشائعة',
@@ -454,26 +448,41 @@ export const AllSectionsDrawer: React.FC<AllSectionsDrawerProps> = ({
         isActive: activeTab === 'legal-contact',
         onClick: () => navigate('contact'),
       },
-    ];
-
-    const affiliateItems: DrawerItem[] = [
       {
-        id: 'aff-program',
-        labelAr: 'برنامج التسويق بالعمولة',
-        labelEn: 'Affiliate Partner Program',
-        keywords: 'التسويق بالعمولة الشراكة العمولات affiliate',
-        icon: <Users className="w-4 h-4" />,
-        isActive: activeTab === 'affiliate',
-        onClick: () => navigate('affiliate'),
+        id: 'srv-privacy',
+        labelAr: 'سياسة الخصوصية',
+        labelEn: 'Privacy Policy',
+        keywords: 'سياسة الخصوصية حماية البيانات privacy policy',
+        icon: <ShieldCheck className="w-4 h-4" />,
+        isActive: activeTab === 'legal-privacy',
+        onClick: () => navigate('privacy'),
       },
       {
-        id: 'aff-dash',
-        labelAr: 'لوحة المسوق وروابط الإحالة',
-        labelEn: 'Affiliate Dashboard & Links',
-        keywords: 'لوحة المسوق روابط الإحالة أرباح affiliate dashboard',
-        icon: <Share2 className="w-4 h-4" />,
-        onClick: () =>
-          isLoggedIn ? navigate('dashboard', 'affiliate') : navigate('affiliate'),
+        id: 'srv-terms',
+        labelAr: 'الشروط والأحكام',
+        labelEn: 'Terms of Service',
+        keywords: 'الشروط والأحكام الاستخدام terms service',
+        icon: <Shield className="w-4 h-4" />,
+        isActive: activeTab === 'legal-terms',
+        onClick: () => navigate('terms'),
+      },
+      {
+        id: 'srv-disclaimer',
+        labelAr: 'إخلاء المسؤولية المالي',
+        labelEn: 'Financial Disclaimer',
+        keywords: 'إخلاء المسؤولية المالي disclaimer risk',
+        icon: <Info className="w-4 h-4" />,
+        isActive: activeTab === 'legal-disclaimer',
+        onClick: () => navigate('disclaimer'),
+      },
+      {
+        id: 'srv-delete-account',
+        labelAr: 'حذف الحساب والبيانات',
+        labelEn: 'Delete Account & Data',
+        keywords: 'حذف الحساب مسح البيانات delete account',
+        icon: <Settings className="w-4 h-4" />,
+        isActive: activeTab === 'legal-delete-account',
+        onClick: () => navigate('delete-account'),
       },
     ];
 
@@ -496,22 +505,6 @@ export const AllSectionsDrawer: React.FC<AllSectionsDrawerProps> = ({
             onClick: () => navigate('dashboard', 'profile'),
           },
           {
-            id: 'acc-sub',
-            labelAr: 'الاشتراك الحالي',
-            labelEn: 'Current Subscription',
-            keywords: 'الاشتراك العضوية الباقة subscription',
-            icon: <CreditCard className="w-4 h-4" />,
-            onClick: () => navigate('dashboard', 'subscription'),
-          },
-          {
-            id: 'acc-wallet',
-            labelAr: 'المحفظة والفواتير',
-            labelEn: 'Wallet & Invoices',
-            keywords: 'المحفظة الفواتير المدفوعات wallet invoices',
-            icon: <Wallet className="w-4 h-4" />,
-            onClick: () => navigate('dashboard', 'wallet'),
-          },
-          {
             id: 'acc-notifs',
             labelAr: 'الإشعارات',
             labelEn: 'Notifications',
@@ -527,7 +520,7 @@ export const AllSectionsDrawer: React.FC<AllSectionsDrawerProps> = ({
             icon: <Settings className="w-4 h-4" />,
             onClick: () => navigate('dashboard', 'settings'),
           },
-          ...(isAdmin
+          ...(isAdmin && import.meta.env.VITE_STORE_CHANNEL !== 'appstore'
             ? [
                 {
                   id: 'acc-admin',
@@ -575,85 +568,15 @@ export const AllSectionsDrawer: React.FC<AllSectionsDrawerProps> = ({
           },
         ];
 
-    const saghaItems: DrawerItem[] = [
-      {
-        id: 'sagha-stores',
-        labelAr: 'متاجر الذهب الإلكترونية',
-        labelEn: 'Online Gold Stores',
-        keywords: 'متاجر الذهب الإلكترونية المتاجر كتالوج مشغولات online gold stores catalog',
-        icon: <Store className="w-4 h-4" />,
-        isActive: currentPath.includes('/al-sagha/stores'),
-        tone: 'gold',
-        onClick: () => navigate('al-sagha', 'stores'),
-      },
-      {
-        id: 'sagha-home',
-        labelAr: 'الصاغة – سوق الذهب في مصر',
-        labelEn: 'Al-Sagha Gold Marketplace',
-        keywords: 'الصاغة سوق الذهب مصر بيع شراء محلات al sagha marketplace gold market egypt',
-        icon: <Store className="w-4 h-4" />,
-        isActive: currentPath === '/al-sagha' || currentPath === '/en/al-sagha',
-        tone: 'gold',
-        onClick: () => navigate('al-sagha', 'home'),
-      },
-      {
-        id: 'sagha-used',
-        labelAr: 'سوق الذهب المستعمل',
-        labelEn: 'Used Gold Classifieds',
-        keywords: 'الذهب المستعمل كسر خواتم غوايش بيع ذهب used gold rings bangles classifieds',
-        icon: <Coins className="w-4 h-4" />,
-        isActive: currentPath.includes('/al-sagha/used-gold'),
-        onClick: () => navigate('al-sagha', 'used-gold'),
-      },
-      {
-        id: 'sagha-shops',
-        labelAr: 'دليل محلات الذهب والصاغة',
-        labelEn: 'Gold & Jewelry Shops Directory',
-        keywords: 'دليل محلات الذهب الصاغة جواهرجي موثق gold shops directory jewelry stores',
-        icon: <Building2 className="w-4 h-4" />,
-        isActive: currentPath.includes('/al-sagha/shops'),
-        onClick: () => navigate('al-sagha', 'shops'),
-      },
-      {
-        id: 'sagha-bullion',
-        labelAr: 'السبائك والجنيهات في الصاغة',
-        labelEn: 'Al-Sagha Bullion & Coins',
-        keywords: 'سبائك جنيهات ذهب عروض المتاجر sagha bullion gold coins bars',
-        icon: <Layers className="w-4 h-4" />,
-        isActive: currentPath.includes('/al-sagha/bullion'),
-        onClick: () => navigate('al-sagha', 'bullion'),
-      },
-      {
-        id: 'sagha-sell',
-        labelAr: 'أضف إعلان بيع ذهب مستعمل',
-        labelEn: 'Post Used Gold Listing',
-        keywords: 'أضف إعلان اعرض ذهبك للبيع مستعمل sell gold post listing',
-        icon: <Plus className="w-4 h-4" />,
-        isActive: currentPath.includes('/al-sagha/sell'),
-        onClick: () => navigate('al-sagha', 'sell'),
-      },
-      {
-        id: 'sagha-reg-shop',
-        labelAr: 'سجّل محل ذهب في الدليل مجانًا',
-        labelEn: 'Register Your Gold Shop (Free)',
-        keywords: 'سجل محلك تسجيل محل ذهب توثيق مجاني register gold shop merchant',
-        icon: <ShieldCheck className="w-4 h-4" />,
-        isActive: currentPath.includes('/al-sagha/register-shop'),
-        onClick: () => navigate('al-sagha', 'register-shop'),
-      },
-    ];
-
     void ChevronDir;
 
     return [
-      { id: 'al-sagha', titleAr: 'سوق الصاغة', titleEn: 'Al-Sagha Market', items: saghaItems },
       { id: 'markets', titleAr: 'الأسواق', titleEn: 'Markets', items: marketItems },
-      { id: 'trading', titleAr: 'التداول والتحليل', titleEn: 'Trading & Analysis', items: tradingItems },
+      { id: 'trading', titleAr: 'التحليل المباشر', titleEn: 'Live Analysis', items: tradingItems },
       { id: 'tools', titleAr: 'الأدوات والحاسبات', titleEn: 'Tools & Calculators', items: toolsItems },
       { id: 'content', titleAr: 'المحتوى والمعرفة', titleEn: 'Content & Knowledge', items: contentItems },
       { id: 'investment', titleAr: 'الاستثمار والمتابعة', titleEn: 'Investment & Tracking', items: investmentItems },
-      { id: 'memberships', titleAr: 'العضويات والخدمات', titleEn: 'Memberships & Services', items: membershipItems },
-      { id: 'affiliate', titleAr: 'الشراكة والتسويق', titleEn: 'Partnership & Affiliate', items: affiliateItems },
+      { id: 'services', titleAr: 'الخدمات والمساعدة', titleEn: 'Services & Help', items: membershipItems },
       { id: 'account', titleAr: 'حسابي', titleEn: 'My Account', items: accountItems },
     ];
   }, [activeTab, currentPath, currentUser, isAr, isLoggedIn]);

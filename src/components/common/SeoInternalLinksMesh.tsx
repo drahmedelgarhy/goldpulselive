@@ -234,7 +234,6 @@ export const SeoInternalLinksMesh: React.FC<SeoInternalLinksMeshProps> = ({
             <Item path="/raw-gold-vs-jewelry">{isAr ? 'الفرق بين الذهب الخام والمشغولات' : 'Raw Gold Bullion vs Jewelry Guide'}</Item>
             <Item path="/news">{isAr ? 'أخبار وتحليلات سوق الذهب' : 'Gold Market News & Reports'}</Item>
             <Item path="/library">{isAr ? 'موسوعة نبض الذهب المعرفية' : 'GoldPulse Live Knowledge Encyclopedia'}</Item>
-            <Item path="/al-sagha">{isAr ? 'سوق الصاغة في مصر' : 'Al-Sagha Egypt Marketplace'}</Item>
             <Item path="/methodology">{isAr ? 'منهجية احتساب أسعار الذهب ومصادرها' : 'Gold Pricing Methodology & Sources'}</Item>
             <Item path="/editorial-policy">
               <Scale className="me-1 inline h-3.5 w-3.5" />
@@ -242,7 +241,7 @@ export const SeoInternalLinksMesh: React.FC<SeoInternalLinksMeshProps> = ({
             </Item>
             <Item path="/about">{isAr ? 'عن نبض الذهب مباشر' : 'About GoldPulse Live'}</Item>
             <Item path="/faq">{isAr ? 'الأسئلة الشائعة' : 'Frequently Asked Questions'}</Item>
-            <Item path="/privacy">{isAr ? 'سياسة الخصوصية والإعلانات' : 'Privacy & AdSense Policy'}</Item>
+            <Item path="/privacy">{isAr ? 'سياسة الخصوصية' : 'Privacy Policy'}</Item>
             <Item path="/cookies">{isAr ? 'سياسة ملفات الارتباط' : 'Cookie Policy'}</Item>
             <Item path="/disclaimer">{isAr ? 'إخلاء المسؤولية المالي' : 'Financial Disclaimer'}</Item>
           </div>

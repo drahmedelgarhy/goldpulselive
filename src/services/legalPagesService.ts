@@ -48,17 +48,17 @@ export const DEFAULT_LEGAL_PAGES: LegalPageData[] = [
     titleAr: 'سياسة الخصوصية وحماية البيانات',
     titleEn: 'Privacy Policy & Data Protection',
     subtitleAr: 'الوثيقة الرسمية لحماية وتشفير بيانات مستخدمي منصة وتطبيق نبض الذهب مباشر وفق المعايير الدولية',
-    subtitleEn: 'Official data protection and privacy documentation for GoldPulse Live web and Android users',
+    subtitleEn: 'Official data protection and privacy documentation for GoldPulse Live web and mobile app users',
     category: 'legal',
     published: true,
-    updatedAt: '2026-11-27',
+    updatedAt: '2026-12-11',
     ogImage: `${BASE_DOMAIN}/og-goldpulselive.png`,
     metaTitleAr: 'سياسة الخصوصية وحماية البيانات | نبض الذهب مباشر',
     metaTitleEn: 'Privacy Policy & Data Protection | نبض الذهب مباشر',
     metaDescriptionAr: 'سياسة الخصوصية الرسمية لمنصة نبض الذهب مباشر (goldpulselive.com) بما يشمل حماية بيانات الحساب، تسجيل الدخول بجوجل والإيميل عبر Firebase، المحفظة الذهبية، وحذف الحساب.',
-    metaDescriptionEn: 'Official Privacy Policy for GoldPulse Live (goldpulselive.com), covering Firebase Authentication (Google & Email), Live Gold Portfolio data, cookies, and full account deletion.',
+    metaDescriptionEn: 'Official Privacy Policy for GoldPulse Live (goldpulselive.com), covering Firebase Authentication, Live Gold Portfolio data, cookies, and full account deletion.',
     contentAr: `
-- **تاريخ آخر تحديث:** 27 نوفمبر 2026
+- **تاريخ آخر تحديث:** 11 ديسمبر 2026
 - **المشغّل / اسم المنصة:** نبض الذهب مباشر — GoldPulse Live
 - **الدولة:** جمهورية مصر العربية
 - **الموقع الرسمي:** https://goldpulselive.com
@@ -72,74 +72,32 @@ export const DEFAULT_LEGAL_PAGES: LegalPageData[] = [
 
 ## 2. البيانات التي نجمعها أو تعالجها الحزم البرمجية المعتمدة
 
-### أ. بيانات الحساب والتواصل والعمليات والمحفظة (بيانات اختيارية يقدمها المستخدم)
-يمكن تصفح الأسعار والموسوعة دون إنشاء حساب؛ وعند اختيار إنشاء حساب أو استخدام الميزات التفاعلية، تعالج المنصة ما يلي:
-- **الاسم وعنوان البريد الإلكتروني** (عند التسجيل المباشر أو تسجيل الدخول عبر Google / Firebase Authentication).
-- **معلومات التوثيق والرصيد وسجل المشتريات الرقمية:** تشمل العضويات الرقمية ورصيد AI Tokens ومعرّفات الطلبات وحالة الاستحقاقات؛ في تطبيق أندرويد تتم عمليات الشراء الرقمية عبر **Google Play Billing (\`com.android.billingclient:billing:8.3.0\`)** باستخدام معرّف حساب مبهم أحادي الاتجاه (\`obfuscatedAccountId\`) وتُحفظ رموز التحقق بشكل مشفّر في الخادم للتحقق ومنع التكرار أو الاحتيال، بينما تتم مدفوعات الويب عبر بوابات الدفع المعتمدة على الموقع (**Kashier / PayPal / USDT**) دون تخزين بيانات البطاقات البنكية الكاملة على خوادم GoldPulse Live.
-- **بيانات المحفظة الذكية للمعادن الثمينة (Portfolio) وحاسبة الزكاة:** الحيازات التي يُدخلها المستخدم طوعًا (الوزن، العيار، سعر الشراء، الصور المصغّرة الاختيارية، وتفضيلات الحول والنصاب) لحفظها ومزامنتها مع حسابه الخاص فقط.
+### أ. بيانات الحساب والمحفظة الذهبية والتنبيهات (بيانات اختيارية يقدمها المستخدم)
+يمكن تصفح جميع أسعار الذهب والفضة والفوركس والبيتكوين والشارت والحاسبات الـ 17 مجاناً بالكامل دون إنشاء حساب؛ وعند اختيار إنشاء حساب أو استخدام الميزات التفاعلية، تعالج المنصة ما يلي فقط:
+- **الاسم وعنوان البريد الإلكتروني ومعرّف الحساب (\`User ID\`)** (عند التسجيل الاختياري بالبريد الإلكتروني أو عبر تسجيل الدخول بـ Google / Firebase Authentication).
+- **بيانات المحفظة الذكية للمعادن الثمينة (Portfolio) وحاسبة الزكاة:** الحيازات التي يُدخلها المستخدم طوعًا (الوزن، العيار، سعر الشراء، وتفضيلات الحول والنصاب) لحفظها ومزامنتها مع حسابه الخاص فقط.
 - **بيانات المجتمع وطلبات الدعم:** المنشورات والتعليقات والرسائل التي يرسلها المستخدم طوعًا داخل مجتمع نبض الذهب مباشر.
 
-### ب. المعرّفات الفنية ومعرّفات الأجهزة (Device or other IDs) — التمييز الدقيق بين كل معرّف
-لا تتعامل منصة نبض الذهب مباشر وتطبيق أندرويد مع معرّفات الأجهزة بطريقة واحدة؛ بل يختلف الغرض ونطاق الجمع والمشاركة لكل معرّف على النحو الآتي:
+### ب. المعرّفات الفنية اللازمة للتشغيل الأساسي فقط
+- **معرّف التثبيت الخاص بـ Firebase (\`FID\`) ورمز الإشعارات الفورية (\`FCM Token\`):** يُستخدمان فقط عند منح إذن الإشعارات لإرسال تنبيهات الأسعار المطلوبة من المستخدم عبر خادم GoldPulse Live، **ولا يُشاركان أبداً مع أي شبكات إعلان أو أطراف ثالثة لأغراض التتبع أو الإعلان**، ويُحذفان فوراً عند تسجيل الخروج أو حذف الحساب.
+- **لا إعلانات ولا تتبع داخل تطبيقات الهاتف:** تطبيقات الهاتف الرسمية لـ **نبض الذهب مباشر** مجانية بالكامل وخالية تماماً من الإعلانات ومن تتبع المستخدمين عبر التطبيقات.
 
-1. **معرّف الإعلانات لنظام أندرويد (Android Advertising ID – AAID) ورمز مزايدة Meta (Meta Bidder Token):**
-   - **الجهة المجمِّعة:** Google Mobile Ads SDK (\`com.google.android.gms:play-services-ads:25.5.0\`) وحزمة Meta Audience Network (\`com.facebook.android:audience-network-sdk:6.22.1\` عبر محول الوساطة \`com.google.ads.mediation:facebook:6.22.1.0\`).
-   - **حالة الجمع والمشاركة:** يُجمع ويُشارك مع شركاء الإعلان والوساطة (**Google AdMob** و**Meta Audience Network**) لأغراض عرض الإعلانات، وقياس الأداء الإعلاني، ومنع الاحتيال، وضبط وتيرة ظهور الإعلانات (Frequency Capping)، والتخصيص الإعلاني عند توفر الموافقة.
-   - **التحكم والاختيار:** عند رفض الإعلانات المخصصة عبر نموذج الموافقة (UMP) أو إعدادات نظام أندرويد، يرسل التطبيق إشارات تقليل التخصيص (\`npa=1\` و\`LDU\`)، وقد يستمر الاستخدام التقني في حدود القياس الأساسي ومكافحة الاحتيال وضبط وتيرة الإعلان وفق سياسات شبكات الإعلان.
+### ج. الموقع الجغرافي
+- **لا يطلب** التطبيق أي إذن نظام للوصول إلى الموقع الجغرافي الدقيق عبر GPS (\`ACCESS_FINE_LOCATION\` / \`ACCESS_COARSE_LOCATION\`).
 
-2. **معرّف مجموعة التطبيقات (App Set ID):**
-   - **الجهة المجمِّعة:** حزمة \`com.google.android.gms:play-services-appset:16.0.1\` المضمنة ضمن منظومة Google Mobile Ads SDK.
-   - **حالة الجمع والمشاركة:** يُجمع ويُشارك ضمن منظومة Google الإعلانية لأغراض القياس ومنع الاحتيال وتقدير الوصول الإعلاني المجمّع، ولا يُستخدم لتتبع المستخدم عبر تطبيقات جهات أخرى.
+## 3. التشفير وأمن نقل البيانات
+- جميع الاتصالات بين التطبيق وخوادم \`https://goldpulselive.com\` مشفّرة بالكامل عبر **HTTPS / TLS**.
 
-3. **معرّف التثبيت الخاص بـ Firebase (Firebase Installation ID – FID):**
-   - **الجهة المجمِّعة:** حزمة Firebase Installations (يُنشأ تلقائيًا عند تهيئة التطبيق).
-   - **حالة الجمع والمشاركة:** يُجمع لتشغيل البنية التحتية لخدمة الإشعارات الفورية (FCM) وموثوقية التسليم عبر Google Firebase بصفتها مزود بنية تحتية تقنية، **ولا يُشارك مع شبكات الإعلان أو أطراف ثالثة لأغراض الإعلان**.
+## 4. الاحتفاظ بالبيانات وحذف الحساب
+- تحتفظ **GoldPulse Live** ببيانات الحساب ما دام نشطًا أو بالقدر اللازم لتقديم الخدمة.
+- يمكنك حذف حسابك وجميع بياناتك نهائياً في أي وقت عبر البوابة الرسمية: [https://goldpulselive.com/delete-account](https://goldpulselive.com/delete-account) أو من داخل إعدادات الحساب، أو بمراسلتنا على **privacy@goldpulselive.com**.
+- عند تنفيذ طلب الحذف عبر \`/api/account/delete\`: يتم فورًا حذف سجل المستخدم والملف الشخصي ورموز الإشعارات وجلسات الدخول وتفضيلات التنبيهات وحيازات المحفظة المرتبطة بالحساب.
 
-4. **رمز تسجيل الإشعارات الفورية (FCM Registration Token):**
-   - **الجهة المجمِّعة:** حزمة Firebase Cloud Messaging وإضافة \`@capacitor/push-notifications\`.
-   - **حالة الجمع والمشاركة:** يُجمع عند توفر إذن الإشعارات لتوجيه تنبيهات الأسعار والإشارات وتحديثات الموسوعة عبر خادم GoldPulse Live (\`/api/notifications/fcm/register\`). **لا يُشارك مع شبكات الإعلانات أو وسطاء البيانات**، ويُحذف عند تسجيل الخروج أو طلب حذف الحساب.
-
-5. **معرّف الجهاز الخاص بالتحديثات الحية (OTA Device ID):**
-   - **الجهة المجمِّعة:** وحدة التحديثات الداخلية في التطبيق (\`GoldPriceLiveUpdatePlugin\`) بصيغة \`gp_and_<UUID>\`.
-   - **حالة الجمع والمشاركة:** يُرسل عبر اتصال مشفّر (\`https://goldpulselive.com/api/ota/check\` و\`/api/ota/report\`) للتحقق من سلامة حزم التحديث ومنع التكرار، ويُخزّن على خوادم GoldPulse Live كبصمة مجزّأة (\`deviceHash\` من SHA-256 بطول 24 محرفًا) غير مرتبطة بالاسم أو البريد، **ولا يُشارك مع أي طرف ثالث**.
-
-6. **معرّفات التحليلات عبر الويب (GA4 Client / App Instance ID — اختيارية):**
-   - **الجهة المجمِّعة:** Google Analytics 4 (\`G-1660MMZ452\`) على الويب عند منح الموافقة فقط (\`analytics_storage: 'denied'\` افتراضيًا).
-
-### ج. الموقع الجغرافي التقريبي (Approximate Location)
-- **لا يطلب** تطبيق أندرويد أي إذن نظام للوصول إلى الموقع الجغرافي عبر GPS أو الشبكة (\`ACCESS_FINE_LOCATION\` / \`ACCESS_COARSE_LOCATION\`).
-- تستنتج حزمة **Google Mobile Ads SDK** وشركاء الوساطة **الموقع الجغرافي التقريبي** (مستوى الدولة/المدينة) تلقائيًا من عنوان بروتوكول الإنترنت (**IP Address**) عند طلب الإعلانات لأغراض الامتثال الجغرافي (UMP) ومكافحة الاحتيال وعرض إعلانات متوافقة جغرافيًا.
-
-### د. تفاعلات التطبيق والبيانات التشخيصية وتقارير الأعطال
-- **تفاعلات التطبيق (App Interactions):** تعالج حزم **Google Mobile Ads SDK** و**Meta Audience Network** أحداث عرض الإعلانات والنقرات وإكمال الإعلانات بمكافأة (وتُشارك معهما للقياس ومكافحة الاحتيال).
-- **البيانات التشخيصية (Diagnostics):** تعالج حزم الإعلان والوساطة ووحدة التحديثات الداخلية OTA بيانات تشخيصية للأداء واستقرار التسليم.
-- **ملاحظة بشأن تقارير الأعطال (Crash Logs):** لا يتضمن التطبيق حزمة \`Firebase Crashlytics\`؛ وقد تجمع حزمة **Google Mobile Ads SDK** تشخيصات وسجلات أعطال أساسية مرتبطة بالإعلانات لأغراض التحليل ومنع الاحتيال وفق إفصاحات Google الرسمية.
-
-## 3. ملفات تعريف الارتباط وإعلانات Google AdSense (على الويب)
-- تستخدم منصة الويب ملفات ضرورية للجلسة واللغة والمظهر، وإشارات موافقة عبر **Google Consent Mode v2** وإعدادات الخصوصية أسفل الموقع.
-- يستخدم الموردون الخارجيون، بمن فيهم **Google**، ملفات تعريف الارتباط لعرض إعلانات على موقع الويب استناداً إلى زيارات المستخدم السابقة لموقعنا أو لمواقع أخرى (عند منح الموافقة القانونية).
-- **إلغاء الاشتراك في الإعلانات المخصصة:** يمكنك إدارة تفضيلاتك عبر [إعدادات إعلانات Google](https://adssettings.google.com)، أو مراجعة [سياسة Google لمواقع الشركاء](https://policies.google.com/technologies/partner-sites)، أو تعطيل كوكيز الموردين عبر [aboutads.info/choices](https://www.aboutads.info/choices/).
-- *(ملاحظة: إصدار Android الرسمي ينزِع سكربت AdSense للويب تمامًا ولا يشغّل سوى Google AdMob وMeta Mediation المعتمدين لتطبيقات أندرويد).*
-
-## 4. التمييز بين «الجمع» و«المشاركة» وفق معايير Google Play
-- **بيانات تُشارك مع أطراف ثالثة لأغراض الإعلان والوساطة:** \`AAID\`، و\`App Set ID\`، و\`Meta Bidder Token\`، والموقع التقريبي المستنتج من IP، وتفاعلات الإعلانات وتشخيصاتها — وتُشارك مع **Google (AdMob)** و**Meta (Audience Network)**.
-- **بيانات تُجمع للتشغيل والبنية التحتية دون مشاركتها مع شبكات إعلان:** بيانات الحساب الاختيارية، وبيانات المحفظة الذكية، وسجل استحقاقات ومشتريات Google Play الرقمية، و\`FID\`، و\`FCM Registration Token\`، و\`OTA Device ID\` — وتُعالج على خوادم GoldPulse Live أو عبر Google Firebase / Google Play لتسليم الميزات ولا تُباع ولا تُشارك للإعلان الموجه.
-
-## 5. التشفير وأمن نقل البيانات
-- يفرض تطبيق أندرويد تشفير الاتصال (\`android:usesCleartextTraffic="false"\`) ويقيّد الاتصالات الخارجية عبر \`network_security_config.xml\` لتمر عبر **HTTPS / TLS** فقط.
-- **الاستثناء المحلي الموثق:** يسمح التكوين بعنوان الاسترجاع المحلي على نفس الجهاز (\`127.0.0.1\` / \`localhost\`) حصريًا للاستخدام الداخلي لذاكرة التخزين المؤقت/الوسيط المحلي الخاص بحزمة Meta Audience Network داخل الجهاز نفسه، ولا يغادر أي اتصال غير مشفر إلى الإنترنت.
-- يعطّل التطبيق النسخ الاحتياطي التلقائي غير المشفر (\`android:allowBackup="false"\`).
-
-## 6. الاحتفاظ بالبيانات وحذف الحساب
-- تحتفظ **GoldPulse Live** ببيانات الحساب ما دام نشطًا أو بالقدر اللازم لتقديم الخدمة وحماية الأمان والوفاء بالالتزامات النظامية.
-- يمكنك حذف حسابك في أي وقت عبر البوابة الرسمية: [https://goldpulselive.com/delete-account](https://goldpulselive.com/delete-account) أو من إعدادات الحساب، أو بمراسلتنا على **privacy@goldpulselive.com**.
-- عند تنفيذ طلب الحذف عبر \`/api/account/delete\`: يتم فورًا حذف أو إلغاء ربط سجل المستخدم والملف الشخصي و\`FCM Tokens\` وجلسات الدخول النشطة وتفضيلات التنبيهات وحيازات المحفظة ورموز اشتراكات/مشتريات Google Play المخزنة المرتبطة بالحساب.
-
-## 7. خصوصية القُصّر والتواصل
-لا تستهدف خدمات GoldPulse Live الأطفال دون السن القانوني للموافقة الرقمية المعمول به، ولا نجمع بياناتهم عمدًا دون موافقة ولي الأمر حيثما يقتضي القانون. لأي استفسارات أو طلبات وصول أو تصحيح أو حذف: **privacy@goldpulselive.com**.
+## 5. خصوصية القُصّر والتواصل
+لا تستهدف خدمات GoldPulse Live الأطفال دون السن القانوني للموافقة الرقمية المعمول به، ولا نجمع بياناتهم عمدًا. لأي استفسارات أو طلبات وصول أو تصحيح أو حذف: **privacy@goldpulselive.com**.
 `,
     contentEn: `
-- **Last Updated:** November 27, 2026
+- **Last Updated:** December 11, 2026
 - **Operator / Platform Name:** GoldPulse Live
 - **Country:** Egypt
 - **Official Website:** https://goldpulselive.com
@@ -147,68 +105,27 @@ export const DEFAULT_LEGAL_PAGES: LegalPageData[] = [
 - **Account Deletion URL:** https://goldpulselive.com/delete-account
 
 ## 1. Scope of This Policy
-This Privacy Policy applies to the **GoldPulse Live** web platform (\`https://goldpulselive.com\`) and its integrated live market feeds (Gold, Silver, Bitcoin, Forex), personal Gold Portfolio, Community, notifications, and privacy controls.
+This Privacy Policy applies to the **GoldPulse Live** web platform (\`https://goldpulselive.com\`) and its official mobile applications providing live market feeds (Gold, Silver, Bitcoin, Forex), personal Gold Portfolio, 17 calculators, Community, and price alerts.
 
-## 2. Information We Collect and SDK-Level Processing
+## 2. Information We Collect (Optional / User-Initiated Only)
+You can view all live spot prices, local gold rates across 63+ countries, live charts, and all 17 calculators completely free without creating an account. If you choose to create an account, GoldPulse Live processes:
+- **Name, Email Address, and User ID** (via Email/Password or Google Sign-In powered by Firebase Authentication) solely for account management and syncing your personal settings.
+- **Personal Gold Portfolio & Price Alert Preferences:** Weights, karats, and target alerts voluntarily entered by you, stored strictly for your own account.
+- **Community Posts & Support Messages:** Content voluntarily submitted by you.
 
-### A. Account, Portfolio & Digital Purchase Data (Optional / User-Initiated)
-You can browse public prices and the financial encyclopedia without creating an account. When you sign in or use account-linked features, GoldPulse Live processes:
-- **Name and email address** (provided during direct sign-up or Google Sign-In via Firebase Authentication).
-- **Digital Entitlements & Purchase History:** Membership status, AI Token ledger, and transaction references. Inside the Android app, digital AI Token packs and subscriptions are processed by **Google Play Billing (\`com.android.billingclient:billing:8.3.0\`)** using a one-way hashed \`obfuscatedAccountId\` and encrypted purchase-verification tokens stored on GoldPulse Live servers for fulfillment and fraud prevention. On the website (\`goldpulselive.com\`), checkouts are handled by authorized web gateways (**Kashier / PayPal / USDT**) without storing full card numbers on GoldPulse Live servers.
-- **Smart Precious Metals Portfolio & Zakat Settings:** Holdings voluntarily entered by you (weights, karats, buy price, optional compressed thumbnails, and Nisab/Hawl settings) scoped strictly to your account.
-- **AI Chart Analyst Inputs & Support Messages:** Chart images or support inquiries voluntarily submitted by you.
+## 3. Technical Identifiers & Zero Third-Party Ad Tracking
+- **Push Notification Token (Optional):** Used solely when you opt in to price alerts; deleted immediately upon sign-out or account deletion.
+- **No Ad Tracking or Data Sales:** GoldPulse Live mobile apps contain **no third-party ads** and never sell or share your personal data with third-party data brokers or ad networks.
+- **No Location Permissions:** The app never requests GPS or precise device location.
 
-### B. Technical & Device Identifiers (\`Device or other IDs\`) — Identifier-by-Identifier Distinction
-GoldPulse Live distinguishes strictly between each technical identifier bundled in the Android app and web platform:
+## 4. Encryption & Transport Security
+All network requests between the app and \`https://goldpulselive.com\` are encrypted in transit over **HTTPS / TLS**.
 
-1. **Android Advertising ID (AAID) & Meta Bidder Token:**
-   - **Collected by:** Google Mobile Ads SDK (\`com.google.android.gms:play-services-ads:25.5.0\`) and Meta Audience Network (\`com.facebook.android:audience-network-sdk:6.22.1\` via \`com.google.ads.mediation:facebook:6.22.1.0\`).
-   - **Collection & Sharing:** Collected and shared with **Google AdMob** and **Meta Audience Network** for ad delivery, performance measurement, fraud prevention, frequency capping, and personalized ads where consent applies. Declining personalization via UMP or Android settings signals \`npa=1\` / \`LDU\`.
+## 5. Data Retention & Instant Account Deletion
+You can permanently delete your account and all associated data at any time from inside the app or via [https://goldpulselive.com/delete-account](https://goldpulselive.com/delete-account), or by emailing **privacy@goldpulselive.com**. Execution via \`/api/account/delete\` immediately removes your profile, sessions, alert tokens, and saved portfolio holdings.
 
-2. **App Set ID:**
-   - **Collected by:** \`com.google.android.gms:play-services-appset:16.0.1\` bundled with Google Mobile Ads SDK.
-   - **Collection & Sharing:** Collected and shared within Google's advertising ecosystem for analytics, fraud prevention, and publisher-scoped frequency capping, not cross-publisher tracking.
-
-3. **Firebase Installation ID (FID):**
-   - **Collected by:** Firebase Installations SDK initialized at startup.
-   - **Collection & Sharing:** Processed via Google Firebase as an infrastructure provider for push notification routing and reliability; **not shared with third parties for advertising**.
-
-4. **FCM Registration Token:**
-   - **Collected by:** Firebase Cloud Messaging and \`@capacitor/push-notifications\`.
-   - **Collection & Sharing:** Collected when notification permissions are granted to deliver price, signal, and encyclopedia alerts via \`/api/notifications/fcm/register\`. **Never shared with ad networks**, and deleted/unlinked on sign-out or account deletion.
-
-5. **OTA Device ID (\`otaDeviceId\`):**
-   - **Collected by:** Internal live-update module (\`GoldPriceLiveUpdatePlugin\`, format \`gp_and_<UUID>\`).
-   - **Collection & Sharing:** Sent over HTTPS (\`https://goldpulselive.com/api/ota/check\` and \`/api/ota/report\`) for update integrity verification and stored as a 24-character SHA-256 \`deviceHash\` unlinked from your name/email; **not shared with any third party**.
-
-6. **Web Analytics Identifiers (GA4 Client / App Instance ID — Optional / Consent-Gated):**
-   - **Collected by:** Google Analytics 4 (\`G-1660MMZ452\`) on web views only when analytics consent is granted (\`analytics_storage: 'denied'\` by default).
-
-### C. Approximate Location
-- The Android app requests **no OS location permissions** (\`ACCESS_FINE_LOCATION\` / \`ACCESS_COARSE_LOCATION\` are absent).
-- **Google Mobile Ads SDK** and mediation partners infer **Approximate Location** from the **IP address** during ad requests for UMP regulatory compliance, fraud prevention, and regional ad delivery.
-
-### D. App Interactions, Diagnostics & Crash Logs Clarification
-- **App Interactions & Diagnostics:** **Google Mobile Ads SDK** and **Meta Audience Network** process ad impressions, clicks, rewarded completions, and SDK latency/render diagnostics (shared with those ad networks for measurement and fraud prevention). The OTA module sends update health telemetry to GoldPulse Live first-party endpoints only.
-- **Crash Logs:** The app does **not** include \`Firebase Crashlytics\`. Google Mobile Ads SDK may collect basic ad-related crash/stability diagnostics per Google's official SDK data disclosures.
-
-## 3. Web Cookies & Google AdSense Notice (Website Only)
-- On the website, essential storage preserves login session, language, and theme, while **Google Consent Mode v2** governs optional Analytics and Advertising cookies.
-- Third-party vendors, including **Google**, use cookies to serve ads on \`goldpulselive.com\` based on prior visits where permitted by consent. Users may manage personalized ad settings via [Google Ads Settings](https://adssettings.google.com), review [Google Partner Sites Policy](https://policies.google.com/technologies/partner-sites), or opt out via [aboutads.info/choices](https://www.aboutads.info/choices/).
-- *(Android builds strip web AdSense scripts completely and use Google AdMob + Meta Audience Network Mediation only.)*
-
-## 4. Collection vs. Third-Party Sharing
-- **Shared for Advertising & Mediation:** \`AAID\`, \`App Set ID\`, Meta Bidder Token, IP-derived Approximate Location, and Ad Interactions/Diagnostics with **Google (AdMob)** and **Meta (Audience Network)**.
-- **Collected for Core Functionality Without Ad-Network Sharing:** Optional account info, Portfolio holdings, Google Play Billing entitlements/purchase records, \`FID\`, \`FCM Token\`, and \`OTA Device ID\` (processed by GoldPulse Live and infrastructure providers Google Firebase / Google Play; never sold or shared for cross-app ad tracking).
-
-## 5. Encryption & Transport Security
-- Android enforces \`android:usesCleartextTraffic="false"\` and restricts external network traffic via \`network_security_config.xml\` to **HTTPS / TLS**, with clear HTTP restricted strictly to the on-device loopback (\`127.0.0.1\`) for Meta Audience Network's internal local cache/proxy. Auto unencrypted device backup is disabled (\`android:allowBackup="false"\`).
-
-## 6. Data Retention & Account Deletion
-Delete your account anytime via [https://goldpulselive.com/delete-account](https://goldpulselive.com/delete-account) or email **privacy@goldpulselive.com**. Execution via \`/api/account/delete\` immediately deletes or unlinks your user profile, sessions, \`FCM Tokens\`, alert preferences, Portfolio holdings, and stored Google Play purchase tokens.
-
-## 7. Children's Privacy & Contact
-GoldPulse Live does not knowingly target or collect personal data from children below the applicable digital consent age without required parental authorization. Contact **privacy@goldpulselive.com** for any privacy requests.
+## 6. Children's Privacy & Contact
+GoldPulse Live does not knowingly collect personal data from children under the applicable age of digital consent. Contact **privacy@goldpulselive.com** for any privacy requests.
 `
   },
 
@@ -221,31 +138,31 @@ GoldPulse Live does not knowingly target or collect personal data from children 
     subtitleEn: 'The legal agreement governing the use of GoldPulse Live platform and services',
     category: 'legal',
     published: true,
-    updatedAt: '2026-07-31',
+    updatedAt: '2026-12-11',
     ogImage: `${BASE_DOMAIN}/og-goldpulselive.png`,
     metaTitleAr: 'شروط وبنود الاستخدام الرسمية | نبض الذهب مباشر',
     metaTitleEn: 'Official Terms of Service | نبض الذهب مباشر',
-    metaDescriptionAr: 'اقرأ شروط الاستخدام الرسمية لمنصة نبض الذهب مباشر. البنود المنظمة للحسابات، العضويات، توكنز الذكاء الاصطناعي، وقواعد مجتمع المتداولين.',
-    metaDescriptionEn: 'Read the official Terms of Service for GoldPulse Live. Governing accounts, memberships, AI tokens, and community trading rules.',
+    metaDescriptionAr: 'اقرأ شروط الاستخدام الرسمية لمنصة نبض الذهب مباشر. البنود المنظمة للحسابات، الأسعار المباشرة، المحفظة الذهبية، وقواعد المجتمع.',
+    metaDescriptionEn: 'Read the official Terms of Service for GoldPulse Live. Governing accounts, live gold prices, personal gold portfolio, and community guidelines.',
     contentAr: `
 ## 1. القبول بالبنود
-بوصولك إلى منصة **GoldPulse Live** عبر الدومين الرسمي **https://goldpulselive.com** أو استخدام أي من تطبيقها على الهواتف والأجهزة المكتبيّة، فإنك تقر وتوافق صراحة على الالتزام الكامل بشروط وأحكام هذه الاتفاقية. إذا كنت لا توافق على أجزاء من هذه الشروط، يرجى الامتناع عن استخدام المنصة.
+بوصولك إلى منصة **GoldPulse Live** عبر الدومين الرسمي **https://goldpulselive.com** أو استخدام أي من تطبيقاتها على الهواتف والأجهزة المكتبية، فإنك تقر وتوافق صراحة على الالتزام الكامل بشروط وأحكام هذه الاتفاقية. إذا كنت لا توافق على أجزاء من هذه الشروط، يرجى الامتناع عن استخدام المنصة.
 
 ## 2. الأهلية وإنشاء الحسابات
-- ينبغي ألا يقل عمر المستخدم عن 18 عاماً لاستخدام المنصة والاشتراك بالخدمات.
+- ينبغي ألا يقل عمر المستخدم عن 18 عاماً لإنشاء حساب والمشاركة في المجتمع.
 - يتحمل المستخدم المسؤولية الكاملة عن حماية بيانات اعتماده وكلمة السر الخاصة بحسابه.
-- يُمنع منعاً باتاً مشاركة الحساب أو إعادة بيع العضويات لجهات خارجية. يحق للمنصة تجميد الحسابات المخالفة تلقائياً.
+- يُمنع مشاركة الحساب أو إساءة استخدام خدمات المنصة. يحق للمنصة تجميد الحسابات المخالفة تلقائياً.
 
 ## 3. طبيعة الخدمات والمحفظة والمجتمع
-- توفر **نبض الذهب مباشر (GoldPulse Live)** متابعة مجانية لأسعار الذهب والفضة والبيتكوين والفوركس والفجوة السعرية في مصر والمحفظة الذهبية الحية والتحليل الفني المباشر ومجتمع نبض الذهب.
-- تتيح المنصة ميزات إضافية وحسابات متزامنة عبر Firebase Authentication (الإيميل أو Google) لحفظ المحفظة والتنبيهات ومتابعة المجتمع.
+- توفر **نبض الذهب مباشر (GoldPulse Live)** متابعة مجانية بالكامل لأسعار الذهب والفضة والبيتكوين والفوركس والفجوة السعرية في مصر والمحفظة الذهبية الحية والحاسبات الـ 17 والتحليل الفني المباشر ومجتمع نبض الذهب.
+- تتيح المنصة حسابات اختيارية متزامنة عبر Firebase Authentication لحفظ المحفظة الذهبية وقائمة المراقبة والتنبيهات والمشاركة في المجتمع.
 
 ## 4. تنبيهات الأسعار والبيانات المرجعية
 - تعتمد الأسعار المعروضة على مزودات البورصة العالمية وسعر الصرف وسوق الصاغة المصري كمعلومات استرشادية وتُحدّث لحظياً دون ضمان لتحقيق أرباح.
 
-## 5. السلوك المسموح وقواعد مجتمع المتداولين
+## 5. السلوك المسموح وقواعد المجتمع
 نحن نلتزم ببيئة مجتمعية آمنة واحترافية. يُحظر تماماً على المستخدمين القيام بأي مما يلي في غرف الدردشة أو المنشورات:
-1. نشر الإعلانات الفردية، روابط التسويق بالعمولة الخارجيّة، أو روابط قنوات التليجرام والمجموعات غير المصرح بها.
+1. نشر الإعلانات الفردية، أو الروابط الترويجية الخارجيّة، أو روابط قنوات التليجرام والمجموعات غير المصرح بها.
 2. الترويج لعمليات احتيالية، أو تقديم وعود بأرباح مضمونة، أو إدارة المحافظ لحساب الغير.
 3. استخدام الكلمات النابية، أو الخطاب المسيء، أو التعصب العرقي والديني.
 4. استخدام البوتات أو أدوات الكشط الآلي (Scraping) للوصول إلى أسعار المنصة أو نسخ المحتوى دون إذن كتابي.
@@ -267,32 +184,31 @@ GoldPulse Live does not knowingly target or collect personal data from children 
 `,
     contentEn: `
 ## 1. Acceptance of Terms
-By accessing **GoldPulse Live** via our official website **https://goldpulselive.com** or downloading our official mobile/desktop apps, you acknowledge and accept these Terms of Service in full.
+By accessing **GoldPulse Live** via our official website **https://goldpulselive.com** or using our official mobile apps, you acknowledge and accept these Terms of Service in full.
 
 ## 2. Account Eligibility & Security
-- Users must be at least 18 years old to create an account or subscribe to services.
+- Users must be at least 18 years old to create an account or participate in community discussions.
 - Account credentials are strictly non-transferable. Users are fully responsible for all actions taken under their registered account.
 
-## 3. Subscriptions & Paid Memberships
-- GoldPulse Live offers Gold, Royal, and VIP membership tiers providing specialized analytics, live signal updates, and priority tools.
-- Auto-renewals can be managed or canceled anytime via the user dashboard before the next billing period.
+## 3. Free Platform Services & Personal Portfolio
+- **GoldPulse Live** provides free real-time spot prices for Gold, Silver, Forex, and Bitcoin, local gold prices across 63+ countries, Egypt Fair Price Gap analytics, 17 calculators, technical indicators, and a personal Gold Portfolio tracker.
+- Optional user accounts powered by Firebase Authentication synchronize your portfolio, watchlists, and price alerts across sessions.
 
-## 4. AI Tokens
-- AI Tokens serve as computational credits for our AI Chart Analyst tool.
-- Tokens hold no monetary cash value, are non-refundable once consumed, and cannot be transferred between accounts.
+## 4. Reference Market Data
+- All displayed prices and charts are provided strictly for informational and educational reference without any guarantee of financial returns.
 
 ## 5. Community Conduct Rules
-Users in our public live chat and community feeds are strictly prohibited from:
+Users in our community feeds are strictly prohibited from:
 1. Posting unauthorized external Telegram channels, referral links, or spam advertising.
 2. Promoting guaranteed profit scams or illicit portfolio management schemes.
 3. Engaging in harassment, hate speech, or offensive language.
 4. Utilizing web scraping tools or automated bots against platform servers.
 
 ## 6. Intellectual Property
-All code, trade designs, algorithms, visual elements, and logos on **https://goldpulselive.com** are protected under international copyright and intellectual property laws.
+All code, designs, algorithms, visual elements, and logos on **https://goldpulselive.com** are protected under international copyright and intellectual property laws.
 
 ## 7. Limitation of Liability
-GoldPulse Live provides financial data and AI analysis on an "as-is" basis. We bear no liability for any trading losses or financial decisions made by users.
+GoldPulse Live provides market data and calculators on an "as-is" basis. We bear no liability for any trading losses or financial decisions made by users.
 
 ## 8. Legal Contact
 - **Email:** legal@goldpulselive.com
@@ -313,33 +229,26 @@ GoldPulse Live provides financial data and AI analysis on an "as-is" basis. We b
     ogImage: `${BASE_DOMAIN}/og-goldpulselive.png`,
     metaTitleAr: 'سياسة ملفات تعريف الارتباط | نبض الذهب مباشر',
     metaTitleEn: 'Cookie Policy | نبض الذهب مباشر',
-    metaDescriptionAr: 'تعرف على أنواع ملفات تعريف الارتباط (Cookies) المستخدمة في GoldPulse Live بما في ذلك Google Analytics 4 وإعلانات Google AdSense وطرق إدارة الموافقة أو الرفض.',
-    metaDescriptionEn: 'Learn about the cookie categories used on GoldPulse Live including Google Analytics 4, Google AdSense advertising cookies, and how to manage or withdraw consent.',
+    metaDescriptionAr: 'تعرف على أنواع ملفات تعريف الارتباط وتقنيات التخزين المحلي المستخدمة في GoldPulse Live لحفظ اللغة والمظهر وجلسة الحساب بأمان.',
+    metaDescriptionEn: 'Learn about the essential cookies and local storage used on GoldPulse Live to secure sessions and save display preferences.',
     contentAr: `
 ## 1. ما هي ملفات تعريف الارتباط (Cookies)؟
-ملفات تعريف الارتباط هي ملفات نصية صغيرة يتم تخزينها على متصفحك أو جهازك عند زيارة موقعنا الرسمي **https://goldpulselive.com**. تساعد هذه الملفات في التعرف على جهازك، وتذكر تفضيلاتك (مثل اللغة والمظهر الداكن)، وتوفير تسجيل دخول سلس وآمن.
+ملفات تعريف الارتباط هي ملفات نصية صغيرة يتم تخزينها على متصفحك أو جهازك عند زيارة موقعنا الرسمي **https://goldpulselive.com**. تساعد هذه الملفات في تذكر تفضيلاتك (مثل اللغة والمظهر والدولة المختارة)، وتوفير تسجيل دخول سلس وآمن.
 
 ## 2. أنواع الملفات التي نستخدمها
 نستخدم الفئات التالية من ملفات تعريف الارتباط وتقنيات التخزين المحلي (LocalStorage):
 
 ### أ. ملفات ضرورية للغاية (Essential Cookies)
-هذه الملفات مطلوبة لتشغيل الموقع بشكل موثوق؛ حيث تمكنك من التنقل بين الصفحات وتمرير رموز المصادقة الآمنة والوصول لخدمات العضوية والتوكنز وحفظ اختيارك في شريط الموافقة.
+هذه الملفات مطلوبة لتشغيل الموقع بشكل موثوق؛ حيث تمكنك من التنقل بين الصفحات وتمرير رموز المصادقة الآمنة وحفظ اللغة والمظهر وتفضيلاتك.
 
-### ب. ملفات الأداء والتحليل (Performance & Analytics Cookies)
-نستخدم **Google Analytics 4** لجمع معلومات إحصائية مجمعة حول كيفية استخدام الزوار للمنصة وسرعة استجابة الصفحات، وتخضع لإشارات **Google Consent Mode v2**.
+### ب. ملفات التفضيلات والوظائف (Functional Storage)
+تتيح للموقع والتطبيق تذكر خياراتك السابقة مثل لغة العرض والدولة المختارة والمظهر البصري وقائمة المراقبة.
 
-### ج. ملفات التفضيلات والوظائف (Functional Cookies)
-تتيح للموقع تذكر خياراتك السابقة مثل لغة العرض والمظهر البصري والأصول المفضلة.
+### ج. تطبيقات الهاتف خالية من تتبع الإعلانات
+تطبيقات الهاتف الرسمية لـ **GoldPulse Live** لا تستخدم إعلانات خارجية أو ملفات تتبع إعلاني عبر التطبيقات.
 
-### د. ملفات الإعلانات والتخصيص الإعلاني (Google AdSense & Advertising Cookies)
-- يستخدم الموردون الخارجيون، بمن فيهم **Google AdSense**، ملفات تعريف الارتباط لعرض إعلانات استناداً إلى زياراتك السابقة لموقعنا أو لمواقع أخرى.
-- يمكّن استخدام Google لملفات تعريف الارتباط الإعلانية، هي وشركاءها، من عرض إعلانات مخصصة أو غير مخصصة حسب حالة موافقتك (بما في ذلك موافقة EEA/UK عبر **IAB TCF** وإعدادات الموافقة).
-
-## 3. إدارة الموافقة وتعطيل ملفات الإعلانات
-يمكنك تعديل موافقتك أو رفض الكوكيز غير الضرورية في أي وقت عبر زر **"إعدادات الخصوصية والكوكيز"** أسفل الموقع، أو عبر:
-- إدارة إعلانات Google: [https://adssettings.google.com](https://adssettings.google.com)
-- معلومات استخدام Google لبيانات مواقع الشركاء: [https://policies.google.com/technologies/partner-sites](https://policies.google.com/technologies/partner-sites)
-- أدوات ضبط المتصفح (Chrome / Safari / Firefox).
+## 3. إدارة التفضيلات
+يمكنك مسح أو تعطيل ملفات تعريف الارتباط في أي وقت من إعدادات المتصفح أو من إعدادات حسابك.
 
 ## 4. التواصل بشأن الكوكيز
 - **البريد الإلكتروني:** privacy@goldpulselive.com
@@ -347,16 +256,15 @@ GoldPulse Live provides financial data and AI analysis on an "as-is" basis. We b
 `,
     contentEn: `
 ## 1. What are Cookies?
-Cookies are small text files stored on your device when visiting **https://goldpulselive.com** to support security, sessions, preferences, analytics, and ad consent compliance.
+Cookies and local storage are small files stored on your device when visiting **https://goldpulselive.com** to support security, sessions, and saved preferences.
 
-## 2. Categories of Cookies We Use
-- **Essential Cookies:** Crucial for core platform capabilities, authentication, and storing your consent choice.
-- **Performance & Analytics Cookies:** Powered by Google Analytics 4 under **Google Consent Mode v2** to measure performance in aggregate.
-- **Functional Cookies:** Remembers theme, language, and watchlist state.
-- **Advertising Cookies (Google AdSense):** Third-party vendors, including Google, use cookies to serve ads based on a user's prior visits to our website or other websites (only where permitted by your consent settings and regional regulations such as EEA/UK IAB TCF).
+## 2. Categories of Storage We Use
+- **Essential Storage:** Crucial for core platform capabilities, authentication, and session security.
+- **Functional Preferences:** Remembers theme, language, selected country, and watchlist state.
+- **Zero Ad Tracking on Mobile Apps:** Official GoldPulse Live mobile apps contain no third-party advertising SDKs or cross-app tracking.
 
-## 3. Managing & Opting Out
-You can accept, reject, or update your consent choices anytime via **Privacy & Cookie Preferences** in the footer, disable personalized Google ads via [Google Ads Settings](https://adssettings.google.com), learn how Google uses partner data at [policies.google.com/technologies/partner-sites](https://policies.google.com/technologies/partner-sites), or clear cookies in browser preferences.
+## 3. Managing Preferences
+You can clear or disable cookies anytime in your browser preferences.
 
 ## 4. Contact Information
 - **Privacy Email:** privacy@goldpulselive.com
@@ -369,23 +277,23 @@ You can accept, reject, or update your consent choices anytime via **Privacy & C
     slug: 'disclaimer',
     titleAr: 'إخلاء المسؤولية المالي والتكنولوجي',
     titleEn: 'Financial & Technological Disclaimer',
-    subtitleAr: 'بيان إخلاء المسؤولية الرسمي لمنصة نبض الذهب مباشر بشأن أسعار الأسواق وتوصيات التداول',
-    subtitleEn: 'Official disclaimer statement regarding market data, signals, and analytics on GoldPulse Live',
+    subtitleAr: 'بيان إخلاء المسؤولية الرسمي لمنصة نبض الذهب مباشر بشأن أسعار الأسواق والتحليل الفني',
+    subtitleEn: 'Official disclaimer statement regarding live market data, calculators, and technical indicators on GoldPulse Live',
     category: 'legal',
     published: true,
-    updatedAt: '2026-07-31',
+    updatedAt: '2026-12-11',
     ogImage: `${BASE_DOMAIN}/og-goldpulselive.png`,
     metaTitleAr: 'إخلاء المسؤولية المالي والرسمي | نبض الذهب مباشر',
     metaTitleEn: 'Financial & Legal Disclaimer | نبض الذهب مباشر',
-    metaDescriptionAr: 'تأكيد رسمي بأن GoldPulse Live هي منصة برمجية ومعلوماتية ولا تقدم استشارات مالية ملزمة. المستخدم مسؤول عن قراراته التداولية بالكامل.',
-    metaDescriptionEn: 'Official statement that GoldPulse Live is an informational platform and does not provide financial advice. Users bear total trading responsibility.',
+    metaDescriptionAr: 'تأكيد رسمي بأن GoldPulse Live هي منصة برمجية ومعلوماتية ولا تقدم استشارات مالية ملزمة. المستخدم مسؤول عن قراراته الاستثمارية بالكامل.',
+    metaDescriptionEn: 'Official statement that GoldPulse Live is an informational platform and does not provide financial advice. Users bear full responsibility for their decisions.',
     contentAr: `
 ## 1. طبيعة المنصة
-منصة **GoldPulse Live** (الموقع الرسمي **https://goldpulselive.com**) هي منصة تقنية ومعلوماتية متخصصة في تجميع وتحليل البيانات المالية الخاصة بأسعار الذهب، الفضة، العملات، المعادن، والعملات الرقمية، مدعومة بمحركات الذكاء الاصطناعي وخوارزميات التحليل الفني.
+منصة **GoldPulse Live** (الموقع الرسمي **https://goldpulselive.com**) هي منصة تقنية ومعلوماتية متخصصة في عرض أسعار الذهب والفضة والعملات والبيتكوين لحظة بلحظة مع حاسبات الذهب والمؤشرات الفنية المباشرة.
 
 ## 2. ليست شركة وساطة أو مستشاراً مالياً
-- **GoldPulse Live ليست شركة وساطة مالية (Brokerage Firm)** ولا تقوم باستلام أموال المستثمرين لغرض التداول أو التوظيف.
-- **المنصة ليست مستشاراً مالياً معتمداً (Financial Advisor)**، وكل ما ينشر على المنصة من تحليلات، أو خراط فنية، أو إشارات تداول، أو تقارير ذكاء اصطناعي يُقدم لأغراض تعليمية وإعلامية محضّة.
+- **GoldPulse Live ليست شركة وساطة مالية (Brokerage Firm)** ولا تقوم باستلام أموال المستثمرين أو تنفيذ صفقات تداول أو حفظ أصول.
+- **المنصة ليست مستشاراً مالياً معتمداً (Financial Advisor)**، وكل ما يُعرض من أسعار أو رسوم بيانية أو مؤشرات فنية أو نقاشات مجتمعية يُقدم لأغراض تعليمية وإعلامية محضّة.
 
 ## 3. عدم ضمان دقة البيانات المباشرة
 نحن نبذل أقصى جهودنا التقنية لتوفير أسعار دقيقة ومباشرة لحظة بلحظة عبر اتصالات WebSocket متطورة، ولكن نظراً لتقلبات الأسواق السريعة والشبكات العالمية، فإننا لا نضمن خلو البيانات من تأخيرات طفيفة أو أخطاء تقنية ناتجة عن مصادر الأسواق العالمية أو الصاغة المحلية.
@@ -405,8 +313,8 @@ You can accept, reject, or update your consent choices anytime via **Privacy & C
 **GoldPulse Live** (**https://goldpulselive.com**) is an independent financial technology platform providing real-time market pricing, automated chart algorithms, and educational analytics.
 
 ## 2. Not a Financial Broker or Registered Advisor
-- GoldPulse Live is **NOT a financial broker** and does not manage investment portfolios or hold client funds for trading.
-- The platform is **NOT a licensed financial advisor**. All signals, AI chart insights, and community analysis are strictly for educational and informational utility.
+- GoldPulse Live is **NOT a financial broker** and does not manage investment portfolios, execute trades, or hold client funds.
+- The platform is **NOT a licensed financial advisor**. All live prices, technical indicators, calculators, and community discussions are strictly for educational and informational utility.
 
 ## 3. Data Accuracy Disclaimer
 While we employ advanced WebSocket pipelines to deliver real-time pricing for gold, silver, and forex, market volatility may occasionally introduce latency. GoldPulse Live does not guarantee error-free market feeds.
@@ -486,68 +394,33 @@ Internet latency, hardware failures, or network outages may impact order executi
     slug: 'refund-policy',
     titleAr: 'سياسة الاسترداد والإلغاء',
     titleEn: 'Refund & Cancellation Policy',
-    subtitleAr: 'الشوابط والقواعد الرسمية لطلب استرداد الأموال أو إلغاء اشتراكات العضويات وتوكنز الذكاء الاصطناعي',
-    subtitleEn: 'Official terms governing subscription cancellations and refund eligibility',
+    subtitleAr: 'معلومات حول الخدمات المجانية وسياسة الإلغاء على منصة نبض الذهب مباشر',
+    subtitleEn: 'Information regarding free services and cancellation policy on GoldPulse Live',
     category: 'legal',
     published: true,
-    updatedAt: '2026-07-31',
+    updatedAt: '2026-12-11',
     ogImage: `${BASE_DOMAIN}/og-goldpulselive.png`,
     metaTitleAr: 'سياسة الاسترداد والإلغاء | نبض الذهب مباشر',
     metaTitleEn: 'Refund & Cancellation Policy | نبض الذهب مباشر',
-    metaDescriptionAr: 'تعرف على الشروط الرسمية لاسترداد قيمة الاشتراكات والعضويات وتوكنز الذكاء الاصطناعي على GoldPulse Live وطريقة الإلغاء.',
-    metaDescriptionEn: 'Learn about official refund and cancellation conditions for memberships and AI tokens on GoldPulse Live.',
+    metaDescriptionAr: 'جميع خدمات وأدوات وحاسبات نبض الذهب مباشر متاحة مجاناً بالكامل لجميع المستخدمين.',
+    metaDescriptionEn: 'All live prices, charts, portfolio tracking, and calculators on GoldPulse Live are completely free to use.',
     contentAr: `
-## 1. مقدمة
-تسعى **GoldPulse Live** (**https://goldpulselive.com**) لتوفير أقصى درجات الشفافية والرضا لجميع المشتركين. تحدد هذه السياسة الشروط الدقيقة التي ينطبق عليها طلب استرداد قيمة الاشتراكات أو توكنز الذكاء الاصطناعي.
+## 1. خدمات مجانية بالكامل
+منصة **نبض الذهب مباشر (GoldPulse Live)** (**https://goldpulselive.com**) وتطبيقاتها الرسمية متاحة **مجاناً بالكامل** لمتابعة أسعار الذهب والفضة والبيتكوين والفوركس واستخدام الـ 17 حاسبة والمحفظة الذهبية الحية دون أي رسوم اشتراك أو مدفوعات داخلية.
 
-## 2. إلغاء الاشتراكات التلقائية
-- يمكن للمستخدم إلغاء تجديد اشتراك العضوية (Gold / Royal / VIP) في أي وقت مباشرة من **لوحة التحكم > إعدادات الاشتراك**.
-- عند الإلغاء، يظل حساب المستخدم متمتعاً بكامل مزايا العضوية المدفوعة حتى نهاية فترة الاشتراك الحالية ولن يتم تحصيل أي مبالغ إضافية مستقبلاً.
+## 2. حذف الحساب في أي وقت
+يمكنك إلغاء حسابك وحذف بياناتك نهائياً في أي وقت مجاناً من خلال [https://goldpulselive.com/delete-account](https://goldpulselive.com/delete-account) أو من إعدادات الحساب.
 
-## 3. حالات شروط قبول طلب الاسترداد
-يحق للمستخدم طلب استرداد أمواله بنسبة 100% في الحالات التالية حصراً:
-1. **خلل تقني مثبت:** وجود انقطاع كلي في سيرفرات المنصة منع المستخدم من الوصول إلى خدمات العضوية المدفوعة لأكثر من 48 ساعة متواصلة خلال أول 7 أيام من الاشتراك.
-2. **خصم مزدوج عن طريق الخطأ:** حدوث خطأ من بوابة الدفع أدى إلى تكرار الخصم لنفس الفاتورة.
-3. **عدم تفعيل العضوية:** سداد قيمة الاشتراك وعدم وصول العضوية للحساب خلال 24 ساعة رغم التواصل مع الدعم.
-
-## 4. الحالات التي لا يسمح فيها بالاسترداد
-لا يحق للمستخدم طلب الاسترداد في الحالات التالية:
-- انقضاء أكثر من 7 أيام على تاريخ شراء الاشتراك.
-- شراء **توكنز الذكاء الاصطناعي (AI Tokens)** واستخدام جزء منها أو كاملها في تحليل الشارتات؛ حيث إن التوكنز تمثل موارد معالجة رقمية فورية مستهلكة.
-- حظر الحساب بسبب خرق شروط الاستخدام أو قواعد المجتمع وسلوك الدردشة.
-- الخسائر المالية الناجمة عن تداول المستخدم بناءً على التحليلات أو الإشارات المتاحة.
-
-## 5. خطوات ومدة معالجة طلب الاسترداد
-1. يتم تقديم الطلب عبر البريد الإلكتروني الرسمي للمدفوعات: **payment@goldpulselive.com** مدعوماً برقم الفاتورة والبريد الإلكتروني المسجل.
-2. يقوم فريق المالية بمراجعة الطلب خلال 24 إلى 48 ساعة عمل.
-3. عند الموافقة، يتم إرجاع المبلغ لنفس طريقة الدفع الأصلية خلال **5 إلى 10 أيام عمل** بحسب البنك المصدر.
-
-## 6. التواصل المالي
-- **بريد المدفوعات:** payment@goldpulselive.com
+## 3. التواصل والدعم
 - **الدعم الفني:** support@goldpulselive.com
 - **الموقع الرسمي:** https://goldpulselive.com
 `,
     contentEn: `
-## 1. Subscription Cancellation
-Subscribers can cancel auto-renewals anytime via **Dashboard > Subscription Settings**. Membership benefits remain active until the end of the current billing cycle.
+## 1. Completely Free Platform
+**GoldPulse Live** (**https://goldpulselive.com**) and its official mobile apps are **100% free to use** for live spot gold, silver, forex & Bitcoin rates, live charts, 17 calculators, and personal gold portfolio tracking with no paid subscriptions or in-app charges.
 
-## 2. Refund Eligibility Conditions
-A 100% refund will be granted if requested within 7 days of purchase under the following circumstances:
-1. Verified technical platform outage lasting over 48 continuous hours.
-2. Duplicate transaction billing caused by payment gateway glitches.
-3. Failure to provision membership features within 24 hours of payment.
-
-## 3. Non-Refundable Items
-- Consumed or partially spent **AI Tokens** (computational resources are instantly spent).
-- Requests submitted after 7 days from the initial purchase date.
-- Account suspensions resulting from community rule violations or spam.
-
-## 4. Refund Processing Timeline
-Eligible refunds are processed within 24-48 hours and credited back to the original payment method within **5 to 10 business days**.
-
-## 5. Official Contact
-- **Billing Email:** payment@goldpulselive.com
-- **Support Email:** support@goldpulselive.com
+## 2. Account Deletion Anytime
+You may delete your account and associated data at any time via [https://goldpulselive.com/delete-account](https://goldpulselive.com/delete-account) or by emailing **support@goldpulselive.com**.
 `
   },
 
@@ -560,61 +433,54 @@ Eligible refunds are processed within 24-48 hours and credited back to the origi
     subtitleEn: 'Official portal to request permanent account and personal data deletion',
     category: 'legal',
     published: true,
-    updatedAt: '2026-07-31',
+    updatedAt: '2026-12-11',
     ogImage: `${BASE_DOMAIN}/og-goldpulselive.png`,
     metaTitleAr: 'طلب حذف الحساب والبيانات النهائياً | نبض الذهب مباشر',
     metaTitleEn: 'Delete Account & Data | نبض الذهب مباشر',
-    metaDescriptionAr: 'صفحة حذف الحساب الرسمية لمنصة نبض الذهب مباشر المعتمدة لمتاجر Google Play وApple App Store. يمكنك مسح بياناتك نهائياً بضغطة زر.',
-    metaDescriptionEn: 'Official account deletion request page for GoldPulse Live compliant with Google Play and Apple App Store requirements.',
+    metaDescriptionAr: 'صفحة حذف الحساب الرسمية لمنصة نبض الذهب مباشر المعتمدة لسياسات الخصوصية وحماية البيانات. يمكنك مسح بياناتك نهائياً بضغطة زر.',
+    metaDescriptionEn: 'Official account deletion request page for GoldPulse Live. Permanently erase your account and associated data directly.',
     contentAr: `
 ## 1. الالتزام بحذف البيانات وخصوصية المستخدم
-امتثالاً لمعايير الخصوصية العالمية وسياسات المتاجر الرسمية (**Google Play Store** و **Apple App Store**)، تمنح منصة **GoldPulse Live** جميع المستخدمين خياراً مباشراً وشفافاً لحذف حساباتهم وكافة بياناتهم الشخصية المسجلة نهائياً من سيرفراتنا الفعالة.
+امتثالاً لمعايير الخصوصية العالمية وسياسات المتاجر الرسمية، تمنح منصة **GoldPulse Live** جميع المستخدمين خياراً مباشراً وشفافاً لحذف حساباتهم وكافة بياناتهم الشخصية المسجلة نهائياً من خوادمنا.
 
 ## 2. ما هي البيانات التي يتم حذفها فورياً؟
-عند تأكيد طلب الحساب المباشر، سيتم مسح البيانات التالية بشكل نهائي وغير قابل للاسترجاع:
-- **الملف الشخصي:** الاسم الكامل، اسم المستخدم، البريد الإلكتروني، الصورة الشخصية (Avatar)، والبيانات التعريفية.
-- **سجل الأنشطة:** المنشورات الخاصة بالمستخدم، والتعليقات، والرسائل المنشورة في غرفة الدردشة المباشرة.
-- **البيانات المالية والأدوات:** رصيد توكنز الذكاء الاصطناعي غير المستهلكة، قائمة الأصول المفضلة، والتنبيهات المخصصة.
+عند تأكيد طلب حذف الحساب، سيتم مسح البيانات التالية بشكل نهائي وغير قابل للاسترجاع:
+- **الملف الشخصي:** الاسم الكامل، اسم المستخدم، البريد الإلكتروني، الصورة الشخصية، وبيانات المصادقة.
+- **سجل الأنشطة:** المنشورات الخاصة بالمستخدم، التعليقات، ورسائل المجتمع.
+- **المحفظة والأدوات:** حيازات محفظة الذهب الشخصية، قائمة الأصول المفضلة، ورموز وتفضيلات التنبيهات.
 
-## 3. البيانات التي يتم الاحتفاظ بها قانونياً
-بموجب التشريعات المالية وقوانين مكافحة الاحتيال الضريبي الدولية، نلتزم بالاحتفاظ بالسجلات التالية بشكل مشفر ومفصول عن النظام العام لمدة محددة:
-- **سجلات الفواتير والمعاملات المالية:** تُحفظ لمدة تصل إلى 5 سنوات فقط للغايات الضريبية والامتثال القانوني للبنوك المعتمدة.
-
-## 4. كيفية حذف حسابك فوراً
+## 3. كيفية حذف حسابك فوراً
 يمكنك إتمام عملية الحذف بطريقتين:
 
-### أ. للمستخدمين المسجلين (عبر المنصة أو التطبيق):
-1. قم بتسجيل الدخول إلى حسابك على **https://goldpulselive.com** أو داخل التطبيق.
+### أ. من داخل التطبيق أو الموقع بعد تسجيل الدخول:
+1. قم بتسجيل الدخول إلى حسابك داخل التطبيق أو على **https://goldpulselive.com**.
 2. توجه إلى **الملف الشخصي > حذف الحساب**.
-3. أكد هويتك عبر **Firebase Authentication** (كلمة المرور أو إعادة المصادقة عبر Google) ثم اكتب كلمة التأكيد.
+3. أكد هويتك عبر **Firebase Authentication** ثم اضغط على تأكيد الحذف النهائي.
 
 ### ب. عبر بوابة الحذف العامة بدون تسجيل دخول مسبق:
 1. افتح **[https://goldpulselive.com/delete-account]**.
-2. أكّد ملكية حسابك حصرياً عبر **Firebase Authentication** (رابط التحقق البريدي من Firebase أو Google أو البريد وكلمة المرور الموثقة).
-3. عند التأكيد يتم حذف حساب Firebase Authentication وبيانات Cloud Firestore والسجلات النشطة فوراً عبر **Firebase Admin SDK**، أو تواصل معنا من بريدك المسجل على **privacy@goldpulselive.com**.
+2. أكّد ملكية حسابك عبر **Firebase Authentication** (رابط التحقق البريدي أو البريد وكلمة المرور).
+3. عند التأكيد يتم حذف حساب Firebase Authentication والسجلات النشطة فوراً، أو تواصل معنا من بريدك المسجل على **privacy@goldpulselive.com**.
 
-## 5. التوقيت والاحتفاظ القانوني
-يُنفّذ حذف البيانات النشطة وحساب Firebase فوراً وتُزال بقايا النسخ الاحتياطية خلال **48 ساعة** كحد أقصى، بينما تُفصل الفواتير وسجلات المدفوعات المطلوبة قانونياً عن هويتك الشخصية وتُحفظ مجهولة الهوية لأغراض التدقيق الضريبي.
+## 4. التوقيت
+يُنفّذ حذف البيانات النشطة وحساب Firebase فوراً وتُزال بقايا النسخ الاحتياطية خلال **48 ساعة** كحد أقصى.
 `,
     contentEn: `
 ## 1. Compliance Statement
-In full alignment with **Google Play Store** and **Apple App Store** data privacy requirements, GoldPulse Live provides a dedicated, direct self-service process to delete user accounts and erase personal information.
+In full alignment with international privacy standards and official app store requirements, GoldPulse Live provides a direct self-service process to permanently delete user accounts and erase personal information.
 
 ## 2. Permanently Erased Data
 Upon confirming account deletion, the following data is permanently purged:
-- Full personal profile, display avatar, registered email, and credentials.
-- Community messages, live chat forum contributions, and chart uploads.
-- Remaining AI Token balances, alert configurations, and watchlist items.
+- Full personal profile, display avatar, registered email, and Firebase Authentication credentials.
+- Community posts, comments, and direct messages.
+- Saved personal Gold Portfolio entries, watchlists, and price alert preferences.
 
-## 3. Legally Retained Data
-Non-identifying accounting and billing transaction logs are retained securely for tax compliance auditing for up to 5 years as required by financial regulations.
-
-## 4. Deletion Instructions
-1. In the app or website: navigate to **Profile / Settings > Delete Account**, re-authenticate via Firebase Authentication, and confirm deletion.
-2. Public portal (without active session): visit **https://goldpulselive.com/delete-account** and verify ownership via **Firebase Authentication** (Firebase Email Link, Google Sign-In, or verified Email/Password). Active data and Firebase Auth credentials are deleted immediately via Firebase Admin SDK (backup purge completes within 48 hours).
+## 3. Deletion Instructions
+1. In the app or website: navigate to **Profile > Delete Account**, re-authenticate via Firebase Authentication, and confirm deletion.
+2. Public portal (without active session): visit **https://goldpulselive.com/delete-account** and verify ownership via **Firebase Authentication**. Active data and credentials are deleted immediately (backup purge completes within 48 hours).
 3. Alternatively, email **privacy@goldpulselive.com** from your registered email address with the subject line "Account Deletion Request".
 
-## 5. Contact Information
+## 4. Contact Information
 - **Privacy Email:** privacy@goldpulselive.com
 - **Website:** https://goldpulselive.com/delete-account
 `
@@ -678,43 +544,39 @@ Non-identifying accounting and billing transaction logs are retained securely fo
     slug: 'contact',
     titleAr: 'اتصل بنا والدعم المؤسسي',
     titleEn: 'Contact Us & Support',
-    subtitleAr: 'تواصل مع فريق دعم منصة نبض الذهب مباشر، المبيعات المؤسسية، وإدارة المحتوى والشراكات',
-    subtitleEn: 'Reach GoldPulse Live technical support, institutional partnerships, and editorial team',
+    subtitleAr: 'تواصل مع فريق دعم منصة نبض الذهب مباشر وإدارة المحتوى والبيانات',
+    subtitleEn: 'Reach GoldPulse Live technical support, data accuracy desk, and editorial team',
     category: 'support',
     published: true,
-    updatedAt: '2026-11-15',
+    updatedAt: '2026-12-11',
     ogImage: `${BASE_DOMAIN}/og-goldpulselive.png`,
     metaTitleAr: 'اتصل بنا | نبض الذهب مباشر — أسعار الذهب العالمية',
     metaTitleEn: 'Contact Us | نبض الذهب مباشر Global Gold Platform',
-    metaDescriptionAr: 'قنوات التواصل الرسمية لمنصة نبض الذهب مباشر للدعم الفني، الاشتراكات، التصحيحات التحريرية، والشراكات الإعلامية والتجارية.',
-    metaDescriptionEn: 'Official contact channels for GoldPulse Live technical support, subscriptions, editorial inquiries, and institutional partnerships.',
+    metaDescriptionAr: 'قنوات التواصل الرسمية لمنصة نبض الذهب مباشر للدعم الفني، التصحيحات التحريرية، وشؤون الخصوصية والبيانات.',
+    metaDescriptionEn: 'Official contact channels for GoldPulse Live technical support, editorial inquiries, and privacy requests.',
     contentAr: `
 ## قنوات التواصل الرسمية مع GoldPulse Live
 يسعد فريق **GoldPulse Live** (الموقع الرسمي **https://goldpulselive.com**) بالرد على استفساراتكم على مدار الساعة عبر القنوات الموثقة التالية:
 
-- **الدعم الفني والاشتراكات:** support@goldpulselive.com
-- **التنبيهات المالية والفواتير:** payment@goldpulselive.com
-- **الشراكات والإدارة التحريرية:** hello@goldpulselive.com
-- **شؤون الخصوصية والبيانات:** privacy@goldpulselive.com
+- **الدعم الفني والمساعدة:** support@goldpulselive.com
+- **الإدارة التحريرية وتصحيح البيانات:** hello@goldpulselive.com
+- **شؤون الخصوصية وحذف البيانات:** privacy@goldpulselive.com
 - **الإبلاغ القانوني:** legal@goldpulselive.com
 
 ## أوقات الاستجابة
-- **حاملو عضويات PRO / VIP:** أولوية دعم مباشر خلال أقل من ساعتين.
-- **الاستفسارات العامة والصحفية:** الرد خلال 24 ساعة عمل.
+- **الدعم الفني والاستفسارات العامة:** الرد خلال 24 ساعة عمل.
 `,
     contentEn: `
 ## Official GoldPulse Live Contact Channels
 The **GoldPulse Live** team (**https://goldpulselive.com**) welcomes inquiries across our verified channels:
 
-- **Technical Support & Memberships:** support@goldpulselive.com
-- **Billing & Payment Verification:** payment@goldpulselive.com
-- **Editorial & Institutional Partnerships:** hello@goldpulselive.com
-- **Privacy & Data Requests:** privacy@goldpulselive.com
+- **Technical Support & Help:** support@goldpulselive.com
+- **Editorial & Data Inquiries:** hello@goldpulselive.com
+- **Privacy & Account Deletion:** privacy@goldpulselive.com
 - **Legal Notice:** legal@goldpulselive.com
 
 ## Response SLA
-- **PRO & VIP Members:** Priority support response within 2 business hours.
-- **General & Media Inquiries:** Within 24 business hours.
+- **Technical Support & General Inquiries:** Within 24 business hours.
 `
   },
 
@@ -723,16 +585,16 @@ The **GoldPulse Live** team (**https://goldpulselive.com**) welcomes inquiries a
     slug: 'faq',
     titleAr: 'الأسئلة الشائعة والإجابات',
     titleEn: 'Frequently Asked Questions',
-    subtitleAr: 'إجابات شاملة ومباشرة لكافة الاستفسارات المتعلقة بالتسجيل، العضويات، التوكنز، والتطبيقات',
-    subtitleEn: 'Comprehensive answers to common questions regarding accounts, memberships, tokens, and apps',
+    subtitleAr: 'إجابات شاملة ومباشرة لكافة الاستفسارات المتعلقة بالتسجيل والأسعار والحاسبات والمحفظة الذهبية',
+    subtitleEn: 'Comprehensive answers to common questions regarding accounts, live gold prices, calculators, and portfolio',
     category: 'support',
     published: true,
-    updatedAt: '2026-07-31',
+    updatedAt: '2026-12-11',
     ogImage: `${BASE_DOMAIN}/og-goldpulselive.png`,
     metaTitleAr: 'الأسئلة الشائعة | نبض الذهب مباشر',
     metaTitleEn: 'Frequently Asked Questions | نبض الذهب مباشر',
-    metaDescriptionAr: 'إجابات لكافة الأسئلة الشائعة حول التسجيل، العضويات المدفوعة، توكنز الذكاء الاصطناعي، بوابات الدفع، والتطبيق المباشر.',
-    metaDescriptionEn: 'Find answers to frequently asked questions about registration, paid memberships, AI tokens, payments, and mobile apps on GoldPulse Live.',
+    metaDescriptionAr: 'إجابات لكافة الأسئلة الشائعة حول التسجيل المجاني، أسعار الذهب اللحظية، المحفظة الذهبية، وحاسبات السبائك والزكاة.',
+    metaDescriptionEn: 'Find answers to frequently asked questions about free registration, live gold prices, portfolio tracking, and calculators on GoldPulse Live.',
     contentAr: 'صفحة الأسئلة الشائعة التفاعلية.',
     contentEn: 'Interactive FAQ Page.',
     faqItems: [
@@ -762,19 +624,19 @@ The **GoldPulse Live** team (**https://goldpulselive.com**) welcomes inquiries a
       },
       {
         id: 'faq_4',
-        category: 'payments',
-        questionAr: 'ما هي وسائل الدفع المتاحة على المنصة؟',
-        answerAr: 'ندعم وسائل الدفع الآمنة المعتمدة مثل البطاقات البنكية عبر بوابة Kashier، وبوابة PayPal، وفوترة Google Play داخل تطبيق الأندرويد.',
-        questionEn: 'What payment methods are supported on GoldPulse Live?',
-        answerEn: 'We support verified payment channels including bank cards via Kashier, PayPal, and Google Play Billing inside the official Android app.'
+        category: 'free',
+        questionAr: 'هل استخدام تطبيق نبض الذهب مباشر مجاني بالكامل؟',
+        answerAr: 'نعم، جميع أسعار الذهب والفضة والبيتكوين والفوركس والشارت التفاعلي والـ 17 حاسبة والمحفظة الذهبية الحية متاحة مجاناً بالكامل.',
+        questionEn: 'Is GoldPulse Live completely free to use?',
+        answerEn: 'Yes, all live gold, silver, forex & Bitcoin prices, interactive charts, 17 calculators, and personal gold portfolio tracking are completely free.'
       },
       {
         id: 'faq_5',
         category: 'apps',
-        questionAr: 'هل يمكنني استخدام حسابي على تطبيق الموبايل والكمبيوتر في نفس الوقت؟',
-        answerAr: 'نعم بالتأكيد! حسابك متزامن بالكامل؛ حيث يمكنك تسجيل الدخول بنفس الحساب عبر متصفح الويب، وتطبيقات Android و iOS، وتطبيق سطح المكتب PC/Mac مع حفظ كافة التفضيلات ورصيد التوكنز.',
-        questionEn: 'Can I use my account across mobile and desktop apps simultaneously?',
-        answerEn: 'Yes! Your account automatically synchronizes active subscriptions, watchlists, and token balances seamlessly across Web, Mobile (iOS/Android), and Desktop (Windows/Mac).'
+        questionAr: 'هل يمكنني استخدام حسابي على تطبيق الموبايل والويب في نفس الوقت؟',
+        answerAr: 'نعم بالتأكيد! حسابك متزامن بالكامل؛ حيث يمكنك تسجيل الدخول بنفس الحساب عبر متصفح الويب وتطبيقات الهاتف مع حفظ كافة التفضيلات ومحفظتك الذهبية وتنبيهات الأسعار.',
+        questionEn: 'Can I use my account across mobile and web simultaneously?',
+        answerEn: 'Yes! Your account automatically synchronizes watchlists, gold portfolio holdings, and price alerts seamlessly across Web and Mobile.'
       },
       {
         id: 'faq_6',
@@ -796,12 +658,12 @@ The **GoldPulse Live** team (**https://goldpulselive.com**) welcomes inquiries a
     subtitleEn: 'Step-by-step complete documentation guide for using GoldPulse Live tools and features',
     category: 'support',
     published: true,
-    updatedAt: '2026-07-31',
+    updatedAt: '2026-12-11',
     ogImage: `${BASE_DOMAIN}/og-goldpulselive.png`,
     metaTitleAr: 'مركز المساعدة ودليل استخدام المنصة | نبض الذهب مباشر',
     metaTitleEn: 'Help Center & Platform Guide | نبض الذهب مباشر',
-    metaDescriptionAr: 'دليل استخدام شامل لمنصة نبض الذهب مباشر. تعلم كيفية استخدام الشارت المباشر، محرك تحليل AI، حاسبة الذهب، وإدارتك لحسابك.',
-    metaDescriptionEn: 'Complete usage guide for GoldPulse Live. Learn how to use live gold price charts, AI chart analyst, profit calculators, and account settings.',
+    metaDescriptionAr: 'دليل استخدام شامل لمنصة نبض الذهب مباشر. تعلم كيفية متابعة الشارت المباشر، الفجوة السعرية، المحفظة الذهبية، وحاسبات الذهب والزكاة.',
+    metaDescriptionEn: 'Complete usage guide for GoldPulse Live. Learn how to use live gold price charts, Egypt price gap monitor, gold calculators, and portfolio tracking.',
     contentAr: 'صفحة مركز المساعدة التفاعلية.',
     contentEn: 'Interactive Help Center Page.',
     helpGuideSections: [
@@ -839,11 +701,11 @@ The **GoldPulse Live** team (**https://goldpulselive.com**) welcomes inquiries a
       },
       {
         id: 'guide_account',
-        titleAr: '5. إدارة الحساب والفواتير والدعم الفني',
-        titleEn: '5. Account Management, Invoices & Support',
+        titleAr: '5. إدارة الحساب والأمان والدعم الفني',
+        titleEn: '5. Account Management, Security & Support',
         icon: 'User',
-        contentAr: 'يمكنك الوصول للوحة التحكم للتحكم في ملفك الشخصي، عرض إيصالات الاشتراكات، شراء توكنز إضافية، أو فتح تذكرة دعم مع فريق خدمة العملاء على مدار الساعة.',
-        contentEn: 'Access your personal dashboard to update security credentials, view payment receipts, recharge tokens, or create a direct support ticket.'
+        contentAr: 'يمكنك الوصول للوحة التحكم لتحديث ملفك الشخصي وإعدادات التنبيهات والأمان أو حذف حسابك أو فتح تذكرة دعم مع فريق خدمة العملاء على مدار الساعة.',
+        contentEn: 'Access your personal dashboard to update profile & security settings, manage alerts, request account deletion, or create a support ticket.'
       }
     ]
   },
@@ -875,7 +737,7 @@ The **GoldPulse Live** team (**https://goldpulselive.com**) welcomes inquiries a
 
 ## 3. المعايير التحريرية وتضارب المصالح (YMYL)
 - تخضع جميع التقارير والمقالات المنشورة لفحص لغوي وفني ومطابقة الأرقام مع البيانات الحية قبل النشر، ولا تُنسب إلا للجهة التحريرية أو المحرر الفعلي دون اختراع ألقاب أو مؤهلات.
-- أي تحليلات فنية أو إشارات تداول أو مخرجات الذكاء الاصطناعي تُقدَّم لأغراض **المعلومات والتحليل التعليمي فقط** ولا تمثل توصية استثمارية أو استشارة مالية ملزمة، مع إظهار سجل الأداء كما هو دون حذف الصفقات الخاسرة.
+- أي تحليلات فنية أو مؤشرات سوق تُقدَّم لأغراض **المعلومات والتحليل التعليمي فقط** ولا تمثل توصية استثمارية أو استشارة مالية ملزمة.
 - **تصحيح الأخطاء:** في حال وجود خطأ رقمي أو معلوماتي في أي مقال أو أداة، يمكن التواصل عبر **hello@goldpulselive.com** لمراجعته وتحديث تاريخ التعديل بشفافية.
 `,
     contentEn: `
@@ -889,7 +751,7 @@ The **GoldPulse Live** team (**https://goldpulselive.com**) welcomes inquiries a
 Global metals, FX pairs, and digital assets are fetched from live market feeds with visible timestamps. Annual historical archives aggregate verified monthly closes without fabricated projections.
 
 ## 3. YMYL Editorial Governance & Corrections
-All financial guides, news analyses, trading signals, and AI chart reports are strictly **informational and educational**, not regulated financial advice. To report an inaccuracy or request a correction, contact **hello@goldpulselive.com**.
+All financial guides, market updates, and technical indicators are strictly **informational and educational**, not regulated financial advice. To report an inaccuracy or request a correction, contact **hello@goldpulselive.com**.
 `
   },
   // 11. Pricing Methodology & Data Sources (Dedicated Trust Page)
@@ -1019,8 +881,20 @@ class LegalPagesService {
         if (Array.isArray(parsed) && parsed.length > 0) {
           // Always refresh built-in privacy/cookies compliance disclosures while preserving admin edits on other pages
           const pageMap = new Map(parsed.map((p) => [p.slug, p]));
+          const alwaysFreshSlugs = new Set([
+            'privacy',
+            'terms',
+            'cookies',
+            'disclaimer',
+            'refund-policy',
+            'delete-account',
+            'contact',
+            'faq',
+            'help-center',
+            'editorial-policy',
+          ]);
           DEFAULT_LEGAL_PAGES.forEach((def) => {
-            if (!pageMap.has(def.slug) || def.slug === 'privacy' || def.slug === 'cookies' || def.slug === 'editorial-policy') {
+            if (!pageMap.has(def.slug) || alwaysFreshSlugs.has(def.slug)) {
               pageMap.set(def.slug, def);
             } else {
               const existing = pageMap.get(def.slug)!;

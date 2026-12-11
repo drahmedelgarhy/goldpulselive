@@ -330,42 +330,33 @@ const DEFAULT_MENUS: MenuItem[] = [
   { id: 'm_hdr_1', menuLocation: 'header', titleAr: 'الرئيسية', titleEn: 'Home', url: '/', order: 1, showInHeader: true, showInFooter: true, showInMobile: true, icon: 'Home', audience: 'all', deviceVisibility: 'all' },
   { id: 'm_hdr_2', menuLocation: 'header', titleAr: 'الأسعار الفورية', titleEn: 'Live Prices', url: '/prices', order: 2, showInHeader: true, showInFooter: true, showInMobile: true, icon: 'BarChart2', audience: 'all', deviceVisibility: 'all' },
   { id: 'm_hdr_3', menuLocation: 'header', titleAr: 'ذهب مصر', titleEn: 'Egypt Gold', url: '/gold-prices/egypt', badge: '🔥 الأكثر طلباً', order: 3, showInHeader: true, showInFooter: true, showInMobile: true, icon: 'Coins', audience: 'all', deviceVisibility: 'all' },
-  { id: 'm_hdr_ai', menuLocation: 'header', titleAr: 'تحليل الشارت بالذكاء الاصطناعي', titleEn: 'AI Chart Analyst', url: '/chart-analyst', badge: '✨ AI', order: 4, showInHeader: true, showInFooter: true, showInMobile: true, icon: 'Layers', audience: 'all', deviceVisibility: 'all' },
-  { id: 'm_hdr_4', menuLocation: 'header', titleAr: 'توصيات وإشارات التداول', titleEn: 'Trading Signals', url: '/signals', badge: 'توصيات حية', order: 5, showInHeader: true, showInFooter: true, showInMobile: true, icon: 'Zap', audience: 'all', deviceVisibility: 'all' },
+  { id: 'm_hdr_crypto', menuLocation: 'header', titleAr: 'البيتكوين والعملات', titleEn: 'Bitcoin & Crypto', url: '/crypto', order: 4, showInHeader: true, showInFooter: true, showInMobile: true, icon: 'Layers', audience: 'all', deviceVisibility: 'all' },
   { id: 'm_hdr_download', menuLocation: 'header', titleAr: 'مركز التحميل', titleEn: 'Download Center', url: '/downloads', badge: 'تحميل', order: 7, showInHeader: true, showInFooter: true, showInMobile: true, icon: 'Download', audience: 'all', deviceVisibility: 'all' },
 
   // --- MOBILE NAV ---
   { id: 'm_mob_1', menuLocation: 'mobile', titleAr: 'الرئيسية', titleEn: 'Home', url: '/', order: 1, icon: 'Home', showInMobile: true },
   { id: 'm_mob_news', menuLocation: 'mobile', titleAr: 'الأخبار', titleEn: 'News', url: '/news', badge: 'عاجل', order: 2, icon: 'Newspaper', showInMobile: true },
   { id: 'm_mob_2', menuLocation: 'mobile', titleAr: 'الأسعار', titleEn: 'Prices', url: '/prices', order: 3, icon: 'BarChart2', showInMobile: true },
-  { id: 'm_mob_3', menuLocation: 'mobile', titleAr: 'إشارات وتوصيات التداول', titleEn: 'Signals', url: '/signals', badge: 'توصيات', order: 4, icon: 'Zap', showInMobile: true },
   { id: 'm_mob_4', menuLocation: 'mobile', titleAr: 'الأدوات', titleEn: 'Tools', url: '/tools', order: 6, icon: 'Calculator', showInMobile: true },
 
   // --- FOOTER MENU ---
   { id: 'm_ftr_1', menuLocation: 'footer', titleAr: 'الرئيسية', titleEn: 'Home', url: '/', order: 1, showInFooter: true },
   { id: 'm_ftr_2', menuLocation: 'footer', titleAr: 'أسعار الذهب في مصر', titleEn: 'Gold Prices in Egypt', url: '/gold-prices/egypt', order: 2, showInFooter: true },
   { id: 'm_ftr_3', menuLocation: 'footer', titleAr: 'الأسعار العالمية', titleEn: 'Global Prices', url: '/prices', order: 3, showInFooter: true },
-  { id: 'm_ftr_4', menuLocation: 'footer', titleAr: 'العملات المشفرة', titleEn: 'Cryptocurrencies', url: '/crypto', order: 4, showInFooter: true },
-  { id: 'm_ftr_5', menuLocation: 'footer', titleAr: 'تحليل الشارت بالذكاء الاصطناعي', titleEn: 'AI Chart Analysis', url: '/chart-analyst', order: 5, showInFooter: true },
-  { id: 'm_ftr_6', menuLocation: 'footer', titleAr: 'توصيات وإشارات التداول', titleEn: 'Trading Signals', url: '/signals', order: 6, showInFooter: true },
-  { id: 'm_ftr_7', menuLocation: 'footer', titleAr: 'برنامج التسويق بالعمولة', titleEn: 'Affiliate Program', url: '/affiliate', order: 7, showInFooter: true },
-  { id: 'm_ftr_8', menuLocation: 'footer', titleAr: 'الأكاديمية التعليمية', titleEn: 'Educational Academy', url: '/academy', order: 8, showInFooter: true },
+  { id: 'm_ftr_4', menuLocation: 'footer', titleAr: 'البيتكوين والعملات الرقمية', titleEn: 'Bitcoin & Crypto', url: '/crypto', order: 4, showInFooter: true },
+  { id: 'm_ftr_5', menuLocation: 'footer', titleAr: 'محفظة الذهب الحية', titleEn: 'Live Gold Portfolio', url: '/portfolio', order: 5, showInFooter: true },
   { id: 'm_ftr_download', menuLocation: 'footer', titleAr: 'مركز التحميل (Download Center)', titleEn: 'Download Center', url: '/downloads', order: 10, showInFooter: true },
 
   // --- EXPLORE DROPDOWN ---
   { id: 'm_exp_news', menuLocation: 'explore_dropdown', titleAr: 'الأخبار والتحليلات العاجلة', titleEn: 'Urgent News & Analysis', url: '/news', icon: 'Newspaper', badge: 'عاجل ⚡', description: 'تغطية فورية لأخبار الذهب، العملات، الفيدرالي والتحليلات المباشرة', order: 1 },
-  { id: 'm_exp_ai', menuLocation: 'explore_dropdown', titleAr: 'تحليل الشارت بالذكاء الاصطناعي', titleEn: 'AI Chart Analyst', url: '/chart-analyst', icon: 'Layers', badge: '✨ AI', description: 'تحليل مؤسسي ذكي للشارتات باستخدام رؤية الذكاء الاصطناعي واستخراج الأهداف والوقف', order: 2 },
-  { id: 'm_exp_1', menuLocation: 'explore_dropdown', titleAr: 'الأدوات والحاسبات', titleEn: 'Tools & Calculators', url: '/tools', icon: 'Calculator', badge: 'جديد', description: 'حاسبات الذهب والمصنعية، حاسبة أرباح الصفقة، ومحول العملات المباشر', order: 4 },
+  { id: 'm_exp_1', menuLocation: 'explore_dropdown', titleAr: 'الأدوات والحاسبات', titleEn: 'Tools & Calculators', url: '/tools', icon: 'Calculator', badge: 'جديد', description: 'حاسبات الذهب والمصنعية، حاسبة الزكاة، ومحول العملات المباشر', order: 4 },
   { id: 'm_exp_2', menuLocation: 'explore_dropdown', titleAr: 'التحليل الفني المباشر', titleEn: 'Technical Analysis', url: '/technical', icon: 'LineChart', description: 'مؤشرات الفيبوناتشي ومستويات الدعم والمقاومة اليومية للذهب والمعادن', order: 5 },
-  { id: 'm_exp_3', menuLocation: 'explore_dropdown', titleAr: 'الأكاديمية التعليمية', titleEn: 'Educational Academy', url: '/academy', icon: 'GraduationCap', badge: 'أدلة', description: 'دروس واستراتيجيات شاملة لتعلم تداول الذهب وإدارة المخاطر', order: 6 },
-  { id: 'm_exp_download', menuLocation: 'explore_dropdown', titleAr: 'مركز التحميل', titleEn: 'Download Center', url: '/downloads', icon: 'Download', badge: 'تحميل', description: 'تطبيقات الكمبيوتر، الهاتف، إضافات المتصفح، وقوالب MT5 الرسمية', order: 7 },
-  { id: 'm_exp_affiliate', menuLocation: 'explore_dropdown', titleAr: '🤝 التسويق بالعمولة', titleEn: 'Affiliate Program', url: '/affiliate', icon: 'Wallet', badge: 'جديد', description: 'اربح عمولات من دعوة الأعضاء للاشتراك في GoldPulse Live.', order: 8 },
+  { id: 'm_exp_download', menuLocation: 'explore_dropdown', titleAr: 'مركز التحميل', titleEn: 'Download Center', url: '/downloads', icon: 'Download', badge: 'تحميل', description: 'تطبيقات الهاتف والويب لمتابعة أسعار الذهب لحظة بلحظة', order: 7 },
   { id: 'm_exp_5', menuLocation: 'explore_dropdown', titleAr: 'التقويم الاقتصادي', titleEn: 'Economic Calendar', url: '/calendar', icon: 'Calendar', description: 'مواعيد صدور مؤشرات التضخم والفائدة المباشرة المؤثرة على الذهب', order: 9 },
 
   // --- ACCOUNT MENU ---
   { id: 'm_acc_1', menuLocation: 'account_menu', titleAr: 'لوحة التحكم والملف الشخصي', titleEn: 'My Dashboard', url: '/dashboard', icon: 'User', description: 'إدارة البيانات الشخصية وإعدادات الحساب', order: 1, requiresAuth: true },
-  { id: 'm_acc_2', menuLocation: 'account_menu', titleAr: 'إشاراتي المحفوظة', titleEn: 'Saved Signals', url: '/signals?saved=true', icon: 'Bookmark', badge: 'VIP', order: 2, requiresAuth: true },
-  { id: 'm_acc_3', menuLocation: 'account_menu', titleAr: 'الاشتراكات والترقية', titleEn: 'Memberships', url: '/memberships', icon: 'CreditCard', badge: 'ترقية', order: 3, requiresAuth: true },
+  { id: 'm_acc_2', menuLocation: 'account_menu', titleAr: 'محفظة الذهب الحية', titleEn: 'Gold Portfolio', url: '/portfolio', icon: 'Bookmark', order: 2, requiresAuth: true },
   { id: 'm_acc_4', menuLocation: 'account_menu', titleAr: 'إعدادات التنبيهات', titleEn: 'Notification Settings', url: '/settings', icon: 'Bell', order: 4, requiresAuth: true },
 
   // --- ADMIN QUICK LINKS ---

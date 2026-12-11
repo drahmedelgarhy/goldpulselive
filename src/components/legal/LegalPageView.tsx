@@ -588,7 +588,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({ slug, onNavigateTa
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={isAr ? 'ابحث في الأسئلة الشائعة (مثال: العضويات، التوكنز، الموبايل)...' : 'Search FAQ (e.g. memberships, tokens, mobile)...'}
+                placeholder={isAr ? 'ابحث في الأسئلة الشائعة (مثال: الأسعار، المحفظة، الفجوة السعرية، الحساب)...' : 'Search FAQ (e.g. gold prices, portfolio, account, apps)...'}
                 className="w-full pr-11 pl-4 py-3 rounded-2xl bg-[#111115] border border-white/10 text-xs font-medium text-[#F5F6F8] focus:outline-none focus:border-[#C9A24B]"
               />
             </div>
@@ -597,10 +597,11 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({ slug, onNavigateTa
               {[
                 { id: 'all', labelAr: 'الكل', labelEn: 'All' },
                 { id: 'registration', labelAr: 'التسجيل والحساب', labelEn: 'Account' },
-                { id: 'memberships', labelAr: 'العضويات والاشتراكات', labelEn: 'Memberships' },
-                { id: 'tokens', labelAr: 'توكنز الذكاء الاصطناعي', labelEn: 'AI Tokens' },
-                { id: 'payments', labelAr: 'الدفع والفواتير', labelEn: 'Payments' },
-                { id: 'apps', labelAr: 'التطبيقات والموبايل', labelEn: 'Apps' }
+                { id: 'portfolio', labelAr: 'المحفظة الذهبية', labelEn: 'Gold Portfolio' },
+                { id: 'prices', labelAr: 'الأسعار والفجوة', labelEn: 'Prices & Gap' },
+                { id: 'free', labelAr: 'المجانية والأدوات', labelEn: 'Free Tools' },
+                { id: 'apps', labelAr: 'التطبيق والمزامنة', labelEn: 'App & Sync' },
+                { id: 'community', labelAr: 'المجتمع', labelEn: 'Community' }
               ].map((cat) => (
                 <button
                   key={cat.id}
@@ -717,7 +718,9 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({ slug, onNavigateTa
                 <span>تنفيذ طلب حذف الحساب نهائياً</span>
               </h2>
               <p className="text-xs text-[#8A8F99] mt-1">
-                امتثالاً لسياسات Google Play وApple App Store لحماية خصوصية المستخدمين.
+                {isAr
+                  ? 'امتثالاً لسياسات المتاجر الرسمية ومعايير حماية خصوصية المستخدمين.'
+                  : 'Compliant with official app store privacy standards and user data rights.'}
               </p>
             </div>
 
@@ -752,7 +755,7 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({ slug, onNavigateTa
                   <div>
                     <strong className="text-red-300">{isAr ? 'تحذير هام:' : 'Warning:'}</strong>{' '}
                     {isAr
-                      ? 'حذف الحساب عملية نهائية لا يمكن التراجع عنها. سيتم حذف حسابك في Firebase Authentication، وبيانات ملفك الشخصي، ومحافظك، وتنبيهاتك، وجلساتك نهائياً. تُفصل السجلات المالية المطلوبة قانونياً عن هويتك الشخصية ولا تُربط بك.'
+                      ? 'حذف الحساب عملية نهائية لا يمكن التراجع عنها. سيتم حذف حسابك في Firebase Authentication، وبيانات ملفك الشخصي، ومحفظتك الذهبية، وتنبيهاتك، وجلساتك نهائياً.'
                       : 'Account deletion is permanent and irreversible. Your Firebase Authentication account, profile, portfolios, alerts, and sessions will be permanently erased. Legally required billing records are detached and anonymized.'}
                   </div>
                 </div>
@@ -1193,20 +1196,20 @@ export const LegalPageView: React.FC<LegalPageViewProps> = ({ slug, onNavigateTa
               <ul className="space-y-2 text-xs text-[#B0B5BF] leading-relaxed list-disc pr-4">
                 <li>{isAr ? 'حساب المصادقة في Firebase Authentication وجميع الجلسات والرموز النشطة.' : 'Firebase Authentication credentials and all active sessions/tokens.'}</li>
                 <li>{isAr ? 'الملف الشخصي (الاسم، البريد، الصورة، الهاتف، الروابط والإعدادات).' : 'Profile details (name, email, avatar, phone, links, preferences).'}</li>
-                <li>{isAr ? 'المحافظ، قوائم المتابعة، تنبيهات الأسعار، الإشعارات، ورصيد التوكنز.' : 'Portfolios, watchlists, price alerts, notifications, and AI token balances.'}</li>
+                <li>{isAr ? 'المحفظة الذهبية، قوائم المتابعة، تنبيهات الأسعار، ومنشورات المجتمع المرتبطة بالحساب.' : 'Gold portfolio entries, watchlists, price alerts, and notifications.'}</li>
               </ul>
             </div>
 
             <div className="bg-[#0A0A0D] p-6 rounded-3xl border border-white/10 shadow-xl space-y-3">
               <h3 className="font-extrabold text-sm text-[#F5F6F8] flex items-center gap-2">
                 <Lock className="w-4 h-4 text-[#D4D7DE]" />
-                <span>{isAr ? 'البيانات المحتفظ بها لأسباب قانونية والمدة' : 'Legally Retained Data & Timeline'}</span>
+                <span>{isAr ? 'المدة الزمنية للحذف النهائي' : 'Deletion Timeline'}</span>
               </h3>
               <ul className="space-y-2 text-xs text-[#B0B5BF] leading-relaxed list-disc pr-4">
                 <li>
                   {isAr
-                    ? 'السجلات المالية والفواتير وسجلات المدفوعات المطلوبة قانونياً للضرائب ومكافحة الاحتيال تُفصل عن هويتك الشخصية (إخفاء الهوية) وتُحفظ لمدة تصل إلى 5 سنوات دون ربطها باسمك أو بريدك.'
-                    : 'Legally required billing/invoice records for tax & anti-fraud compliance are anonymized and detached from your personal identity for up to 5 years.'}
+                    ? 'يتم مسح جميع البيانات النشطة وحساب Firebase Authentication فوراً عند تأكيد الطلب.'
+                    : 'All active profile data and Firebase Authentication credentials are erased immediately upon confirmation.'}
                 </li>
                 <li>
                   {isAr

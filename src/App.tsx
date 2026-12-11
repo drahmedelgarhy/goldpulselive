@@ -761,15 +761,20 @@ function AppInner() {
       return { type: 'crypto-hub' };
     }
 
-    // Admin route
+    // Admin route (blocked on iOS App Store build)
     if (cleanPath === '/admin' || cleanPath === 'admin' || cleanPath.startsWith('/admin') || cleanPath.startsWith('admin')) {
+      if ((import.meta.env.VITE_STORE_CHANNEL || '').toLowerCase() === 'appstore') {
+        return { type: 'home' };
+      }
       return { type: 'admin' };
     }
 
     // Dashboard route
     if (cleanPath === '/dashboard' || cleanPath === 'dashboard' || cleanPath.startsWith('/dashboard')) {
       const parts = cleanPath.split('/');
-      const tab = parts[2] || 'overview';
+      const rawTab = parts[2] || 'overview';
+      const removedTabs = new Set(['wallet', 'buy-tokens', 'subscription', 'affiliate']);
+      const tab = removedTabs.has(rawTab) ? 'overview' : rawTab;
       return { type: 'dashboard', dashboardTab: tab };
     }
 
@@ -779,7 +784,7 @@ function AppInner() {
     if (cleanPath === '/stocks' || cleanPath === 'stocks' || cleanPath === '/prices/stocks') return { type: 'prices', subSection: 'stocks' };
     if (cleanPath === '/technical-analysis' || cleanPath === '/technical' || cleanPath === 'technical') return { type: 'technical' };
     if (cleanPath === '/academy' || cleanPath === 'academy' || cleanPath.startsWith('/academy/') || cleanPath === '/signals' || cleanPath === 'signals' || cleanPath === '/trading-signals') return { type: 'not-found' };
-    if (cleanPath === '/affiliate' || cleanPath === 'affiliate' || cleanPath === '/affiliate-program') return { type: 'affiliate' };
+    if (cleanPath === '/affiliate' || cleanPath === 'affiliate' || cleanPath === '/affiliate-program') return { type: 'home' };
     if (
       cleanPath === '/chart-analyst' ||
       cleanPath === 'chart-analyst' ||
@@ -788,8 +793,11 @@ function AppInner() {
     ) {
       return { type: 'crypto-hub' };
     }
-    if (cleanPath === '/buy-tokens' || cleanPath === 'buy-tokens' || cleanPath === '/tokens' || cleanPath === 'tokens' || cleanPath === '/buy-credits') return { type: 'buy-tokens' };
-    if (cleanPath === '/app' || cleanPath === '/app/' || cleanPath === 'app') return { type: 'app-landing' };
+    if (cleanPath === '/buy-tokens' || cleanPath === 'buy-tokens' || cleanPath === '/tokens' || cleanPath === 'tokens' || cleanPath === '/buy-credits') return { type: 'home' };
+    if (cleanPath === '/app' || cleanPath === '/app/' || cleanPath === 'app') {
+      if ((import.meta.env.VITE_STORE_CHANNEL || '').toLowerCase() === 'appstore') return { type: 'home' };
+      return { type: 'app-landing' };
+    }
     if (cleanPath === '/gold-index' || cleanPath === '/gold-index/' || cleanPath === 'gold-index') return { type: 'gold-index' };
     if (cleanPath === '/forex' || cleanPath === '/forex/' || cleanPath === 'forex') return { type: 'forex' };
     if (cleanPath.startsWith('/forex/')) {
@@ -798,7 +806,10 @@ function AppInner() {
         ? { type: 'forex-pair', slug: pairSlug }
         : { type: 'not-found' };
     }
-    if (cleanPath === '/downloads' || cleanPath === 'downloads' || cleanPath === '/download-center' || cleanPath === 'download-center' || cleanPath === '/download' || cleanPath === 'download') return { type: 'download-center' };
+    if (cleanPath === '/downloads' || cleanPath === 'downloads' || cleanPath === '/download-center' || cleanPath === 'download-center' || cleanPath === '/download' || cleanPath === 'download') {
+      if ((import.meta.env.VITE_STORE_CHANNEL || '').toLowerCase() === 'appstore') return { type: 'home' };
+      return { type: 'download-center' };
+    }
 
     // Tools routes: /tools, /tools/:slug, or legacy /tools?tool=...
     const normalizeToolSlugAlias = (raw?: string | null): string | undefined => {
@@ -1055,10 +1066,6 @@ function AppInner() {
   const [checkoutItem, setCheckoutItem] = useState<PaymentItem | null>(null);
   const [pendingSubscribeItem, setPendingSubscribeItem] = useState<PaymentItem | null>(null);
   const [pendingChartFile, setPendingChartFile] = useState<File | null>(null);
-  const [paymentReturnNotice, setPaymentReturnNotice] = useState<{
-    kind: 'success' | 'pending' | 'error';
-    text: string;
-  } | null>(null);
   const [otaBanner, setOtaBanner] = useState<OtaUpdateBannerInfo | null>(null);
   const [mandatoryGateState, setMandatoryGateState] = useState<MandatoryVersionGateState>(() =>
     versionGateService.getState()
@@ -1541,7 +1548,7 @@ function AppInner() {
         mandatoryGateState.locked
     );
     const isPaymentInProgress = Boolean(
-      checkoutItem || pendingSubscribeItem || paymentReturnNotice?.kind === 'pending'
+      checkoutItem || pendingSubscribeItem
     );
     const isLightTheme =
       theme === 'light' ||
@@ -1571,7 +1578,6 @@ function AppInner() {
     selectedAssetSymbol,
     checkoutItem,
     pendingSubscribeItem,
-    paymentReturnNotice?.kind,
     otaBanner,
     mandatoryGateState.locked,
   ]);
@@ -1645,10 +1651,10 @@ function AppInner() {
       updateHeadMetaData({
         title: isAr
           ? 'تطبيق نبض الذهب مباشر لمتابعة أسعار الذهب والفوركس والعملات لحظة بلحظة'
-          : 'Official GoldPulse Live App (Google Play & Windows/iOS PWA)',
+          : 'Official GoldPulse Live App — Live Gold, Silver, Forex & Bitcoin',
         description: isAr
-          ? 'حمّل تطبيق نبض الذهب مباشر للأندرويد عبر Google Play (com.goldpulselive.app) أو ثبّت نسخة الويب التقدمية PWA على Windows وiPhone لمتابعة أسعار الذهب والفوركس وحاسبات الصاغة.'
-          : 'Download the official GoldPulse Live Android app on Google Play or install the standalone PWA on Windows, iOS, and macOS for live gold and forex rates.',
+          ? 'تابع أسعار الذهب والفضة والفوركس والبيتكوين لحظة بلحظة عبر تطبيق نبض الذهب مباشر وحاسبات السبائك والزكاة والمحفظة الذهبية الحية.'
+          : 'Track live gold, silver, forex & Bitcoin prices per second with the official GoldPulse Live app, calculators, and personal gold portfolio.',
         canonicalUrl: `https://goldpulselive.com${buildLocalizedPath('/app', language)}`,
         ogType: 'website',
         lang: language,
@@ -1771,108 +1777,6 @@ function AppInner() {
       void newsService.syncServerCmsArticles().catch(() => {});
     }
   }, [route.type, route.newsSlug, isAndroidAppHomeMode]);
-
-  // Secure Payment Gateway Redirect Callback Verification (NEVER credits from URL params alone)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const paymentStatus = (params.get('payment_status') || '').trim().toLowerCase();
-    const orderId = (params.get('orderId') || params.get('merchantOrderId') || '').trim();
-    const paypalToken = (params.get('token') || '').trim();
-    if (!paymentStatus) return;
-
-    // Strip callback query params cleanly from address bar
-    params.delete('payment_status');
-    params.delete('orderId');
-    params.delete('merchantOrderId');
-    params.delete('token');
-    params.delete('PayerID');
-    const cleanQuery = params.toString();
-    const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
-    window.history.replaceState({}, '', cleanUrl);
-
-    if (paymentStatus === 'paypal_cancelled' || paymentStatus === 'cancelled') {
-      setPaymentReturnNotice({
-        kind: 'error',
-        text: language === 'ar'
-          ? 'تم إلغاء عملية الدفع قبل إتمامها. لم يتم خصم أي مبلغ أو تعديل الرصيد.'
-          : 'Payment was cancelled before completion. No balance changes were made.',
-      });
-      return;
-    }
-
-    if (!orderId || !authService.isLoggedIn()) {
-      setPaymentReturnNotice({
-        kind: 'pending',
-        text: language === 'ar'
-          ? 'جاري مراجعة حالة الدفع من الخادم. يُرجى تسجيل الدخول ومراجعة رصيدك.'
-          : 'Sign in to verify your server-side payment confirmation.',
-      });
-      return;
-    }
-
-    let cancelled = false;
-    (async () => {
-      try {
-        setPaymentReturnNotice({
-          kind: 'pending',
-          text: language === 'ar'
-            ? `جارٍ التحقق الرسمي من الدفع لدى الخادم للطلب #${orderId}...`
-            : `Verifying payment server-side for order #${orderId}...`,
-        });
-
-        const endpoint =
-          paymentStatus === 'paypal_return' && paypalToken
-            ? '/api/payments/paypal/capture-order'
-            : '/api/payments/verify-order';
-        const payload =
-          endpoint === '/api/payments/paypal/capture-order'
-            ? { orderId, paypalOrderId: paypalToken }
-            : { orderId };
-
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...authService.getAuthHeaders() },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json().catch(() => null);
-        if (cancelled) return;
-
-        if (res.ok && data?.verified && data?.status === 'completed') {
-          const { chartAnalystService } = await import('./services/chartAnalystService');
-          const curUser = authService.getCurrentUser();
-          await chartAnalystService.refreshUserTokenBalance(curUser?.id, curUser?.email);
-          setPaymentReturnNotice({
-            kind: 'success',
-            text: language === 'ar'
-              ? `تم تأكيد الدفع من الخادم وتحديث حسابك بنجاح للطلب #${orderId}.`
-              : `Server verified your payment and updated your account for order #${orderId}.`,
-          });
-        } else {
-          setPaymentReturnNotice({
-            kind: 'pending',
-            text:
-              data?.error ||
-              (language === 'ar'
-                ? `الطلب #${orderId} لم يُؤكَّد كمدفوع بعد من بوابة الدفع. لن يُضاف أي رصيد إلا بعد تأكيد الخادم.`
-                : `Order #${orderId} is not yet confirmed paid by the payment gateway.`),
-          });
-        }
-      } catch {
-        if (!cancelled) {
-          setPaymentReturnNotice({
-            kind: 'error',
-            text: language === 'ar'
-              ? 'تعذر الاتصال بالخادم للتحقق من حالة الدفع. يرجى المحاولة بعد قليل.'
-              : 'Could not reach the server to verify payment status. Please retry shortly.',
-          });
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const [foregroundPushBanner, setForegroundPushBanner] = useState<{
     id: string;
@@ -2159,7 +2063,7 @@ function AppInner() {
                 } else {
                   setAuthMode('none');
                   const loggedInUser = authService.getCurrentUser();
-                  if (authService.isAdminUser(loggedInUser)) {
+                  if (import.meta.env.VITE_STORE_CHANNEL !== 'appstore' && authService.isAdminUser(loggedInUser)) {
                     navigateTo({ type: 'admin' });
                   }
                 }
@@ -2193,7 +2097,7 @@ function AppInner() {
     );
   }
 
-  if (route.type === 'admin') {
+  if (route.type === 'admin' && import.meta.env.VITE_STORE_CHANNEL !== 'appstore') {
     return (
       <>
         <OfflineBanner language={language} isOffline={isOffline} onRetry={handleRetryNetwork} />
@@ -2205,6 +2109,7 @@ function AppInner() {
   }
 
   const allowShellAds =
+    import.meta.env.VITE_STORE_CHANNEL !== 'appstore' &&
     route.type !== 'not-found' &&
     route.type !== 'auth-page' &&
     route.type !== 'app-landing' &&
@@ -2229,6 +2134,7 @@ function AppInner() {
     route.legalSlug !== 'delete-account';
 
   const showBottomLinksMesh =
+    import.meta.env.VITE_STORE_CHANNEL !== 'appstore' &&
     route.type !== 'home' &&
     route.type !== 'gold' &&
     route.type !== 'silver' &&
@@ -2240,7 +2146,8 @@ function AppInner() {
     route.type !== 'portfolio' &&
     route.legalSlug !== 'delete-account';
 
-  const showGlobalFooter = route.type !== 'community';
+  const showGlobalFooter =
+    import.meta.env.VITE_STORE_CHANNEL !== 'appstore' && route.type !== 'community';
 
   return (
     <div className="gp-app-shell min-h-[100dvh] w-full max-w-full bg-[#050506] goldprice-page-bg text-[#F5F6F8] transition-colors duration-300 selection:bg-[#C9A24B]/30 selection:text-[#F5F6F8]">
@@ -2318,35 +2225,6 @@ function AppInner() {
             </div>
           );
         })()}
-
-        {/* Verified Payment Return Status Banner */}
-        {paymentReturnNotice && (
-          <div className="px-3 sm:px-6 lg:px-8 pt-3">
-            <div className="max-w-7xl mx-auto">
-              <div
-                role="status"
-                dir={language === 'ar' ? 'rtl' : 'ltr'}
-                className={`rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 text-xs sm:text-sm font-bold ${
-                  paymentReturnNotice.kind === 'success'
-                    ? 'bg-[#111115] border-emerald-500/45 text-[#F5F6F8]'
-                    : paymentReturnNotice.kind === 'pending'
-                    ? 'bg-[#111115] border-[#C9A24B]/50 text-[#F5F6F8]'
-                    : 'bg-[#111115] border-rose-500/45 text-[#F5F6F8]'
-                }`}
-              >
-                <span>{paymentReturnNotice.text}</span>
-                <button
-                  type="button"
-                  onClick={() => setPaymentReturnNotice(null)}
-                  aria-label="Close"
-                  className="p-1 rounded-lg hover:bg-white/10 text-[#8A8F99] hover:text-[#F5F6F8] cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
 
         {/* Non-Dismissible Central Mandatory Update Lock Screen (replaces legacy dismissible banner) */}
         <MandatoryUpdateModal
@@ -2452,45 +2330,6 @@ function AppInner() {
               <GoldPulseToolsPage
                 initialToolSlug={route.slug}
                 onNavigateTab={handleTabChange}
-              />
-            </ErrorBoundary>
-          )}
-
-          {route.type === 'affiliate' && (
-            <ErrorBoundary fallbackTitle={language === 'ar' ? 'عفواً، تعذر عرض صفحة التسويق بالعمولة' : 'Unable to display Affiliate Program'}>
-              <AffiliateProgramPage
-                onOpenAuth={(mode) => setAuthMode(mode)}
-                onNavigateTab={handleTabChange}
-              />
-            </ErrorBoundary>
-          )}
-
-          {route.type === 'chart-analyst' && (
-            <ErrorBoundary fallbackTitle={language === 'ar' ? 'عفواً، تعذر عرض خدمة تحليل الشارت بالذكاء الاصطناعي' : 'Unable to display AI Chart Analyst'}>
-              <div className="space-y-8 w-full max-w-full min-w-0">
-                <ChartAnalystWorkspace
-                  onOpenBuyCoins={() => navigateTo({ type: 'buy-tokens' })}
-                  onOpenAuth={(mode) => setAuthMode(mode)}
-                  initialFile={pendingChartFile}
-                  onInitialFileConsumed={() => setPendingChartFile(null)}
-                />
-                <ChartAnalystLanding
-                  onStartAnalysis={() => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  onOpenBuyCoins={() => navigateTo({ type: 'buy-tokens' })}
-                />
-              </div>
-            </ErrorBoundary>
-          )}
-
-          {route.type === 'buy-tokens' && (
-            <ErrorBoundary fallbackTitle={language === 'ar' ? 'عفواً، تعذر عرض صفحة شراء توكنز التحليل بالذكاء الاصطناعي' : 'Unable to display Buy Tokens Page'}>
-              <BuyTokensTab
-                user={authService.getCurrentUser()}
-                onNavigateTab={handleTabChange}
-                onSubscribePlan={handleSubscribePlan}
-                onOpenAuth={(mode) => setAuthMode(mode)}
               />
             </ErrorBoundary>
           )}
@@ -2936,7 +2775,9 @@ function AppInner() {
                 } else {
                   setAuthMode('none');
                   const loggedInUser = authService.getCurrentUser();
-                  const goAdmin = authService.isAdminUser(loggedInUser);
+                  const goAdmin =
+                    import.meta.env.VITE_STORE_CHANNEL !== 'appstore' &&
+                    authService.isAdminUser(loggedInUser);
                   if (goAdmin) {
                     navigateTo({ type: 'admin' });
                   } else if (route.type !== 'al-sagha') {

@@ -140,7 +140,6 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
               {renderLink('/technical-analysis', 'التحليل الفني المباشر للذهب', 'Live Technical Analysis')}
               {renderLink('/community', 'مجتمع نبض الذهب مباشر', 'GoldPulse Live Community')}
               {renderLink('/tools', 'حاسبات الذهب والمصنعية والزكاة', 'Gold & Zakat Calculators')}
-              {renderLink('/al-sagha', 'سوق الصاغة والمتاجر المعتمدة', 'Al-Sagha Gold Stores')}
             </ul>
           </div>
 

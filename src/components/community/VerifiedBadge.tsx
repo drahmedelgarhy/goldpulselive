@@ -58,14 +58,9 @@ export const VerifiedBadge: React.FC<VerifiedBadgeProps> = ({
 
   if (!isVerified) return null;
 
-  const sourceLabel =
-    verificationSource === 'premium'
-      ? isAr
-        ? 'موثّق عبر عضوية Premium (Google Play)'
-        : 'Verified via GoldPulse Live Premium (Google Play)'
-      : isAr
-        ? 'حساب موثّق من إدارة المجتمع'
-        : 'Verified by GoldPulse Live Administration';
+  const sourceLabel = isAr
+    ? 'حساب موثّق من إدارة نبض الذهب مباشر'
+    : 'Verified by GoldPulse Live Administration';
 
   if (!interactive) {
     return (
@@ -141,8 +136,8 @@ export const VerifiedBadge: React.FC<VerifiedBadgeProps> = ({
 
               <p className="text-[13px] leading-relaxed" style={{ color: 'var(--comm-muted)' }}>
                 {isAr
-                  ? 'تُمنح علامة التوثيق الزرقاء تلقائيًا لمشتركي عضوية Premium النشطة على Google Play أو يدويًا من لوحة إدارة المجتمع للحسابات الموثوقة.'
-                  : 'The blue verified badge is granted automatically to active Google Play Premium members or manually by GoldPulse Live administrators.'}
+                  ? 'تُمنح علامة التوثيق الزرقاء من إدارة مجتمع نبض الذهب مباشر للحسابات الرسمية والموثوقة.'
+                  : 'The blue verified badge is granted by GoldPulse Live administrators to verified official and trusted community accounts.'}
               </p>
 
               <button

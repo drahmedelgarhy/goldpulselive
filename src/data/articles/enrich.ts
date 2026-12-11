@@ -98,24 +98,24 @@ function buildCryptoChecklistSection(article: KnowledgeArticle, isAr: boolean): 
         `لا تقم أبداً بتقييم مشروع رقمي بناءً على السعر الاسمي للوحدة فقط دون فحص القيمة السوقية (Market Cap)، جدول فك التوكنز (Token Unlocks)، ومستويات السيولة الفورية المتوفرة عبر ${linkHint}.`,
       ],
       bullets: [
-        'استخدم المصادقة الثنائية بتطبيقات TOTP أو مفاتيح العتاد وتجنب الضغط على الروابط المجهولة أو ربط المحافظ بمواقع غير موثقة.',
-        'احتفظ بالمدخرات الرقمية طويلة الأجل في محافظ غير وصائية مع نسخ عبارة الاسترداد ورقياً دون تخزين سحابي.',
+        'استخدم المصادقة الثنائية بتطبيقات TOTP وتجنب الضغط على الروابط المجهولة أو المواقع غير الموثقة.',
+        'تابع فروقات الأسعار والسيولة اللحظية عبر أكثر من مصدر سعري عالمي قبل اتخاذ أي قرار مالي.',
         'قيّم حجم تعرضك الكلي مقارنة ببقية أصول المحفظة كالذهب والسيولة النقدية قبل أي تخصيص إضافي.',
       ],
     };
   }
 
   return {
-    h2: `Security Hygiene & Liquidity Checks: ${article.titleEn}`,
-    h3: 'Custody Safeguards & Drawdown Awareness in 24/7 Markets',
+    h2: `Market Risk & Liquidity Checks: ${article.titleEn}`,
+    h3: 'Volatility & Drawdown Awareness in 24/7 Markets',
     paragraphs: [
-      `Navigating "${article.titleEn}" safely depends on verifying custody boundaries, smart-contract permissions, and real order-book liquidity depth across 24/7 digital asset venues.`,
-      `Before allocating capital or monitoring tokens via ${linkHint}, evaluate circulating supply vs. fully diluted valuation (FDV), upcoming unlock schedules, and historical 50%+ drawdown regimes.`,
+      `Monitoring "${article.titleEn}" accurately depends on verifying live price spreads, trading volume, and historical volatility across global 24/7 markets.`,
+      `When reviewing live market charts via ${linkHint}, compare market capitalization, liquidity depth, and multi-month drawdown regimes.`,
     ],
     bullets: [
-      'Enforce hardware or app-based 2FA, verify domain URLs before signing transactions, and revoke stale token approvals periodically.',
-      'Store long-term holdings in self-custody cold storage with offline physical backups of seed phrases—never plaintext cloud notes.',
-      'Size volatile digital assets prudently alongside lower-volatility reserves such as physical bullion or cash equivalents.',
+      'Always enable strong two-factor authentication (2FA) on your personal accounts and verify official domain URLs.',
+      'Compare live spot rates with long-term moving averages and support/resistance zones before evaluating market trends.',
+      'Size volatile market exposure prudently alongside lower-volatility reserves such as physical bullion or cash equivalents.',
     ],
   };
 }

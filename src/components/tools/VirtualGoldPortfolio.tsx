@@ -24,7 +24,6 @@ import {
   Lock,
 } from 'lucide-react';
 import { authService } from '../../services/authService';
-import { WalletTransactionsTab } from '../dashboard/WalletTransactionsTab';
 import {
   portfolioService,
   VirtualHolding,
@@ -638,77 +637,6 @@ export const VirtualGoldPortfolio: React.FC<VirtualGoldPortfolioProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto px-3 sm:px-6 py-6 space-y-6 pb-24">
-      {/* Unified Wallet Mode Switcher (Gold & Metals Portfolio <-> AI Tokens & Financial Wallet) */}
-      <div className="rounded-2xl bg-[#0B0B0F] border border-white/10 p-1.5 flex flex-wrap sm:flex-nowrap items-center gap-1.5">
-        <button
-          type="button"
-          onClick={() => setWalletMode('metals')}
-          data-testid="wallet-tab-metals"
-          className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition cursor-pointer ${
-            walletMode === 'metals'
-              ? 'bg-[#C9A24B] text-[#050506] shadow-md'
-              : 'text-[#D4D7DE] hover:bg-[#111115] hover:text-[#F5F6F8]'
-          }`}
-        >
-          <Briefcase className="w-4 h-4 shrink-0" />
-          <span>{isAr ? 'محفظة الذهب والمعادن الثمينة' : 'Gold & Metals Portfolio'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setWalletMode('tokens')}
-          data-testid="wallet-tab-tokens"
-          className={`flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-2 transition cursor-pointer ${
-            walletMode === 'tokens'
-              ? 'bg-[#C9A24B] text-[#050506] shadow-md'
-              : 'text-[#D4D7DE] hover:bg-[#111115] hover:text-[#F5F6F8]'
-          }`}
-        >
-          <Wallet className="w-4 h-4 shrink-0" />
-          <span>{isAr ? 'محفظة التوكنز والفواتير' : 'AI Tokens & Invoices Wallet'}</span>
-        </button>
-      </div>
-
-      {walletMode === 'tokens' ? (
-        sessionUser && sessionUser.id !== 'usr_guest' && authService.isLoggedIn() ? (
-          <WalletTransactionsTab
-            user={sessionUser}
-            onNavigateTab={(tab) => onNavigateTab?.(tab)}
-          />
-        ) : (
-          <div className="rounded-3xl bg-[#0B0B0F] border border-[#C9A24B]/35 p-8 sm:p-10 text-center space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#111115] border border-[#C9A24B]/40 flex items-center justify-center mx-auto text-[#C9A24B]">
-              <Lock className="w-7 h-7" />
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-[#F5F6F8]">
-              {isAr ? 'محفظة التوكنز والمدفوعات والفواتير' : 'AI Tokens, Top-Ups & Invoices Wallet'}
-            </h2>
-            <p className="text-xs sm:text-sm text-[#B0B5BF] max-w-lg mx-auto leading-relaxed">
-              {isAr
-                ? 'سجّل الدخول لعرض رصيد AI Tokens المتاح لديك وسجل عمليات الشحن والفواتير الموثقة، أو انتقل مباشرة لباقات الشحن.'
-                : 'Sign in to inspect your live AI Tokens balance, top-up history, and verified invoices, or explore token packages.'}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => onOpenAuth?.('login')}
-                className="px-6 py-3 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-xs cursor-pointer"
-              >
-                {isAr ? 'تسجيل الدخول لعرض المحفظة' : 'Sign In to View Wallet'}
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigateTab?.('buy-tokens')}
-                className="px-6 py-3 rounded-xl bg-[#111115] hover:bg-[#17171D] border border-white/15 text-[#F5F6F8] font-bold text-xs flex items-center gap-2 cursor-pointer"
-              >
-                <Coins className="w-4 h-4 text-[#C9A24B]" />
-                <span>{isAr ? 'باقات شحن التوكنز' : 'Explore Token Packages'}</span>
-              </button>
-            </div>
-          </div>
-        )
-      ) : (
-      <>
       {/* Header Bar */}
       <div className="rounded-3xl bg-[#0B0B0F] border border-white/10 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5">
@@ -1654,8 +1582,6 @@ export const VirtualGoldPortfolio: React.FC<VirtualGoldPortfolioProps> = ({
             </div>
           </div>
         </div>
-      )}
-      </>
       )}
     </div>
   );

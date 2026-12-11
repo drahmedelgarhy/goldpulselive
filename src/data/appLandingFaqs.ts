@@ -8,7 +8,7 @@ export function getAppLandingFaqs(isEn: boolean): AppLandingFaq[] {
     return [
       {
         q: 'How do I download the official GoldPulse Live app on Android?',
-        a: 'Install the official free GoldPulse Live Android app directly from Google Play at https://play.google.com/store/apps/details?id=com.goldpulselive.app (package ID: com.goldpulselive.app).',
+        a: 'Install the official free GoldPulse Live Android app directly from Google Play at https://play.google.com/store/apps/details?id=com.goldpulselive.live (package ID: com.goldpulselive.live).',
       },
       {
         q: 'How can I install GoldPulse Live on Windows Desktop (Chrome or Edge)?',
@@ -20,7 +20,7 @@ export function getAppLandingFaqs(isEn: boolean): AppLandingFaq[] {
       },
       {
         q: 'Which gold, forex, and market tools are included in GoldPulse Live?',
-        a: 'GoldPulse Live provides live 24K, 22K, 21K, 18K, 14K, 12K, and 9K gold prices across 64 markets (including Egypt, Saudi Arabia, UAE, Germany, and Europe), live Forex pairs, bullion & Zakat calculators, AI Chart Analyst, and 34 bilingual educational guides.',
+        a: 'GoldPulse Live provides live 24K, 22K, 21K, 18K, 14K, 12K, and 9K gold prices across 64 markets (including Egypt, Saudi Arabia, UAE, Germany, and Europe), live Silver, Forex & Bitcoin rates, Egypt Fair Price Gap analytics, bullion & Zakat calculators, and a live Gold Portfolio.',
       },
       {
         q: 'Are displayed gold prices raw spot parity or inclusive of workmanship fees?',
@@ -36,7 +36,7 @@ export function getAppLandingFaqs(isEn: boolean): AppLandingFaq[] {
   return [
     {
       q: 'كيف أحمّل تطبيق نبض الذهب مباشر الرسمي لهواتف أندرويد؟',
-      a: 'يمكنك تثبيت تطبيق نبض الذهب مباشر الرسمي مجاناً عبر متجر Google Play من خلال الرابط المباشر: https://play.google.com/store/apps/details?id=com.goldpulselive.app (معرف الحزمة com.goldpulselive.app).',
+      a: 'يمكنك تثبيت تطبيق نبض الذهب مباشر الرسمي مجاناً عبر متجر Google Play من خلال الرابط المباشر: https://play.google.com/store/apps/details?id=com.goldpulselive.live (معرف الحزمة com.goldpulselive.live).',
     },
     {
       q: 'كيف أثبت تطبيق نبض الذهب مباشر على كمبيوتر ويندوز (Chrome أو Edge)؟',
@@ -48,7 +48,7 @@ export function getAppLandingFaqs(isEn: boolean): AppLandingFaq[] {
     },
     {
       q: 'ما المميزات المتوفرة في تطبيق وموقع نبض الذهب مباشر؟',
-      a: 'يتيح GoldPulse Live متابعة لحظية لأسعار الذهب (عيار 24 و22 و21 و18) والجنيه الذهب والفضة والسبائك في مصر و64 سوقًا عالميًا بما فيها أوروبا وألمانيا، إلى جانب أسعار الفوركس، وحاسبات المصنعية والزكاة، ومحلل الشارت الذكي، ومكتبة مقالات مالية شاملة.',
+      a: 'يتيح GoldPulse Live متابعة لحظية لأسعار الذهب (عيار 24 و22 و21 و18) والجنيه الذهب والفضة والسبائك في مصر و64 سوقًا عالميًا بما فيها السعودية والإمارات وأوروبا، إلى جانب أسعار الفوركس والبيتكوين، والفجوة السعرية في مصر، وحاسبات المصنعية والزكاة، والمحفظة الذهبية الحية.',
     },
     {
       q: 'هل الأسعار المعروضة تشمل المصنعية والضريبة؟',

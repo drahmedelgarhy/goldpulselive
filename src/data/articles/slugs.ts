@@ -34,7 +34,6 @@ export const KNOWN_KNOWLEDGE_ARTICLE_SLUGS = new Set<string>([
   'what-is-ethereum',
   'how-blockchain-works',
   'coins-vs-tokens-difference',
-  'what-are-crypto-wallets',
   'cryptocurrency-investment-risks',
   'understanding-crypto-market-cap',
   'volatility-and-liquidity-in-crypto',

@@ -36,12 +36,11 @@ import {
   EconomicCalendarEvent,
 } from '../../services/economicCalendarService';
 import { useMarketData } from '../../providers/MarketDataProvider';
-import { PremiumUpgradeBanner } from '../premium/PremiumUpgradeBanner';
 
 interface OverviewTabProps {
   user: UserProfile;
-  subscription: SubscriptionDetail;
-  affiliate: AffiliateMetrics;
+  subscription?: SubscriptionDetail;
+  affiliate?: AffiliateMetrics;
   onNavigateTab: (tabId: string) => void;
 }
 
@@ -303,8 +302,6 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
 
   return (
     <div className="space-y-6 dir-rtl font-sans">
-      <PremiumUpgradeBanner context="dashboard" onUpgradeClick={() => onNavigateTab('subscription')} />
-
       {/* 1. Executive Account Overview Banner */}
       <div className="relative rounded-3xl bg-gradient-to-l from-[#111115] via-[#0B0B0F] to-[#070709] p-6 sm:p-8 border border-white/15 shadow-2xl overflow-hidden">
         <div className="absolute -top-20 -left-20 w-72 h-72 bg-[#111115] rounded-full blur-3xl pointer-events-none" />
@@ -360,20 +357,6 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
                 <span className="flex items-center gap-1.5 text-[#8A8F99] font-mono text-[11px]">
                   انضمام: {user.createdAt ? new Date(user.createdAt).toLocaleDateString('ar-EG') : 'حساب نشط'}
                 </span>
-
-                {user.referralCode && (
-                  <button
-                    onClick={handleCopyReferral}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#070709] hover:bg-[#17171D] border border-white/15 text-[11px] font-mono text-[#D4D7DE] transition cursor-pointer"
-                  >
-                    <span>كود الإحالة: {user.referralCode}</span>
-                    {copiedReferral ? (
-                      <Check className="w-3 h-3 text-[#F5F6F8]" />
-                    ) : (
-                      <Copy className="w-3 h-3" />
-                    )}
-                  </button>
-                )}
               </div>
             </div>
           </div>
@@ -381,88 +364,32 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           {/* Primary Actions */}
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
-              onClick={() => onNavigateTab('buy-tokens')}
+              onClick={() => onNavigateTab('portfolio')}
               className="goldprice-btn-gold px-4 py-2.5 rounded-xl font-black text-xs transition shadow-lg flex items-center gap-1.5 cursor-pointer"
             >
-              <Coins className="w-4 h-4" />
-              <span>شحن التوكنز</span>
+              <Briefcase className="w-4 h-4" />
+              <span>محفظة الذهب</span>
             </button>
             <button
-              onClick={() => onNavigateTab('wallet')}
+              onClick={() => onNavigateTab('watchlist')}
               className="px-4 py-2.5 rounded-xl bg-[#111115] hover:bg-[#17171D] text-[#D4D7DE] border border-white/15 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
             >
-              <Wallet className="w-4 h-4" />
-              <span>المحفظة والفواتير</span>
+              <Eye className="w-4 h-4" />
+              <span>قائمة المراقبة</span>
             </button>
             <button
-              onClick={() => onNavigateTab('subscription')}
+              onClick={() => onNavigateTab('tools')}
               className="px-4 py-2.5 rounded-xl bg-[#111115] hover:bg-[#17171D] text-[#D4D7DE] border border-white/15 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
             >
-              <Award className="w-4 h-4 text-[#D4D7DE]" />
-              <span>إدارة الباقة</span>
+              <PieChart className="w-4 h-4 text-[#D4D7DE]" />
+              <span>حاسبات الذهب</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* 2. 8 Real Operational KPI Cards */}
+      {/* 2. Real Operational KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div
-          onClick={() => onNavigateTab('buy-tokens')}
-          className="rounded-2xl bg-[#0B0B0F] border border-white/15 hover:border-[#C9A24B]/45 p-5 shadow-lg transition cursor-pointer group"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-[#8A8F99]">رصيد التوكنز المتاح</span>
-            <Coins className="w-4 h-4 text-[#D4D7DE]" />
-          </div>
-          <div className="text-2xl font-black text-[#F5F6F8] font-mono">
-            {tokenStats.hasUnlimited ? 'غير محدود' : tokenStats.balance.toLocaleString('en-US')}
-          </div>
-          <div className="text-[11px] text-[#D4D7DE] font-bold mt-1 flex items-center gap-1 group-hover:underline">
-            <span>شحن أو عرض السجل</span>
-            <ChevronLeft className="w-3 h-3" />
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-[#0B0B0F] border border-white/15 p-5 shadow-lg">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-[#8A8F99]">التوكنز المستهلكة</span>
-            <Activity className="w-4 h-4 text-[#D4D7DE]" />
-          </div>
-          <div className="text-2xl font-black text-[#D4D7DE] font-mono">
-            {tokenStats.totalUsed.toLocaleString('en-US')}
-          </div>
-          <div className="text-[11px] text-[#8A8F99] mt-1">إجمالي استهلاك التحليل والأدوات</div>
-        </div>
-
-        <div
-          onClick={() => onNavigateTab('signals')}
-          className="rounded-2xl bg-[#0B0B0F] border border-white/15 hover:border-[#C9A24B]/45 p-5 shadow-lg transition cursor-pointer"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-[#8A8F99]">التوصيات النشطة حالياً</span>
-            <Zap className="w-4 h-4 text-[#D4D7DE]" />
-          </div>
-          <div className="text-2xl font-black text-[#F5F6F8] font-mono">{activeSignalsCount}</div>
-          <div className="text-[11px] text-[#D4D7DE] font-bold mt-1">
-            متاحة حسب باقة حسابك
-          </div>
-        </div>
-
-        <div
-          onClick={() => onNavigateTab('signals-performance')}
-          className="rounded-2xl bg-[#0B0B0F] border border-white/15 hover:border-[#C9A24B]/45 p-5 shadow-lg transition cursor-pointer"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-[#8A8F99]">التوصيات المحققة للأهداف</span>
-            <CheckCircle2 className="w-4 h-4 text-[#D4D7DE]" />
-          </div>
-          <div className="text-2xl font-black text-[#F5F6F8] font-mono">{wonSignalsCount}</div>
-          <div className="text-[11px] text-[#8A8F99] mt-1">
-            من أصل {signals.length} توصية مسجلة
-          </div>
-        </div>
-
         <div
           onClick={() => onNavigateTab('portfolio')}
           className="rounded-2xl bg-[#0B0B0F] border border-white/15 hover:border-[#C9A24B]/45 p-5 shadow-lg transition cursor-pointer"
@@ -494,18 +421,16 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         </div>
 
         <div
-          onClick={() => onNavigateTab('affiliate')}
+          onClick={() => onNavigateTab('tools')}
           className="rounded-2xl bg-[#0B0B0F] border border-white/15 hover:border-[#C9A24B]/45 p-5 shadow-lg transition cursor-pointer"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-[#8A8F99]">أرباح التسويق بالعمولة</span>
-            <TrendingUp className="w-4 h-4 text-[#D4D7DE]" />
+            <span className="text-xs font-bold text-[#8A8F99]">حاسبات الذهب والزكاة</span>
+            <Coins className="w-4 h-4 text-[#D4D7DE]" />
           </div>
-          <div className="text-2xl font-black text-[#F5F6F8] font-mono dir-ltr text-right">
-            ${Number(affiliate?.totalEarnedUsd ?? affiliate?.lifetimeEarnings ?? 0).toFixed(2)}
-          </div>
-          <div className="text-[11px] text-[#8A8F99] mt-1">
-            زيارات الرابط: <span className="text-[#F5F6F8] font-mono font-bold">{affiliate?.totalClicks || 0}</span>
+          <div className="text-2xl font-black text-[#F5F6F8] font-mono">17</div>
+          <div className="text-[11px] text-[#D4D7DE] font-bold mt-1">
+            السبائك، المصنعية، وزكاة الذهب مجاناً
           </div>
         </div>
 
@@ -521,7 +446,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             {user.followersCount || 0}
           </div>
           <div className="text-[11px] text-[#D4D7DE] font-bold mt-1">
-            {isFreePlan ? 'الباقة المجانية مفعلة' : 'اشتراك مفعل'}
+            حساب مجاني مفعّل بالكامل
           </div>
         </div>
       </div>
