@@ -142,6 +142,7 @@ jobs:
             build
 
       - name: Run iPhone & iPad Simulator Smoke Tests
+        timeout-minutes: 25
         run: |
           set -uo pipefail
           mkdir -p "$RUNNER_TEMP/smoke-shots/crash"

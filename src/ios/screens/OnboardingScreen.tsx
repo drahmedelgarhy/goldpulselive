@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { IOS_COUNTRIES } from '../countries';
 import type { IosLang, KaratKey } from '../types';
 
@@ -124,8 +124,8 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
           onClick={() => onComplete(country, karat, lang)}
           className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#C89B2B] via-[#F2D16B] to-[#C89B2B] text-[#110D03] font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#D4AF37]/20"
         >
-          <Sparkles className="w-4 h-4" />
           <span>{isAr ? 'ابدأ متابعة الأسعار الآن' : 'Start Tracking Live Prices'}</span>
+          {isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
         </button>
       </div>
     </div>
