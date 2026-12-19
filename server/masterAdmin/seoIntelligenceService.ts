@@ -229,7 +229,7 @@ export async function runSeoIntelligenceAudit(): Promise<SeoIntelligenceReport> 
     metric: hasWrsAllow ? 'WRS APIs Allowed' : 'Missing Allow Rules',
     affectedPages: ['/robots.txt', '/api/markets/*', '/api/cms/public/*'],
     causeAr: hasWrsAllow
-      ? 'تم فتح نقاط القراءة العامة (/api/markets/, /api/cms/public/, /api/community/) لـ Googlebot مع إبقاء /api/ الخاصة و/admin و/login محظورة.'
+      ? 'تم فتح نقاط القراءة العامة (/api/markets/, /api/cms/public/) لـ Googlebot مع إبقاء /api/ الخاصة و/admin و/login محظورة.'
       : 'قد يمنع robots.txt جلب أسعار الذهب أو المقالات أثناء تصيير Google WRS.',
     actionAr: hasWrsAllow
       ? 'لا يلزم تعديل — راقب تقارير الفهرسة بعد النشر.'

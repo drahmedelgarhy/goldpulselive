@@ -38,11 +38,9 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
       'silver-prices': 'silver',
       'technical-analysis': 'technical',
       crypto: 'crypto-hub',
-      community: 'community',
       tools: 'tools',
       news: 'news',
       library: 'library',
-      'al-sagha': 'al-sagha',
       forex: 'forex',
       portfolio: 'portfolio',
       about: 'legal-about',
@@ -77,8 +75,8 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
         }}
         className={`text-xs sm:text-[13px] font-semibold transition-colors no-underline ${
           isLight
-            ? 'text-[#525049] hover:text-[#8E6212]'
-            : 'text-[#C4B89E] hover:text-[#F2CA52]'
+            ? 'text-[#434651] hover:text-[#131722]'
+            : 'text-[#94A3B8] hover:text-[#F8FAFC]'
         }`}
       >
         {isAr ? labelAr : labelEn}
@@ -87,24 +85,30 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
   );
 
   return (
-    <footer className="mt-16 px-3 sm:px-6 lg:px-8 pb-28 lg:pb-10">
-      <div className="max-w-7xl mx-auto gpl-crystal-slab p-6 sm:p-10">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-          {/* Column 1: 3D Gold Brand */}
-          <div className="space-y-4">
+    <footer
+      className={`mt-12 border-t pb-24 lg:pb-10 transition-colors ${
+        isLight
+          ? 'bg-white border-[#E0E3EB] text-[#131722]'
+          : 'bg-[#131722] border-[#2A2E39] text-[#F1F4F9]'
+      }`}
+    >
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          {/* Column 1: Brand */}
+          <div className="space-y-3.5">
             <GoldPriceLogo showPulse language={language} />
-            <p className={`text-xs sm:text-[13px] leading-relaxed ${isLight ? 'text-[#525049]' : 'text-[#BFB49B]'}`}>
+            <p className={`text-xs sm:text-[13px] leading-relaxed ${isLight ? 'text-[#434651]' : 'text-[#9CA3B2]'}`}>
               {isAr
-                ? 'نبض الذهب مباشر (goldpulselive.com) — منصة متكاملة لمتابعة سعر الذهب لحظة بلحظة في مصر والسعودية والإمارات والعالم، والفضة والبيتكوين والفوركس، مع المحفظة الذهبية الحية والفجوة السعرية والتحليل الفني والمجتمع.'
-                : 'GoldPulse Live (goldpulselive.com) — Real-time gold prices in Egypt, Saudi Arabia, UAE & worldwide, plus Silver, Bitcoin, Forex, live Gold Portfolio, Egypt Fair Price Gap, technical analysis, and community.'}
+                ? 'نبض الذهب مباشر (goldpulselive.com) — منصة احترافية لمتابعة سعر الذهب لحظة بلحظة في مصر والسعودية والإمارات والعالم، والفضة والبيتكوين والفوركس، مع المحفظة الذهبية الحية والفجوة السعرية والتحليل الفني.'
+                : 'GoldPulse Live (goldpulselive.com) — Institutional real-time gold prices in Egypt, Saudi Arabia, UAE & worldwide, plus Silver, Bitcoin, Forex, live Gold Portfolio, Egypt Fair Price Gap, and technical analysis.'}
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
-              <span className="gpl-crystal-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold text-[#7D580E]">
-                <Globe className="w-3.5 h-3.5 text-[#B58724]" />
+              <span className="tv-cell inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-[#334155] dark:text-[#CBD5E1]">
+                <Globe className="w-3.5 h-3.5" />
                 goldpulselive.com
               </span>
-              <span className="gpl-crystal-pill inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold text-[#7D580E]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#B58724]" />
+              <span className="tv-cell inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-[#089981] dark:text-[#26A69A]">
+                <ShieldCheck className="w-3.5 h-3.5" />
                 {isAr ? 'بيانات حية موثوقة' : 'Live Verified Data'}
               </span>
             </div>
@@ -113,7 +117,7 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
           {/* Column 2: Live Gold Markets */}
           <div className="space-y-3.5">
             <h3 className="flex items-center gap-2 text-sm font-extrabold">
-              <Coins className="w-4 h-4 text-[#B58724]" />
+              <Coins className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8]" />
               <span>{isAr ? 'أسعار الذهب المباشرة' : 'Live Gold Markets'}</span>
             </h3>
             <ul className="space-y-2.5 list-none p-0 m-0">
@@ -127,27 +131,25 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
             </ul>
           </div>
 
-          {/* Column 3: Markets, Portfolio & Community */}
+          {/* Column 3: Markets & Portfolio */}
           <div className="space-y-3.5">
             <h3 className="flex items-center gap-2 text-sm font-extrabold">
-              <Bitcoin className="w-4 h-4 text-[#B58724]" />
-              <span>{isAr ? 'البيتكوين والمحفظة والمجتمع' : 'Bitcoin, Portfolio & Community'}</span>
+              <Bitcoin className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8]" />
+              <span>{isAr ? 'البيتكوين والمحفظة والأدوات' : 'Bitcoin, Portfolio & Tools'}</span>
             </h3>
             <ul className="space-y-2.5 list-none p-0 m-0">
               {renderLink('/crypto', 'أسعار وتحرك البيتكوين والكريبتو', 'Live Bitcoin & Crypto Prices')}
               {renderLink('/forex', 'أسعار الفوركس والدولار المباشرة', 'Live Forex & USD Rates')}
               {renderLink('/portfolio', 'محفظة الذهب الحية (متابعة مقتنياتك)', 'Live Gold Portfolio')}
               {renderLink('/technical-analysis', 'التحليل الفني المباشر للذهب', 'Live Technical Analysis')}
-              {renderLink('/community', 'مجتمع نبض الذهب مباشر', 'GoldPulse Live Community')}
               {renderLink('/tools', 'حاسبات الذهب والمصنعية والزكاة', 'Gold & Zakat Calculators')}
-              {renderLink('/al-sagha', 'سوق الصاغة والمتاجر المعتمدة', 'Al-Sagha Gold Stores')}
             </ul>
           </div>
 
           {/* Column 4: Legal Pages & Account Deletion */}
           <div className="space-y-3.5">
             <h3 className="flex items-center gap-2 text-sm font-extrabold">
-              <Activity className="w-4 h-4 text-[#B58724]" />
+              <Activity className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8]" />
               <span>{isAr ? 'الصفحات القانونية وحذف الحساب' : 'Legal & Account Privacy'}</span>
             </h3>
             <ul className="space-y-2.5 list-none p-0 m-0">
@@ -167,7 +169,7 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
                     type="button"
                     onClick={onOpenSitemap}
                     className={`text-xs sm:text-[13px] font-semibold cursor-pointer bg-transparent border-0 p-0 ${
-                      isLight ? 'text-[#525049] hover:text-[#8E6212]' : 'text-[#C4B89E] hover:text-[#F2CA52]'
+                      isLight ? 'text-[#434651] hover:text-[#131722]' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                     }`}
                   >
                     {isAr ? 'خريطة الموقع الكاملة' : 'Full Sitemap'}
@@ -178,13 +180,13 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-black/8 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11.5px] text-[#66635C]">
+        <div className="mt-8 pt-6 border-t border-[#E0E3EB] dark:border-[#2A2E39] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11.5px] text-[#787B86]">
           <p className="text-center sm:text-start leading-relaxed max-w-2xl m-0">
             {isAr
               ? 'إفصاح مالي: الأسعار المعروضة مرجعية ومحدّثة لحظياً بناءً على البورصة العالمية وسعر الصرف ولا تشمل المصنعية أو الدمغة ما لم يُذكر ذلك، والمحتوى للأغراض المعلوماتية والتحليلية فقط.'
               : 'Financial Disclosure: Reference rates reflect live global spot markets and FX parity excluding workmanship/VAT unless stated. Strictly informational.'}
           </p>
-          <div className="font-extrabold whitespace-nowrap text-[#18181B] dark:text-[#FAF6EC]">
+          <div className="font-extrabold whitespace-nowrap text-[#131722] dark:text-[#F1F4F9]">
             © {new Date().getFullYear()} {isAr ? 'نبض الذهب مباشر — goldpulselive.com' : 'GoldPulse Live — goldpulselive.com'}
           </div>
         </div>

@@ -68,7 +68,6 @@ const DEFAULT_FOOTER_CONFIG: FooterConfig = {
         { id: 'm_ftr_2b', titleAr: 'أسعار الذهب في السعودية', titleEn: 'Gold Prices in Saudi Arabia', url: '/gold-prices/saudi-arabia', order: 3, isHidden: false },
         { id: 'm_ftr_2c', titleAr: 'سوق الصاغة والذهب المستعمل', titleEn: 'Al-Sagha & Used Gold', url: '/al-sagha/used-gold', order: 4, isHidden: false },
         { id: 'm_ftr_3', titleAr: 'أسعار الذهب عالميًا', titleEn: 'Global Gold Prices', url: '/gold-prices', order: 5, isHidden: false },
-        { id: 'm_ftr_community', titleAr: 'مجتمع نبض الذهب مباشر', titleEn: 'GoldPulse Live Community', url: '/community', badge: 'مجتمع', order: 6, isHidden: false },
         { id: 'm_ftr_4', titleAr: 'الحاسبات والأدوات', titleEn: 'Calculators & Tools', url: '/tools', order: 7, isHidden: false },
         { id: 'm_ftr_5', titleAr: 'الأخبار والتحليلات', titleEn: 'News & Analysis', url: '/news', order: 8, isHidden: false },
         { id: 'm_ftr_6', titleAr: 'توصيات وإشارات التداول', titleEn: 'Trading Signals', url: '/signals', badge: 'حية', order: 9, isHidden: false },
@@ -163,18 +162,7 @@ class FooterService {
             copyrightAr: replaceBrand(parsed.copyrightAr) || DEFAULT_FOOTER_CONFIG.copyrightAr,
             copyrightEn: replaceBrand(parsed.copyrightEn) || DEFAULT_FOOTER_CONFIG.copyrightEn,
             sections: parsed.sections.map((s: FooterSection) => {
-              const baseLinks = Array.isArray(s.links) ? [...s.links] : [];
-              if (s.id === 'sec_main_nav' && !baseLinks.some((l) => l.url === '/community' || l.id === 'm_ftr_community')) {
-                baseLinks.splice(Math.min(5, baseLinks.length), 0, {
-                  id: 'm_ftr_community',
-                  titleAr: 'مجتمع نبض الذهب مباشر',
-                  titleEn: 'GoldPulse Live Community',
-                  url: '/community',
-                  badge: 'مجتمع',
-                  order: 6,
-                  isHidden: false,
-                });
-              }
+              const baseLinks = Array.isArray(s.links) ? s.links.filter((l: any) => l.url !== '/community' && l.id !== 'm_ftr_community') : [];
               return {
                 ...s,
                 titleAr: replaceBrand(s.titleAr) || s.titleAr,

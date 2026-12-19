@@ -1,7 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { serverAuthService, isProtectedOwnerUser, isAdminRole, isFullAdminRole } from './authService';
 import { requireAdmin, requireAuth } from './authRouter';
-import { syncCommunityProfileFromAuthUser, getPublicProfileByUsername } from './community';
 
 export const usersRouter = Router();
 
@@ -131,17 +130,6 @@ usersRouter.put('/profile/me', requireAuth, (req: Request, res: Response) => {
             error: 'اسم المستخدم هذا مستخدم بالفعل من قبل عضو آخر.',
           });
         }
-        try {
-          const existingCommunity = getPublicProfileByUsername(candidate, userId);
-          if (existingCommunity && existingCommunity.userId !== userId) {
-            return res.status(409).json({
-              success: false,
-              error: 'اسم المستخدم هذا مستخدم بالفعل في مجتمع نبض الذهب مباشر.',
-            });
-          }
-        } catch {
-          // Community DB may not be initialized in isolated tests
-        }
         validatedUsername = candidate;
       }
     }
@@ -258,11 +246,6 @@ usersRouter.put('/profile/me', requireAuth, (req: Request, res: Response) => {
 
     const updated = serverAuthService.updateUser(userId, safeUpdates);
     if (!updated) return res.status(404).json({ success: false, error: 'المستخدم غير موجود' });
-    try {
-      syncCommunityProfileFromAuthUser(updated);
-    } catch {
-      // Non-blocking sync to community profile projection
-    }
     res.json({ success: true, user: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err?.message || 'حدث خطأ أثناء حفظ الملف الشخصي على الخادم.' });
@@ -380,11 +363,6 @@ usersRouter.put('/:id', requireAdmin, (req: Request, res: Response) => {
 
     const updated = serverAuthService.updateUser(req.params.id, safeUpdates);
     if (!updated) return res.status(404).json({ success: false, error: 'المستخدم غير موجود' });
-    try {
-      syncCommunityProfileFromAuthUser(updated);
-    } catch {
-      // Non-blocking sync to community profile projection
-    }
     res.json({ success: true, user: updated });
   } catch (err: any) {
     res.status(500).json({ success: false, error: err.message });

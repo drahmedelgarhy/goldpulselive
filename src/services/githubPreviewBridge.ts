@@ -8,7 +8,7 @@ const PORTFOLIO_KEY_PREFIX = 'goldpulse_preview_portfolio_';
 const WATCHLIST_KEY_PREFIX = 'goldpulse_preview_watchlist_';
 const ALERTS_KEY_PREFIX = 'goldpulse_preview_alerts_';
 const PREFS_KEY_PREFIX = 'goldpulse_preview_prefs_';
-const COMMUNITY_POSTS_KEY = 'goldpulse_preview_community_posts_v1';
+
 
 const DEFAULT_OWNER_EMAIL = 'ahmed.elgarhy10@gmail.com';
 const ALL_ADMIN_MODULES = [
@@ -2355,54 +2355,6 @@ export function installGithubPreviewBridge(): void {
       }
     }
 
-    // 4. Community, Content, Config & Health Snapshots
-    if (p === '/api/community/feed' || p === '/api/community/posts') {
-      if (method === 'GET') {
-        let localPosts: any[] = [];
-        try {
-          localPosts = JSON.parse(localStorage.getItem(COMMUNITY_POSTS_KEY) || '[]');
-          if (!Array.isArray(localPosts)) localPosts = [];
-        } catch {
-          localPosts = [];
-        }
-        const snap = await loadSnapshot('community-feed.json');
-        const snapItems = Array.isArray(snap?.items) ? snap.items : [];
-        const merged = [...localPosts, ...snapItems];
-        return jsonResponse({ success: true, items: merged, limit: 20, nextCursor: null, hasMore: false });
-      }
-      if (method === 'POST') {
-        const actor = resolveUserFromToken(bearer);
-        const guestName = String(body.guestDisplayName || '').trim().slice(0, 32);
-        if (!actor && !guestName) return jsonResponse({ success: false, error: 'Authentication required' }, 401);
-        let localPosts: any[] = [];
-        try {
-          localPosts = JSON.parse(localStorage.getItem(COMMUNITY_POSTS_KEY) || '[]');
-          if (!Array.isArray(localPosts)) localPosts = [];
-        } catch {
-          localPosts = [];
-        }
-        const newPost = {
-          id: `post_${Date.now().toString(36)}`,
-          slug: `post-${Date.now().toString(36)}`,
-          content: String(body.content || ''),
-          visibility: body.visibility || 'public',
-          createdAt: new Date().toISOString(),
-          likesCount: 0,
-          commentsCount: 0,
-          author: {
-            userId: actor ? actor.id : 'guest',
-            displayName: actor ? actor.fullName : guestName,
-            username: actor ? actor.username : 'trader',
-            avatarUrl: actor?.avatarUrl || null,
-            isVerified: Boolean(actor?.isAdmin || actor?.isOwner),
-          },
-        };
-        localPosts.unshift(newPost);
-        localStorage.setItem(COMMUNITY_POSTS_KEY, JSON.stringify(localPosts));
-        return jsonResponse({ success: true, post: newPost }, 201);
-      }
-    }
-
     if (p === '/api/news/feed') {
       const news = await loadSnapshot('news-feed.json');
       if (news && Array.isArray(news.items)) {
@@ -2973,7 +2925,7 @@ export function installGithubPreviewBridge(): void {
         return jsonResponse({
           success: true,
           navigation: runtimeSnap?.navigation || { headerLinks: [], mobileBottomNav: [], drawerCategories: [], footerGroups: [] },
-          allowedRoutes: ['/', '/gold-prices/egypt', '/prices', '/bullion', '/technical-analysis', '/cryptocurrencies', '/community', '/portfolio', '/tools', '/news', '/library', '/al-sagha', '/forex', '/calendar'],
+          allowedRoutes: ['/', '/gold-prices/egypt', '/prices', '/bullion', '/technical-analysis', '/cryptocurrencies', '/portfolio', '/tools', '/news', '/library', '/al-sagha', '/forex', '/calendar'],
           valid: true,
         });
       }

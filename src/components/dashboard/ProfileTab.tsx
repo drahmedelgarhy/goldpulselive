@@ -37,8 +37,39 @@ import {
 } from 'lucide-react';
 import { UserProfile, SocialLinks } from '../../types/dashboard';
 import { authService } from '../../services/authService';
-import { communityApi, readFileAsSafeImageDataUrl } from '../../services/communityService';
 import { resolveApiUrl } from '../../services/capacitorRuntimeBridge';
+
+async function readFileAsSafeImageDataUrl(file: File, maxBytes: number): Promise<string> {
+  if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type)) {
+    throw new Error('صيغة الصورة غير مدعومة. يرجى اختيار PNG أو JPG أو WEBP أو GIF.');
+  }
+  if (file.size > maxBytes) {
+    throw new Error(`حجم الصورة يتجاوز الحد المسموح (${Math.round(maxBytes / (1024 * 1024))} ميجابايت).`);
+  }
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('تعذر قراءة ملف الصورة.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadProfileImage(dataUrl: string, folder: 'avatars' | 'covers', fileName: string): Promise<{ url: string }> {
+  const token = authService.getAuthToken();
+  const res = await fetch(resolveApiUrl('/api/upload'), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ fileData: dataUrl, fileName, folder }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.url) {
+    throw new Error(data?.error || 'تعذر رفع الصورة على الخادم.');
+  }
+  return { url: String(data.url) };
+}
 import { useLanguage } from '../../providers/AppConfigProvider';
 import { UserAvatar } from '../UserAvatar';
 
@@ -245,8 +276,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, onUserUpdated }) =
     setErrorMessage(null);
     setUploadingAvatar(true);
     try {
-      const dataUrl = await readFileAsSafeImageDataUrl(file, 3 * 1024 * 1024, true);
-      const uploaded = await communityApi.uploadImage({ dataUrl, folder: 'avatars' });
+      const dataUrl = await readFileAsSafeImageDataUrl(file, 3 * 1024 * 1024);
+      const uploaded = await uploadProfileImage(dataUrl, 'avatars', file.name);
       const nextUrl = uploaded.url;
       setAvatarUrl(nextUrl);
       if (!isEditing) {
@@ -274,8 +305,8 @@ export const ProfileTab: React.FC<ProfileTabProps> = ({ user, onUserUpdated }) =
     setErrorMessage(null);
     setUploadingCover(true);
     try {
-      const dataUrl = await readFileAsSafeImageDataUrl(file, 5 * 1024 * 1024, true);
-      const uploaded = await communityApi.uploadImage({ dataUrl, folder: 'covers' });
+      const dataUrl = await readFileAsSafeImageDataUrl(file, 5 * 1024 * 1024);
+      const uploaded = await uploadProfileImage(dataUrl, 'covers', file.name);
       const nextUrl = uploaded.url;
       setCoverUrl(nextUrl);
       if (!isEditing) {

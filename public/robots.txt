@@ -1,15 +1,37 @@
 # GoldPulse Live (نبض الذهب مباشر) — robots.txt
+User-agent: Mediapartners-Google
+Allow: /
+Allow: /ads.txt
+Allow: /app-ads.txt
+
+User-agent: AdsBot-Google
+Allow: /
+Allow: /ads.txt
+Allow: /app-ads.txt
+
+User-agent: AdsBot-Google-Mobile
+Allow: /
+Allow: /ads.txt
+Allow: /app-ads.txt
+
+User-agent: Google-adstxt
+Allow: /ads.txt
+Allow: /app-ads.txt
+
 User-agent: *
 Allow: /
+Allow: /en/
+Allow: /assets/
+Allow: /brand/
+Allow: /uploads/
+Allow: /ads.txt
+Allow: /app-ads.txt
+Allow: /feed
 Allow: /api/markets/
 Allow: /api/market-history
 Allow: /api/cms/public/
 Allow: /api/news/feed
-Allow: /api/encyclopedia/
-Allow: /api/sagha/
-Allow: /api/community/
 Allow: /api/platform/runtime-config
-Allow: /api/chart-analyst/demo-showcase
 Disallow: /api/
 Disallow: /admin
 Disallow: /dashboard
@@ -21,12 +43,22 @@ Disallow: /register
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /buy-tokens
+Disallow: /tokens
+Disallow: /buy-credits
+Disallow: /watchlist
+Disallow: /portfolio
+Disallow: /delete-account
+Disallow: /al-sagha
+Disallow: /en/al-sagha
+Disallow: /affiliate
+Disallow: /en/affiliate
+Disallow: /chart-analyst
+Disallow: /en/chart-analyst
 Disallow: /academy
 Disallow: /signals
+Disallow: /preview/
+Disallow: /*?q=
+Disallow: /*?search=
 
 Sitemap: https://goldpulselive.com/sitemap.xml
-Sitemap: https://goldpulselive.com/pages-sitemap.xml
-Sitemap: https://goldpulselive.com/countries-sitemap.xml
-Sitemap: https://goldpulselive.com/news-sitemap.xml
-Sitemap: https://goldpulselive.com/tools-sitemap.xml
-Sitemap: https://goldpulselive.com/community-sitemap.xml
+Sitemap: https://goldpulselive.com/sitemap-news.xml

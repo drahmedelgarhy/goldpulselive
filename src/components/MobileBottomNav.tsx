@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Home, Coins, Wallet, Bitcoin, Users } from 'lucide-react';
+import { Home, Coins, Activity, Calculator, Wallet } from 'lucide-react';
 import { Language } from '../types';
 import { useTheme } from '../providers/AppConfigProvider';
 import { buildLocalizedPath } from '../utils/localeUrl';
@@ -15,7 +15,7 @@ interface MobileBottomNavProps {
   onLanguageChange?: (lang: Language) => void;
 }
 
-type BottomNavKey = 'home' | 'prices' | 'portfolio' | 'bitcoin' | 'community';
+type BottomNavKey = 'home' | 'prices' | 'technical' | 'tools' | 'portfolio';
 
 interface BottomNavItem {
   key: BottomNavKey;
@@ -27,12 +27,13 @@ interface BottomNavItem {
   icon: React.FC<{ className?: string }>;
 }
 
+// Concept 4 Exact 5-Tab TradingView Pro Mobile Navigation Bar
 const BOTTOM_NAV_ITEMS: readonly BottomNavItem[] = [
   { key: 'home', labelAr: 'الرئيسية', labelEn: 'Home', tabId: 'home', href: '/', icon: Home },
   { key: 'prices', labelAr: 'الأسعار', labelEn: 'Prices', tabId: 'prices', href: '/prices', icon: Coins },
+  { key: 'technical', labelAr: 'التحليل', labelEn: 'Analysis', tabId: 'technical', href: '/technical-analysis', icon: Activity },
+  { key: 'tools', labelAr: 'الحاسبات', labelEn: 'Tools', tabId: 'tools', href: '/tools', icon: Calculator },
   { key: 'portfolio', labelAr: 'المحفظة', labelEn: 'Portfolio', tabId: 'portfolio', href: '/portfolio', icon: Wallet },
-  { key: 'bitcoin', labelAr: 'البيتكوين', labelEn: 'Bitcoin', tabId: 'crypto-hub', href: '/crypto', icon: Bitcoin },
-  { key: 'community', labelAr: 'المجتمع', labelEn: 'Community', tabId: 'community', href: '/community', icon: Users },
 ] as const;
 
 const GOLD_SECTION_TABS = new Set([
@@ -43,14 +44,17 @@ const GOLD_SECTION_TABS = new Set([
   'prices',
   'bullion',
   'compare-gold',
+  'crypto-hub',
+  'crypto',
+  'forex',
 ]);
 
 function resolveActiveKey(activeTab: string): BottomNavKey | null {
   if (activeTab === 'home') return 'home';
   if (GOLD_SECTION_TABS.has(activeTab)) return 'prices';
+  if (activeTab === 'technical') return 'technical';
+  if (activeTab === 'tools') return 'tools';
   if (activeTab === 'portfolio' || activeTab === 'watchlist') return 'portfolio';
-  if (activeTab === 'crypto-hub' || activeTab === 'crypto') return 'bitcoin';
-  if (activeTab === 'community') return 'community';
   return null;
 }
 
@@ -68,8 +72,7 @@ function isEditableKeyboardElement(el: Element | null): boolean {
 let mountedBottomNavOwner: symbol | null = null;
 
 /**
- * Floating 3D Liquid Crystal Capsule Bottom Dock with Raised 3D Mirror-Polished 24K Gold Active Orb
- * (Faithfully implements Approved Mobile Concepts 3 & 4)
+ * Edge-to-Edge TradingView Pro Mobile Bottom Navigation Dock (Concept 4 Dark & Light)
  */
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   activeTab,
@@ -83,7 +86,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const [isOwner, setIsOwner] = useState(false);
 
   useEffect(() => {
-    const token = Symbol('gpl-crystal-dock');
+    const token = Symbol('gpl-tv-dock');
     if (!mountedBottomNavOwner) {
       mountedBottomNavOwner = token;
       setIsOwner(true);
@@ -112,15 +115,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const navContent = (
     <div
       data-keyboard-open={keyboardOpen ? 'true' : 'false'}
-      className="gp-bottom-dock lg:hidden z-50 px-3 pb-3 pt-1 pointer-events-none"
+      className="gp-bottom-dock lg:hidden z-50 pb-safe"
     >
       <nav
         aria-label={isAr ? 'التنقل السريع' : 'Quick Navigation'}
-        className={`pointer-events-auto max-w-md mx-auto rounded-full px-2 py-1.5 grid grid-cols-5 items-center gap-1 ${
-          isLight
-            ? 'gpl-crystal-dock'
-            : 'bg-[#17140E]/92 backdrop-blur-2xl border border-[#D4AF37]/30 shadow-2xl'
-        }`}
+        className="max-w-lg mx-auto grid grid-cols-5 items-stretch"
       >
         {BOTTOM_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -135,30 +134,24 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 onTabChange(item.tabId, item.slug);
               }}
               aria-current={isActive ? 'page' : undefined}
-              className="relative flex flex-col items-center justify-center gap-0.5 py-1 rounded-full transition-all duration-200 no-underline"
+              className={`relative flex flex-col items-center justify-center gap-1 py-2.5 px-1 transition-colors duration-150 no-underline ${
+                isActive
+                  ? isLight
+                    ? 'text-[#131722]'
+                    : 'text-[#F8FAFC]'
+                  : isLight
+                    ? 'text-[#787B86] hover:text-[#131722]'
+                    : 'text-[#787B86] hover:text-[#CBD5E1]'
+              }`}
             >
-              <span
-                className={`inline-flex items-center justify-center transition-all duration-200 ${
-                  isActive
-                    ? 'gpl-gold3d-orb w-10 h-10 -mt-3 rounded-full scale-105'
-                    : isLight
-                      ? 'w-8 h-8 rounded-full text-[#4C4840] hover:text-[#18181B]'
-                      : 'w-8 h-8 rounded-full text-[#C4B89E]'
-                }`}
-              >
-                <Icon className={isActive ? 'w-4.5 h-4.5 stroke-[2.3]' : 'w-4.5 h-4.5'} />
-              </span>
-              <span
-                className={`text-[10px] font-extrabold leading-none truncate ${
-                  isActive
-                    ? isLight
-                      ? 'text-[#7C560D]'
-                      : 'text-[#F2CA52]'
-                    : isLight
-                      ? 'text-[#625D52]'
-                      : 'text-[#B5AA92]'
-                }`}
-              >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 inset-x-3 h-[2px] rounded-b-full bg-[#131722] dark:bg-[#CBD5E1]"
+                />
+              )}
+              <Icon className={isActive ? 'w-[19px] h-[19px] stroke-[2.25]' : 'w-[19px] h-[19px] stroke-[1.8]'} />
+              <span className={`text-[10px] leading-none truncate ${isActive ? 'font-extrabold' : 'font-semibold'}`}>
                 {isAr ? item.labelAr : item.labelEn}
               </span>
             </a>

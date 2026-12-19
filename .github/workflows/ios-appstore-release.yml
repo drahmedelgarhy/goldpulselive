@@ -1,0 +1,307 @@
+name: iOS App Store Build, Smoke Test & Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_testflight:
+        description: 'Upload signed .ipa directly to App Store Connect / TestFlight'
+        required: true
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+      archive_ipa:
+        description: 'Archive & export signed .ipa (disable for fast simulator smoke-test checkpoint)'
+        required: true
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+      include_widget:
+        description: 'Embed GoldPulseWidgets WidgetKit extension & App Group/APNs/SIWA entitlements'
+        required: true
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+      signing_style:
+        description: 'Xcode signing style (automatic uses ASC API key cloud signing)'
+        required: true
+        default: 'automatic'
+        type: choice
+        options:
+          - 'automatic'
+          - 'manual'
+      build_number:
+        description: 'CFBundleVersion build number'
+        required: false
+        default: '3'
+  push:
+    tags:
+      - 'ios-v*'
+
+jobs:
+  build_and_verify_ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies & build allow-list iOS bundle
+        env:
+          VITE_BASE_PATH: /
+          VITE_MOBILE_API_BASE_URL: https://goldpulselive.com
+          VITE_STORE_CHANNEL: appstore
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: goldpulselive-76a8a.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: goldpulselive-76a8a
+          VITE_FIREBASE_STORAGE_BUCKET: goldpulselive-76a8a.firebasestorage.app
+          VITE_FIREBASE_MESSAGING_SENDER_ID: '575629263620'
+          VITE_FIREBASE_APP_ID: '1:575629263620:web:b30fd01d3c34e0f557c651'
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run build:ios
+          ls -la dist dist/assets
+
+      - name: Forbidden-strings compliance guard (app bundle)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import os, re, sys
+          pat = re.compile(r'community|مجتمع|wallet|usdt|paypal|instapay|vodafone|affiliate|checkout|subscription|google play|play\.google|android|admob|adsbygoogle|gtag|chart-analyst|buy-tokens', re.I)
+          hits = []
+          for root, _, files in os.walk('dist'):
+              for fn in files:
+                  if not fn.endswith(('.html', '.js', '.css', '.json', '.txt')):
+                      continue
+                  if fn.startswith(('vendor-', 'web-')):
+                      continue
+                  path = os.path.join(root, fn)
+                  txt = open(path, 'r', encoding='utf-8', errors='ignore').read()
+                  for m in pat.finditer(txt):
+                      if m.group(0).lower() == 'gtag' and 'toStringTag' in txt[max(0, m.start()-10):m.end()+10]:
+                          continue
+                      hits.append((path, m.group(0), txt[max(0,m.start()-20):m.end()+20].replace('\n',' ')))
+          if hits:
+              print(f'FAIL: {len(hits)} forbidden hits found:')
+              for h in hits[:30]:
+                  print(' ', h)
+              sys.exit(1)
+          print('PASS: 0 forbidden hits in iOS app bundle.')
+          PYEOF
+
+      - name: Restore GoogleService-Info.plist (if provided via secret)
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          if [ -n "${GOOGLE_SERVICE_INFO_PLIST_BASE64:-}" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 --decode > ios/App/App/GoogleService-Info.plist
+          fi
+
+      - name: Sync Capacitor iOS & configure native Xcode targets
+        env:
+          INCLUDE_WIDGET: ${{ github.event.inputs.include_widget == 'true' && '1' || '0' }}
+          INCLUDE_CAPABILITIES: ${{ github.event.inputs.include_widget == 'true' && '1' || '0' }}
+          USE_AUTO_SIGNING: ${{ github.event.inputs.signing_style != 'manual' && '1' || '0' }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || '3WY9H6TDR5' }}
+          BUILD_NUM: ${{ github.event.inputs.build_number || '3' }}
+        run: |
+          set -euo pipefail
+          npx cap sync ios
+          gem install xcodeproj --no-document
+          ruby scripts/ios/configure_native.rb
+
+      - name: Build Simulator Release (with GP_SMOKE_TEST=1)
+        run: |
+          set -euo pipefail
+          cd ios/App
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -derivedDataPath "$RUNNER_TEMP/sim-dd" \
+            GP_SMOKE_TEST=1 \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Run iPhone & iPad Simulator Smoke Tests
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/smoke-shots"
+          APP_PATH="$RUNNER_TEMP/sim-dd/Build/Products/Release-iphonesimulator/App.app"
+          test -d "$APP_PATH"
+
+          pick_sim() {
+            local pattern="$1"
+            xcrun simctl list devices available -j | python3 -c "
+          import json, re, sys
+          data = json.load(sys.stdin)['devices']
+          matches = []
+          for rt, devs in data.items():
+              if 'iOS' not in rt: continue
+              for d in devs:
+                  if re.search(sys.argv[1], d['name']) and d.get('isAvailable'):
+                      matches.append((rt, d['name'], d['udid']))
+          matches.sort(reverse=True)
+          print(matches[0][2] if matches else '')
+          " "$pattern"
+          }
+
+          run_smoke() {
+            local label="$1"
+            local udid="$2"
+            if [ -z "$udid" ]; then
+              echo "FAIL: No simulator matched for $label"
+              exit 1
+            fi
+            echo "=== Smoke testing $label ($udid) ==="
+            xcrun simctl boot "$udid" || true
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl install "$udid" "$APP_PATH"
+            xcrun simctl launch "$udid" com.goldpulselive.live
+            sleep 25
+            xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/smoke-shots/${label}.png"
+            LOG_OUT=$(xcrun simctl spawn "$udid" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "GP_SMOKE"' || true)
+            echo "$LOG_OUT"
+            xcrun simctl shutdown "$udid" || true
+            if echo "$LOG_OUT" | grep -qE "is not a function|JS_EVAL_ERROR|NO_WEBVIEW|تعذر عرض الصفحة مؤقتاً"; then
+              echo "FAIL [$label]: Crash or fatal error detected!"
+              exit 1
+            fi
+            if ! echo "$LOG_OUT" | grep -q "عيار 21"; then
+              echo "FAIL [$label]: Live text 'عيار 21' not found in GP_SMOKE output!"
+              exit 1
+            fi
+            echo "PASS [$label]: Live Prices screen rendered with عيار 21 and 0 errors."
+          }
+
+          IPHONE_UDID=$(pick_sim 'iPhone (16|17|15) Pro$')
+          [ -z "$IPHONE_UDID" ] && IPHONE_UDID=$(pick_sim 'iPhone')
+          IPAD_UDID=$(pick_sim 'iPad Air.*11-inch')
+          [ -z "$IPAD_UDID" ] && IPAD_UDID=$(pick_sim 'iPad Air|iPad Pro|iPad')
+
+          run_smoke "iphone" "$IPHONE_UDID"
+          run_smoke "ipad" "$IPAD_UDID"
+
+      - name: Upload Simulator Smoke Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-smoke-screenshots
+          path: ${{ runner.temp }}/smoke-shots/*.png
+
+      - name: Archive & Export Signed IPA (automatic cloud signing)
+        if: ${{ github.event.inputs.archive_ipa == 'true' && github.event.inputs.signing_style != 'manual' }}
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || '3WY9H6TDR5' }}
+          BUILD_NUM: ${{ github.event.inputs.build_number || '3' }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          KEY_PATH="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_API_KEY_ID}.p8"
+          echo "$ASC_API_KEY_P8_BASE64" | base64 --decode > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+
+          cat > ios/ExportOptionsAuto.plist << EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>compileBitcode</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+
+          cd ios/App
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CURRENT_PROJECT_VERSION="$BUILD_NUM" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" \
+            -archivePath "$RUNNER_TEMP/GoldPulseLive.xcarchive" \
+            archive
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/GoldPulseLive.xcarchive" \
+            -exportOptionsPlist ../ExportOptionsAuto.plist \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY_PATH" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" \
+            -exportPath "$RUNNER_TEMP/ipa-export"
+
+      - name: Inspect Exported IPA Contents & Entitlements
+        if: ${{ github.event.inputs.archive_ipa == 'true' }}
+        run: |
+          set -euo pipefail
+          IPA=$(ls "$RUNNER_TEMP"/ipa-export/*.ipa | head -n 1)
+          ls -lh "$IPA"
+          WORK="$RUNNER_TEMP/ipa-inspect"
+          rm -rf "$WORK" && mkdir -p "$WORK"
+          unzip -q "$IPA" -d "$WORK"
+          APP=$(ls -d "$WORK"/Payload/*.app | head -n 1)
+          echo "=== Appex PlugIns ==="
+          ls -la "$APP/PlugIns" || true
+          echo "=== Entitlements ==="
+          codesign -d --entitlements - "$APP" || true
+          echo "=== PrivacyInfo.xcprivacy ==="
+          plutil -lint "$APP/PrivacyInfo.xcprivacy"
+          echo "=== Info.plist camera/photo check ==="
+          grep -E "NSCamera|NSPhotoLibrary|NSFaceID" "$APP/Info.plist" || true
+
+      - name: Upload Signed IPA Artifact
+        if: ${{ github.event.inputs.archive_ipa == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: goldpulselive-ios-ipa
+          path: ${{ runner.temp }}/ipa-export/*.ipa
+
+      - name: Upload IPA to App Store Connect / TestFlight
+        if: ${{ github.event.inputs.archive_ipa == 'true' && github.event.inputs.upload_testflight == 'true' }}
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_API_KEY_P8_BASE64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_API_KEY_ID}.p8
+          IPA_FILE=$(ls "$RUNNER_TEMP"/ipa-export/*.ipa | head -n 1)
+          xcrun altool --upload-app \
+            -f "$IPA_FILE" \
+            -t ios \
+            --apiKey "$ASC_API_KEY_ID" \
+            --apiIssuer "$ASC_API_ISSUER_ID"

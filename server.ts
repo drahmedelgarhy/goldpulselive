@@ -91,6 +91,7 @@ import {
 import {
   LEGAL_SEO_META,
   renderRouteSemanticHtml,
+  isRouteAdsenseEligible,
   getDownloadCenterFaqs,
   getBullionHubFaqs,
 } from './server/seoPrerenderEngine';
@@ -134,12 +135,6 @@ import {
   reconcileSaghaStoreSubscriptionReversal,
   runSaghaLifecycleSweep,
 } from './server/sagha';
-import {
-  initCommunityModule,
-  communityRouter,
-  purgeOrAnonymizeUserCommunityData,
-  resolveCommunityRouteSeo,
-} from './server/community';
 
 const safeFilename = typeof __filename !== 'undefined' ? __filename : process.cwd();
 const safeDirname = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
@@ -206,7 +201,6 @@ const LARGE_BODY_ROUTE_PREFIXES = [
   '/api/chart-analyst',
   '/api/al-sagha',
   '/api/sagha',
-  '/api/community/media',
   '/api/admin/master/media',
   '/api/admin/master/cms',
   '/api/admin/master/ota',
@@ -474,7 +468,7 @@ app.post('/api/diagnostics/client-health', (req: Request, res: Response) => {
     const rawEvents = Array.isArray(body.events) ? body.events.slice(-15) : [];
     const entry = {
       receivedAt: new Date().toISOString(),
-      platform: body.platform === 'android' ? 'android' : 'web',
+      platform: body.platform === 'android' ? 'android' : body.platform === 'ios' ? 'ios' : 'web',
       appVersion: scrubDiagText(body.appVersion, 32),
       androidApiLevel: Number.isFinite(Number(body.androidApiLevel)) ? Math.max(0, Math.min(99, Math.round(Number(body.androidApiLevel)))) : null,
       webViewVersion: body.webViewVersion ? scrubDiagText(body.webViewVersion, 64) : null,
@@ -565,7 +559,14 @@ app.use(
 );
 app.use('/api/encyclopedia', publicEncyclopediaRouter);
 app.use('/api/sagha', saghaPublicRouter);
-app.use('/api/community', communityRouter);
+app.use('/api/community', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(410).json({ ok: false, error: 'Community feature has been permanently removed.' });
+});
+app.use(
+  ['/community', '/community/*', '/en/community', '/en/community/*'],
+  (_req: Request, res: Response) => res.redirect(301, '/')
+);
 app.use(
   '/api/admin/sagha',
   createRateLimiter({ windowMs: 5 * 60 * 1000, max: 180, name: 'sagha-admin' }),
@@ -593,15 +594,6 @@ const uploadStaticHeaders = (res: Response) => {
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'");
 };
-const customCommunityUploadsDir = process.env.COMMUNITY_PUBLIC_UPLOADS_DIR?.trim()
-  ? path.resolve(process.env.COMMUNITY_PUBLIC_UPLOADS_DIR.trim())
-  : '';
-if (customCommunityUploadsDir) {
-  if (!fs.existsSync(customCommunityUploadsDir)) {
-    fs.mkdirSync(customCommunityUploadsDir, { recursive: true });
-  }
-  app.use('/uploads', express.static(customCommunityUploadsDir, { setHeaders: uploadStaticHeaders }));
-}
 app.use('/uploads', express.static(uploadsDir, { setHeaders: uploadStaticHeaders }));
 app.use('/uploads', express.static(publicUploadsDir, { setHeaders: uploadStaticHeaders }));
 
@@ -7172,7 +7164,6 @@ app.get('/api/admin/business-analytics', requireAdmin, (req: Request, res: Respo
           '/news-sitemap.xml',
           '/library-sitemap.xml',
           '/tools-sitemap.xml',
-          '/community-sitemap.xml',
         ],
       },
       securityAndAudit: {
@@ -8462,7 +8453,6 @@ app.use(otaHub.router);
 // Enforce Central Android Version Gate on functional app routes (NEVER blocks /api/auth, /api/billing, /api/ota, /api/version-policy, or /api/ads/ssv)
 app.use(
   [
-    '/api/community',
     '/api/chart-analyst',
     '/api/gold-direction',
     '/api/portfolio',
@@ -8470,30 +8460,6 @@ app.use(
   otaHub.enforceMinAndroidVersionMiddleware
 );
 
-initCommunityModule({
-  notifyUser: (ev) => {
-    try {
-      void hubRouter.hub.dispatch({
-        type: ev.type,
-        title: ev.titleAr,
-        body: ev.bodyAr,
-        titleEn: ev.titleEn,
-        bodyEn: ev.bodyEn,
-        link: ev.link,
-        audience: 'custom_uids',
-        uids: [ev.recipientUserId],
-        dedupeKey: ev.dedupeKey,
-        dedupeWindowMin: ev.dedupeWindowMin ?? 30,
-        mirrorToGlobalFeed: false,
-        channels: ['in_app', 'web_push', 'mobile_push'],
-        createdBy: 'GoldPulse Live Community',
-        source: 'community_event',
-      });
-    } catch {
-      // Non-blocking community notification dispatch
-    }
-  },
-});
 initSaghaModule({
   getMetalsSnapshot: () => metalsCache?.data,
   notifyUser: ({ userId, title, body, link }) => {
@@ -9134,11 +9100,6 @@ onAccountPermanentlyDeleted((info) => {
       purgeAllUserDataFromDb(info.userId);
     } catch {
       // Non-blocking user data purge on account deletion
-    }
-    try {
-      purgeOrAnonymizeUserCommunityData(info.userId);
-    } catch {
-      // Non-blocking community purge on account deletion
     }
     try {
       hubRouter.hub.purgeUser(info.userId);
@@ -10495,7 +10456,6 @@ app.get('/api/seo/readiness', async (_req: Request, res: Response) => {
         'https://goldpulselive.com/tools-sitemap.xml',
         'https://goldpulselive.com/articles-sitemap.xml',
         'https://goldpulselive.com/sitemap-news.xml',
-        'https://goldpulselive.com/community-sitemap.xml',
       ],
     },
     ga4Analytics: {
@@ -10651,18 +10611,19 @@ function buildOrgAndWebsiteSchemas(baseUrl: string, lang: string): Record<string
       alternateName: ['Gold Price', 'أسعار الذهب', 'GoldPulse Live', 'goldpulselive.com'],
       url: baseUrl,
       description: isEn
-        ? 'Gold Price (نبض الذهب مباشر | GoldPulse Live) provides live gold and silver prices in Egypt, Saudi Arabia, UAE, and 64 countries, bullion & Zakat calculators, verified Al-Sagha gold stores, AI chart analysis, and an official Android app on Google Play (day.goldprice.app).'
-        : 'منصة وتطبيق نبض الذهب مباشر | GoldPulse Live (GoldPulse Live) لمتابعة أسعار الذهب والفضة لحظة بلحظة في مصر والسعودية والإمارات و64 دولة، السبائك والجنيه الذهب، حاسبات المصنعية وزكاة الذهب، متاجر الصاغة المعتمدة، وتحليل الشارت عبر الموقع وتطبيق أندرويد الرسمي على Google Play.',
+        ? 'GoldPulse Live (نبض الذهب مباشر) provides live gold, silver, forex & Bitcoin prices in Egypt, Saudi Arabia, UAE, and 64 countries, Egypt Fair Price Gap, live Gold Portfolio, bullion & Zakat calculators, and official mobile apps.'
+        : 'منصة وتطبيق نبض الذهب مباشر (GoldPulse Live) لمتابعة أسعار الذهب والفضة والفوركس والبيتكوين لحظة بلحظة في مصر والسعودية والإمارات و64 دولة، مع مؤشر الفجوة السعرية، السبائك والجنيه الذهب، المحفظة الذهبية الحية، وحاسبات المصنعية وزكاة الذهب.',
       logo: {
         '@type': 'ImageObject',
         '@id': `${baseUrl}/#logo`,
-        url: `${baseUrl}/assets/goldprice/processed/goldprice-gp-icon.png`,
+        url: `${baseUrl}/brand/goldpulselive-emblem.png`,
         width: 256,
         height: 256,
       },
       sameAs: [
-        'https://play.google.com/store/apps/details?id=day.goldprice.app',
-        'https://t.me/goldpriceday',
+        'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
+        'https://apps.apple.com/app/id6845749095',
+        'https://t.me/goldpulselive',
       ],
       contactPoint: [
         {
@@ -10679,10 +10640,10 @@ function buildOrgAndWebsiteSchemas(baseUrl: string, lang: string): Record<string
       '@id': `${baseUrl}/#website`,
       url: baseUrl,
       name: 'نبض الذهب مباشر | GoldPulse Live',
-      alternateName: ['Gold Price', 'أسعار الذهب', 'GoldPulse Live', 'goldpulselive.com'],
+      alternateName: ['نبض الذهب مباشر', 'أسعار الذهب', 'GoldPulse Live', 'goldpulselive.com'],
       description: isEn
-        ? 'Real-time gold, silver, precious metals, currency rates, calculators, and market intelligence across 64 countries.'
-        : 'أسعار الذهب والفضة والمعادن الثمينة والعملات والحاسبات المالية وسوق الصاغة لحظة بلحظة في 64 دولة.',
+        ? 'Real-time gold, silver, forex & Bitcoin rates, Egypt Fair Price Gap, live Gold Portfolio, and 17 calculators across 64 countries.'
+        : 'أسعار الذهب والفضة والفوركس والبيتكوين والفجوة السعرية والمحفظة الذهبية الحية والحاسبات لحظة بلحظة في 64 دولة.',
       inLanguage: lang,
       publisher: { '@id': `${baseUrl}/#organization` },
       potentialAction: {
@@ -10712,8 +10673,8 @@ function buildOrgAndWebsiteSchemas(baseUrl: string, lang: string): Record<string
         {
           '@type': 'SiteNavigationElement',
           position: 3,
-          name: isEn ? 'Al-Sagha & Used Gold' : 'سوق الصاغة والذهب المستعمل',
-          url: `${baseUrl}${pfx}/al-sagha/used-gold`,
+          name: isEn ? 'Gold Prices in UAE' : 'أسعار الذهب في الإمارات',
+          url: `${baseUrl}${pfx}/gold-prices/uae`,
         },
         {
           '@type': 'SiteNavigationElement',
@@ -10730,8 +10691,8 @@ function buildOrgAndWebsiteSchemas(baseUrl: string, lang: string): Record<string
         {
           '@type': 'SiteNavigationElement',
           position: 6,
-          name: isEn ? 'News & Analysis' : 'الأخبار والتحليلات',
-          url: `${baseUrl}${pfx}/news`,
+          name: isEn ? 'Live Gold Portfolio' : 'محفظة الذهب الحية',
+          url: `${baseUrl}${pfx}/portfolio`,
         },
       ],
     },
@@ -10743,35 +10704,38 @@ function buildOfficialAndroidAppSchema(baseUrl: string, lang: string): Record<st
   return {
     '@context': 'https://schema.org',
     '@type': 'MobileApplication',
-    '@id': `${baseUrl}/#android-app`,
+    '@id': `${baseUrl}/#mobile-app`,
     name: isEn
-      ? 'GoldPulse Live — Live Gold & Silver Prices'
-      : 'GoldPulse Live — أسعار الذهب والفضة لحظة بلحظة',
+      ? 'Gold Pulse Live - Gold price'
+      : 'نبض الذهب مباشر - سعر الذهب بالثانية',
     description: isEn
-      ? 'Official GoldPulse Live Android app for live gold & silver prices across Egypt and 64 countries, 24K/21K/18K karats, bullion weights, making-fee & Zakat calculators, verified Al-Sagha gold stores, AI chart analysis, and trading alerts.'
-      : 'التطبيق الرسمي لمنصة نبض الذهب مباشر على أندرويد لمتابعة أسعار الذهب والفضة في مصر و64 دولة لحظة بلحظة، عيار 24 و21 و18، السبائك والجنيه الذهب، حاسبة المصنعية والزكاة، متاجر الصاغة المعتمدة، تحليل الشارت، والتنبيهات السعرية.',
-    operatingSystem: 'Android',
+      ? 'Official GoldPulse Live app for live gold, silver, forex & Bitcoin prices across Egypt, Saudi Arabia, UAE & 64 countries, 24K/21K/18K karats, Egypt Fair Price Gap, bullion & Zakat calculators, and live Gold Portfolio.'
+      : 'التطبيق الرسمي لمنصة نبض الذهب مباشر لمتابعة أسعار الذهب والفضة والفوركس والبيتكوين في مصر والسعودية والإمارات و64 دولة لحظة بلحظة، عيار 24 و21 و18، مؤشر الفجوة السعرية ودولار الصاغة، السبائك والجنيه الذهب، حاسبة المصنعية والزكاة، والمحفظة الذهبية الحية.',
+    operatingSystem: 'Android, iOS',
     applicationCategory: 'FinanceApplication',
     url: `${baseUrl}${isEn ? '/en/downloads' : '/downloads'}`,
-    installUrl: 'https://play.google.com/store/apps/details?id=day.goldprice.app',
-    downloadUrl: 'https://play.google.com/store/apps/details?id=day.goldprice.app',
-    sameAs: ['https://play.google.com/store/apps/details?id=day.goldprice.app'],
-    softwareVersion: '1.7.0',
+    installUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
+    downloadUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
+    sameAs: [
+      'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
+      'https://apps.apple.com/app/id6845749095',
+    ],
+    softwareVersion: '1.0.0',
     inLanguage: ['ar', 'en'],
     featureList: isEn
       ? [
           'Live 24K, 22K, 21K, 18K, 14K, 12K, 9K gold prices across 64 countries',
-          'Egypt Gold Pound (8g 21K), bullion bars (1g to 1kg), and USD/EGP parity',
-          'Silver purity rates (999, 925 sterling, 900, 800) and XAU/USD spot feed',
+          'Egypt Gold Pound (8g 21K), bullion bars (1g to 1kg), and Egypt Fair Price Gap',
+          'Silver purity rates (999, 925 sterling, 900, 800), Forex & Bitcoin live feeds',
           'Gold Making Fee, Stamp, VAT, and Zakat (85g 24K nisab) calculators',
-          'Verified Al-Sagha commercial gold stores directory and AI Chart Analyst',
+          'Live personal Gold Portfolio, price alerts, and technical indicators',
         ]
       : [
-          'أسعار الذهب الفورية لجميع الأعيرة (24، 22، 21، 18، 14، 12، 9) في مصر و64 دولة',
-          'متابعة الجنيه الذهب (8 جرام عيار 21) والسبائك من 1 جرام حتى 1 كجم ودولار الصاغة',
-          'أسعار الفضة النقية والاسترليني عيار 999 و925 وأونصة الذهب XAU/USD',
+          'أسعار الذهب الفورية لجميع الأعيرة (24، 22، 21، 18، 14، 12، 9) في مصر والسعودية والإمارات و64 دولة',
+          'متابعة الجنيه الذهب (8 جرام عيار 21) والسبائك من 1 جرام حتى 1 كجم ومؤشر الفجوة السعرية ودولار الصاغة',
+          'أسعار الفضة النقية والاسترليني عيار 999 و925 والبيتكوين والفوركس وأونصة الذهب XAU/USD',
           'حاسبة المصنعية والدمغة والضريبة وحاسبة زكاة الذهب (نصاب 85 جرام عيار 24 بنسبة 2.5%)',
-          'دليل متاجر الذهب المعتمدة في الصاغة ومحلل الشارت بالذكاء الاصطناعي وإشارات التداول',
+          'محفظة الذهب الحية، تنبيهات الأسعار الفورية، والتحليل الفني المباشر',
         ],
     publisher: { '@id': `${baseUrl}/#organization` },
     offers: {
@@ -12042,8 +12006,8 @@ function resolveRouteSeo(reqPath: string, reqQuery?: Record<string, any>): Resol
         ? 'Download Official GoldPulse Live App (Android Google Play, Windows & iPhone PWA) | نبض الذهب مباشر'
         : 'تحميل تطبيق GoldPulse Live الرسمي للأندرويد والكمبيوتر والآيفون (Google Play & PWA) | نبض الذهب مباشر';
       const description = isEn
-        ? 'Install the official GoldPulse Live Android app on Google Play (day.goldprice.app) or add the standalone GoldPulse Live Web App (PWA) on Windows, macOS, and iPhone for live gold prices, Forex pairs, Zakat & making-fee calculators, and AI chart analysis.'
-        : 'حمّل تطبيق GoldPulse Live الرسمي للأندرويد عبر متجر Google Play (day.goldprice.app) أو ثبّت نسخة الويب التقدمية PWA على Windows وiPhone لمتابعة أسعار الذهب اليوم والفوركس وحاسبات الصاغة وتحليل الشارت.';
+        ? 'Install the official GoldPulse Live app (com.goldpulselive.live) on Android, iOS, or Huawei AppGallery for live gold, silver, forex & Bitcoin prices, Egypt Fair Price Gap, Zakat & making-fee calculators, and live Gold Portfolio.'
+        : 'حمّل تطبيق نبض الذهب مباشر الرسمي (com.goldpulselive.live) للأندرويد والآيفون وهواوي لمتابعة أسعار الذهب والفضة والفوركس والبيتكوين لحظة بلحظة ومؤشر الفجوة السعرية والمحفظة الذهبية الحية.';
       const appFaqs = getAppLandingFaqs(isEn);
       return make200({
         title,
@@ -12443,16 +12407,6 @@ function resolveRouteSeo(reqPath: string, reqQuery?: Record<string, any>): Resol
       });
     }
 
-    if (clean === '/community' || clean.startsWith('/community/')) {
-      return resolveCommunityRouteSeo({
-        cleanPath: clean,
-        lang,
-        baseUrl,
-        make200,
-        make404,
-      });
-    }
-
     if (clean === '/al-sagha' || clean.startsWith('/al-sagha/')) {
       return resolveSaghaRouteSeo({
         cleanPath: clean,
@@ -12575,8 +12529,38 @@ function injectRouteSeoHtml(
   if (seo.modifiedTime) {
     headAdditions.push(`  <meta property="article:modified_time" content="${escapeHtmlAttr(seo.modifiedTime)}" />`);
   }
-  if (seo.robots) {
-    headAdditions.push(`  <meta name="robots" content="${escapeHtmlAttr(seo.robots)}" />`);
+  const effectiveNoIndexPath =
+    seo.basePath === '/al-sagha' ||
+    seo.basePath.startsWith('/al-sagha/') ||
+    seo.basePath === '/affiliate' ||
+    seo.basePath === '/chart-analyst';
+  const effectiveRobots = effectiveNoIndexPath ? 'noindex, follow' : seo.robots;
+
+  if (effectiveRobots) {
+    headAdditions.push(`  <meta name="robots" content="${escapeHtmlAttr(effectiveRobots)}" />`);
+  }
+
+  // RSS 2.0 discovery tag for newsrooms and crawlers
+  headAdditions.push(
+    `  <link rel="alternate" type="application/rss+xml" title="${escapeHtmlAttr('نبض الذهب مباشر — أحدث أخبار وتحليلات الذهب')}" href="https://goldpulselive.com/feed" />`
+  );
+
+  // Web-only Google AdSense verification & Auto-Ads script in <head> on eligible public routes
+  // (Never bundled inside dist/index.html for iOS/Android Capacitor apps — 100% App Store & Play safe!)
+  const adsenseClient = String(
+    process.env.ADSENSE_PUBLISHER_CLIENT || 'ca-pub-6585513721433011'
+  ).trim();
+  const routeEligibleForAdsense = isRouteAdsenseEligible({
+    statusCode: seo.statusCode,
+    cleanPath: seo.basePath,
+    robots: effectiveRobots,
+    lang: seo.lang,
+  });
+  if (adsenseClient && routeEligibleForAdsense) {
+    headAdditions.push(`  <meta name="google-adsense-account" content="${escapeHtmlAttr(adsenseClient)}" />`);
+    headAdditions.push(
+      `  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsenseClient)}" crossorigin="anonymous"></script>`
+    );
   }
 
   const rawGscVerify = String(

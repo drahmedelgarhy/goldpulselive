@@ -2951,11 +2951,11 @@ function createDefaultPlatformConfig(): PlatformConfigStore {
       localAutoPublishEnabled: true,
       productionAutoPublishEnabled: false,
       academyEnabled: false,
-      affiliateEnabled: true,
+      affiliateEnabled: false,
       downloadsEnabled: true,
       newsletterEnabled: true,
-      androidMetaAdsEnabled: true,
-      androidUnityAdsEnabled: true,
+      androidMetaAdsEnabled: false,
+      androidUnityAdsEnabled: false,
     },
     featureFlagAudit: {},
     maintenanceMode: {
@@ -2984,11 +2984,11 @@ function createDefaultPlatformConfig(): PlatformConfigStore {
       macUrl: '',
       macEnabled: false,
       macVersion: '1.0.0',
-      androidUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
+      androidUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
       androidEnabled: true,
-      androidVersion: '1.1.0',
-      iosUrl: '',
-      iosEnabled: false,
+      androidVersion: '1.0.0',
+      iosUrl: 'https://apps.apple.com/app/id6845749095',
+      iosEnabled: true,
       iosVersion: '1.0.0',
     },
     banners: [],
@@ -3279,7 +3279,7 @@ export function getPublicRuntimeConfig() {
     /id123456789/i.test(u);
 
   const normalizedAndroidUrl = isLegacyOrPlaceholder(String(rawDownloads.androidUrl || '').trim())
-    ? 'https://play.google.com/store/apps/details?id=com.goldpulselive.app'
+    ? 'https://play.google.com/store/apps/details?id=com.goldpulselive.live'
     : String(rawDownloads.androidUrl).trim();
   const normalizedWindowsUrl = isLegacyOrPlaceholder(String(rawDownloads.windowsUrl || '').trim())
     ? ''
@@ -3288,7 +3288,7 @@ export function getPublicRuntimeConfig() {
     ? ''
     : String(rawDownloads.macUrl).trim();
   const normalizedIosUrl = isLegacyOrPlaceholder(String(rawDownloads.iosUrl || '').trim())
-    ? ''
+    ? 'https://apps.apple.com/app/id6845749095'
     : String(rawDownloads.iosUrl).trim();
 
   return {

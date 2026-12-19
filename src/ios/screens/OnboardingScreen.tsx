@@ -1,0 +1,133 @@
+import React, { useState } from 'react';
+import { Check, Sparkles } from 'lucide-react';
+import { IOS_COUNTRIES } from '../countries';
+import type { IosLang, KaratKey } from '../types';
+
+interface OnboardingScreenProps {
+  lang: IosLang;
+  initialCountry: string;
+  initialKarat: KaratKey;
+  onComplete: (country: string, karat: KaratKey, lang: IosLang) => void;
+}
+
+export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
+  lang: initialLang,
+  initialCountry,
+  initialKarat,
+  onComplete,
+}) => {
+  const [lang, setLang] = useState<IosLang>(initialLang);
+  const [country, setCountry] = useState(initialCountry);
+  const [karat, setKarat] = useState<KaratKey>(initialKarat);
+  const isAr = lang === 'ar';
+
+  const handleSelectCountry = (slug: string, defaultKarat: KaratKey) => {
+    setCountry(slug);
+    setKarat(defaultKarat);
+  };
+
+  return (
+    <div
+      dir={isAr ? 'rtl' : 'ltr'}
+      className="min-h-[100dvh] px-5 pt-[max(24px,env(safe-area-inset-top))] pb-[max(28px,env(safe-area-inset-bottom))] bg-gradient-to-b from-[#0B0E11] via-[#12161E] to-[#0B0E11] text-[#F1F4F9] flex flex-col justify-between"
+    >
+      <div className="max-w-lg mx-auto w-full space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/brand/goldpulselive-emblem.svg"
+              alt="GoldPulse Live"
+              className="w-10 h-10 rounded-xl border border-[#D4AF37]/40 bg-black p-1"
+            />
+            <div>
+              <div className="text-base font-extrabold">{isAr ? 'نبض الذهب مباشر' : 'GoldPulse Live'}</div>
+              <div className="text-[11px] text-[#9CA3AF]">{isAr ? 'أسعار لحظية بدون تعقيد' : 'Live Spot Gold Prices'}</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setLang(isAr ? 'en' : 'ar')}
+            className="px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/15"
+          >
+            {isAr ? 'EN' : 'عربي'}
+          </button>
+        </div>
+
+        <div className="space-y-1.5">
+          <h1 className="text-2xl font-black leading-tight">
+            {isAr ? 'اختر دولتك وعيارك المفضل' : 'Pick your country & karat'}
+          </h1>
+          <p className="text-xs text-[#9CA3AF] leading-relaxed">
+            {isAr
+              ? 'سنعرض أسعار الذهب بها تلقائياً، ونزامن اختيارك مع ويدجت الشاشة الرئيسية وشاشة القفل.'
+              : 'Your choice powers the main price board and syncs directly with your Home & Lock Screen widgets.'}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[42dvh] overflow-y-auto pe-1">
+          {IOS_COUNTRIES.map((c) => {
+            const active = country === c.slug;
+            return (
+              <button
+                key={c.slug}
+                type="button"
+                onClick={() => handleSelectCountry(c.slug, c.defaultKarat)}
+                className={`p-3 rounded-2xl border text-start transition-all flex items-center justify-between gap-2 ${
+                  active
+                    ? 'bg-gradient-to-br from-[#D4AF37]/25 to-[#8C6B14]/15 border-[#D4AF37] text-white'
+                    : 'bg-white/[0.04] border-white/10 text-[#CBD5E1]'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xl shrink-0">{c.flag}</span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold truncate">{isAr ? c.nameAr : c.nameEn}</div>
+                    <div className="text-[10px] text-[#94A3B8]">{c.currencyCode}</div>
+                  </div>
+                </div>
+                {active && <Check className="w-4 h-4 text-[#F3D26B] shrink-0" />}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-xs font-bold text-[#CBD5E1]">
+            {isAr ? 'العيار المفضل للويدجت والتنبيهات:' : 'Preferred karat for widget & alerts:'}
+          </div>
+          <div className="grid grid-cols-5 gap-2">
+            {(['24', '22', '21', '18', '14'] as KaratKey[]).map((k) => {
+              const active = karat === k;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => setKarat(k)}
+                  className={`py-2.5 rounded-xl text-xs font-extrabold border transition-all ${
+                    active
+                      ? 'bg-[#D4AF37] border-[#F3D26B] text-[#0B0E11]'
+                      : 'bg-white/[0.05] border-white/10 text-[#CBD5E1]'
+                  }`}
+                >
+                  {isAr ? `${k}` : `${k}K`}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-lg mx-auto w-full pt-5">
+        <button
+          type="button"
+          onClick={() => onComplete(country, karat, lang)}
+          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#C89B2B] via-[#F2D16B] to-[#C89B2B] text-[#110D03] font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#D4AF37]/20"
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>{isAr ? 'ابدأ متابعة الأسعار الآن' : 'Start Tracking Live Prices'}</span>
+        </button>
+      </div>
+    </div>
+  );
+};

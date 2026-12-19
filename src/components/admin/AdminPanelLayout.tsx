@@ -87,7 +87,7 @@ import { MasterGovernanceAndSecurityView } from './master/MasterGovernanceAndSec
 import { MasterEncyclopediaView } from './master/MasterEncyclopediaView';
 
 const AlSaghaAdminView = React.lazy(() => import('./views/AlSaghaAdminView'));
-const CommunityAdminView = React.lazy(() => import('./views/CommunityAdminView'));
+
 const ArticleAnalyticsAdminView = React.lazy(() => import('./views/ArticleAnalyticsAdminView'));
 const AiExpertAdminView = React.lazy(() => import('./views/AiExpertAdminView'));
 
@@ -137,8 +137,7 @@ const LEGACY_VIEW_ALIASES: Record<string, string> = {
   'email-service': 'email-center',
   alsagha: 'al-sagha',
   al_sagha: 'al-sagha',
-  community: 'community-admin',
-  'community-moderation': 'community-admin',
+
   'ai-expert': 'ai-expert-admin',
   'ai-expert-admin': 'ai-expert-admin',
 };
@@ -182,7 +181,7 @@ const SIDEBAR_CATEGORIES: SidebarCategory[] = [
     titleAr: 'الأعضاء، الاشتراكات والدعم',
     items: [
       { key: 'al-sagha', moduleId: 'al_sagha', label: 'سوق الصاغة ودليل المحلات', icon: Store, badgeNum: 27 },
-      { key: 'community-admin', moduleId: 'users', label: 'إدارة مجتمع نبض الذهب', icon: Users, badgeNum: 28 },
+    
       { key: 'users', moduleId: 'users', label: 'الأعضاء والمستخدمون', icon: Users, badgeNum: 12 },
       { key: 'memberships', moduleId: 'memberships', label: 'العضويات والاشتراكات', icon: Award, badgeNum: 13 },
       { key: 'payments', moduleId: 'payments', label: 'مدفوعات اشتراكات USDT', icon: DollarSign, badgeNum: 14 },
@@ -512,18 +511,7 @@ export const AdminPanelLayout: React.FC<AdminPanelLayoutProps> = ({
             onNavigateView={(v) => navigateToView(String(v))}
           />
         );
-      case 'community-admin':
-        return (
-          <React.Suspense
-            fallback={
-              <div className="p-8 rounded-2xl bg-[#0A0A0D] border border-white/10 text-center text-xs text-[#8A8F99]">
-                جارٍ تحميل إدارة مجتمع نبض الذهب مباشر...
-              </div>
-            }
-          >
-            <CommunityAdminView onSuccessToast={showToast} />
-          </React.Suspense>
-        );
+
       case 'ai-expert-admin':
         return (
           <React.Suspense

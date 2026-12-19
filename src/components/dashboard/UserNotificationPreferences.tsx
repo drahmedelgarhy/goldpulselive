@@ -201,7 +201,7 @@ export const UserNotificationPreferences: React.FC<UserNotificationPreferencesPr
     setSaving(false);
   };
 
-  const grouped = ['community', 'signals', 'market', 'system', 'account'].map((cat) => ({
+  const grouped = ['market', 'system', 'account'].map((cat) => ({
     cat,
     items: types.filter((t) => t.category === cat),
   }));

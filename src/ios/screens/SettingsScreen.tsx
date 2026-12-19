@@ -1,0 +1,339 @@
+import React, { useState } from 'react';
+import { ExternalLink, LogOut, Moon, Sun, Trash2, User } from 'lucide-react';
+import { IOS_COUNTRIES } from '../countries';
+import { deleteUserAccountServer, linkAlertsToUser } from '../api';
+import {
+  getIosIdToken,
+  iosDeleteCurrentFirebaseUser,
+  iosSignInEmail,
+  iosSignInWithAppleCredential,
+  iosSignInWithGoogleCredential,
+  iosSignOut,
+  iosSignUpEmail,
+} from '../firebaseIos';
+import { nativeAppleSignIn, nativeGoogleSignIn, openExternalUrl } from '../native/bridges';
+import type { IosAuthUser, IosLang, IosTheme, KaratKey } from '../types';
+
+interface SettingsScreenProps {
+  lang: IosLang;
+  theme: IosTheme;
+  countrySlug: string;
+  favoriteKarat: KaratKey;
+  faceIdEnabled: boolean;
+  deviceId: string | null;
+  user: IosAuthUser | null;
+  onChangeLang: (l: IosLang) => void;
+  onChangeTheme: (t: IosTheme) => void;
+  onChangeCountry: (s: string) => void;
+  onChangeKarat: (k: KaratKey) => void;
+  onChangeFaceId: (v: boolean) => void;
+}
+
+export const SettingsScreen: React.FC<SettingsScreenProps> = ({
+  lang,
+  theme,
+  countrySlug,
+  favoriteKarat,
+  faceIdEnabled,
+  deviceId,
+  user,
+  onChangeLang,
+  onChangeTheme,
+  onChangeCountry,
+  onChangeKarat,
+  onChangeFaceId,
+}) => {
+  const isAr = lang === 'ar';
+  const [authMode, setAuthMode] = useState<'in' | 'up'>('in');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const afterSignIn = async () => {
+    const token = await getIosIdToken().catch(() => undefined);
+    if (token && deviceId) {
+      await linkAlertsToUser(deviceId, token);
+    }
+    setMsg(isAr ? 'تم تسجيل الدخول بنجاح' : 'Signed in successfully');
+  };
+
+  const handleApple = async () => {
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      const a = await nativeAppleSignIn();
+      await iosSignInWithAppleCredential(a.idToken, a.rawNonce);
+      await afterSignIn();
+    } catch {
+      setErr(isAr ? 'تعذر إتمام تسجيل الدخول بـ Apple.' : 'Unable to complete Sign in with Apple.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogle = async () => {
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      const g = await nativeGoogleSignIn();
+      await iosSignInWithGoogleCredential(g.idToken);
+      await afterSignIn();
+    } catch {
+      setErr(isAr ? 'تعذر إتمام تسجيل الدخول بـ Google.' : 'Unable to complete Google Sign-In.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      if (authMode === 'in') await iosSignInEmail(email, password);
+      else await iosSignUpEmail(email, password);
+      await afterSignIn();
+      setPassword('');
+    } catch {
+      setErr(isAr ? 'تحقق من البريد الإلكتروني وكلمة المرور.' : 'Please check your email and password.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    const ok = window.confirm(
+      isAr
+        ? 'هل أنت متأكد من حذف حسابك نهائياً؟ لا يمكن التراجع عن هذا الإجراء.'
+        : 'Permanently delete your account? This action cannot be undone.'
+    );
+    if (!ok) return;
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      let appleAuthCode: string | undefined;
+      if (user?.providerIds.includes('apple.com')) {
+        const reauth = await nativeAppleSignIn();
+        appleAuthCode = reauth.authorizationCode;
+        await iosSignInWithAppleCredential(reauth.idToken, reauth.rawNonce);
+      }
+      const token = await getIosIdToken();
+      if (token) {
+        await deleteUserAccountServer({ idToken: token, appleAuthCode });
+      }
+      await iosDeleteCurrentFirebaseUser().catch(() => {});
+      await iosSignOut();
+      setMsg(isAr ? 'تم حذف الحساب نهائياً.' : 'Account permanently deleted.');
+    } catch {
+      setErr(isAr ? 'تعذر إكمال حذف الحساب. أعد تسجيل الدخول وحاول مجدداً.' : 'Unable to delete account. Please sign in again and retry.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 pb-8">
+      {/* Preferences */}
+      <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-3.5">
+        <div className="text-xs font-black text-[#64748B] dark:text-[#94A3B8]">
+          {isAr ? 'التفضيلات والويدجت' : 'Preferences & Widget'}
+        </div>
+
+        <label className="flex items-center justify-between gap-3 text-xs font-bold">
+          <span>{isAr ? 'الدولة الافتراضية' : 'Default Country'}</span>
+          <select
+            value={countrySlug}
+            onChange={(e) => onChangeCountry(e.target.value)}
+            className="px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0E11] border border-[#CBD5E1] dark:border-white/15 text-xs font-bold"
+          >
+            {IOS_COUNTRIES.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.flag} {isAr ? c.nameAr : c.nameEn}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="flex items-center justify-between gap-3 text-xs font-bold">
+          <span>{isAr ? 'العيار المفضل للويدجت' : 'Widget Karat'}</span>
+          <select
+            value={favoriteKarat}
+            onChange={(e) => onChangeKarat(e.target.value as KaratKey)}
+            className="px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0E11] border border-[#CBD5E1] dark:border-white/15 text-xs font-bold"
+          >
+            {(['24', '22', '21', '18', '14'] as KaratKey[]).map((k) => (
+              <option key={k} value={k}>
+                {isAr ? `عيار ${k}` : `${k}K`}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span>{isAr ? 'اللغة' : 'Language'}</span>
+          <button
+            type="button"
+            onClick={() => onChangeLang(isAr ? 'en' : 'ar')}
+            className="px-3.5 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-white/10 border border-[#CBD5E1] dark:border-white/15"
+          >
+            {isAr ? 'English' : 'العربية'}
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span>{isAr ? 'المظهر' : 'Appearance'}</span>
+          <button
+            type="button"
+            onClick={() => onChangeTheme(theme === 'light' ? 'dark' : 'light')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#F8FAFC] dark:bg-white/10 border border-[#CBD5E1] dark:border-white/15"
+          >
+            {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+            <span>{theme === 'light' ? (isAr ? 'داكن' : 'Dark') : isAr ? 'فاتح' : 'Light'}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span>{isAr ? 'قفل المحفظة بـ Face ID' : 'Lock Portfolio with Face ID'}</span>
+          <button
+            type="button"
+            onClick={() => onChangeFaceId(!faceIdEnabled)}
+            className={`px-3.5 py-1.5 rounded-xl text-[11px] font-black ${
+              faceIdEnabled ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'bg-black/10 dark:bg-white/10'
+            }`}
+          >
+            {faceIdEnabled ? (isAr ? 'مفعّل' : 'On') : isAr ? 'معطّل' : 'Off'}
+          </button>
+        </div>
+      </div>
+
+      {/* Optional Account */}
+      <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-3">
+        <div className="flex items-center gap-2 text-xs font-black text-[#64748B] dark:text-[#94A3B8]">
+          <User className="w-3.5 h-3.5" />
+          <span>{isAr ? 'الحساب (اختياري لمزامنة التنبيهات)' : 'Account (Optional for Alert Sync)'}</span>
+        </div>
+
+        {msg && <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{msg}</div>}
+        {err && <div className="text-xs font-bold text-rose-600 dark:text-rose-400">{err}</div>}
+
+        {user ? (
+          <div className="space-y-3">
+            <div className="text-xs font-bold">
+              <div>{user.displayName}</div>
+              <div className="text-[#64748B] dark:text-[#94A3B8] font-mono text-[11px]">{user.email}</div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void iosSignOut()}
+                className="flex-1 py-2.5 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-extrabold flex items-center justify-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>{isAr ? 'تسجيل الخروج' : 'Sign Out'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleDeleteAccount()}
+                className="flex-1 py-2.5 rounded-xl bg-rose-500/12 border border-rose-500/30 text-rose-600 dark:text-rose-300 text-xs font-extrabold flex items-center justify-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{isAr ? 'حذف الحساب' : 'Delete Account'}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleApple()}
+              className="w-full py-2.5 rounded-xl bg-black text-white text-xs font-extrabold"
+            >
+              {isAr ? 'متابعة باستخدام Apple' : 'Continue with Apple'}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void handleGoogle()}
+              className="w-full py-2.5 rounded-xl bg-[#F8FAFC] dark:bg-white/10 border border-[#CBD5E1] dark:border-white/15 text-xs font-extrabold"
+            >
+              {isAr ? 'متابعة باستخدام Google' : 'Continue with Google'}
+            </button>
+            <form onSubmit={handleEmail} className="space-y-2 pt-1 border-t border-black/5 dark:border-white/10">
+              <input
+                type="email"
+                required
+                placeholder={isAr ? 'البريد الإلكتروني' : 'Email'}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                dir="ltr"
+                className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0E11] border border-[#CBD5E1] dark:border-white/15 text-xs"
+              />
+              <input
+                type="password"
+                required
+                placeholder={isAr ? 'كلمة المرور' : 'Password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                dir="ltr"
+                className="w-full px-3 py-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0B0E11] border border-[#CBD5E1] dark:border-white/15 text-xs"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="flex-1 py-2 rounded-xl bg-[#D4AF37] text-[#110D03] text-xs font-black"
+                >
+                  {authMode === 'in' ? (isAr ? 'تسجيل الدخول' : 'Sign In') : isAr ? 'إنشاء حساب' : 'Create Account'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode(authMode === 'in' ? 'up' : 'in')}
+                  className="px-3 py-2 rounded-xl bg-black/5 dark:bg-white/10 text-[11px] font-bold"
+                >
+                  {authMode === 'in' ? (isAr ? 'حساب جديد' : 'Sign Up') : isAr ? 'لدي حساب' : 'Have Account'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </div>
+
+      {/* Widget tip */}
+      <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-1.5">
+        <div className="text-xs font-black">{isAr ? 'إضافة الويدجت للشاشة الرئيسية' : 'Add Home Screen Widget'}</div>
+        <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
+          {isAr
+            ? 'اضغط مطولاً على الشاشة الرئيسية ← زر (+) ← ابحث عن "نبض الذهب مباشر". يمكنك تغيير الدولة من الويدجت نفسه بالضغط المطول ثم "تعديل".'
+            : 'Long-press your Home Screen → tap (+) → search "GoldPulse Live". Long-press any widget and choose Edit to change its country or karat.'}
+        </p>
+      </div>
+
+      {/* Legal links */}
+      <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-2.5 text-xs font-bold">
+        {([
+          { url: 'https://goldpulselive.com/privacy', ar: 'سياسة الخصوصية', en: 'Privacy Policy' },
+          { url: 'https://goldpulselive.com/terms', ar: 'الشروط والأحكام', en: 'Terms of Service' },
+          { url: 'mailto:support@goldpulselive.com', ar: 'الدعم الفني (support@goldpulselive.com)', en: 'Support (support@goldpulselive.com)' },
+        ]).map((l) => (
+          <button
+            key={l.url}
+            type="button"
+            onClick={() => void openExternalUrl(l.url)}
+            className="w-full flex items-center justify-between py-1"
+          >
+            <span>{isAr ? l.ar : l.en}</span>
+            <ExternalLink className="w-3.5 h-3.5 text-[#94A3B8]" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};

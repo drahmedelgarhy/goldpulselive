@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -208,20 +209,188 @@ function legacyWebViewCssFallbackPlugin(): Plugin {
   };
 }
 
-export default defineConfig(() => {
+function appStoreComplianceStripPlugin(): Plugin {
+  const isAppStore = (process.env.VITE_STORE_CHANNEL || '').toLowerCase() === 'appstore';
+  const stubAbsPath = path.resolve(__dirname, 'src/stubs/appStoreStubs.ts').replace(/\\/g, '/');
+  const virtualNullComponents: Array<{ id: string; pattern: RegExp; exportName: string }> = [
+    { id: '\0gp-slot-0', pattern: /\/src\/components\/payments\/CheckoutModal(\.tsx)?$/i, exportName: 'CheckoutModal' },
+    { id: '\0gp-slot-1', pattern: /\/src\/components\/affiliate\/AffiliateProgramPage(\.tsx)?$/i, exportName: 'AffiliateProgramPage' },
+    { id: '\0gp-slot-2', pattern: /\/src\/components\/admin\/AdminContainer(\.tsx)?$/i, exportName: 'AdminContainer' },
+    { id: '\0gp-slot-3', pattern: /\/src\/components\/al-sagha\/AlSaghaApp(\.tsx)?$/i, exportName: 'AlSaghaApp' },
+    { id: '\0gp-slot-4', pattern: /\/src\/components\/download\/DownloadCenterHub(\.tsx)?$/i, exportName: 'DownloadCenterHub' },
+    { id: '\0gp-slot-5', pattern: /\/src\/components\/download\/AppMarketingLandingPage(\.tsx)?$/i, exportName: 'AppMarketingLandingPage' },
+    { id: '\0gp-slot-6', pattern: /\/src\/components\/analyst\/ChartAnalystWorkspace(\.tsx)?$/i, exportName: 'ChartAnalystWorkspace' },
+    { id: '\0gp-slot-7', pattern: /\/src\/components\/analyst\/ChartAnalystLanding(\.tsx)?$/i, exportName: 'ChartAnalystLanding' },
+    { id: '\0gp-slot-8', pattern: /\/src\/components\/common\/SeoInternalLinksMesh(\.tsx)?$/i, exportName: 'SeoInternalLinksMesh' },
+    { id: '\0gp-slot-9', pattern: /\/src\/components\/dashboard\/BuyTokensModal(\.tsx)?$/i, exportName: 'BuyTokensModal' },
+    { id: '\0gp-slot-10', pattern: /\/src\/components\/dashboard\/BuyTokensTab(\.tsx)?$/i, exportName: 'BuyTokensTab' },
+    { id: '\0gp-slot-11', pattern: /\/src\/components\/compliance\/ConsentBanner(\.tsx)?$/i, exportName: 'ConsentBanner' },
+    { id: '\0gp-slot-12', pattern: /\/src\/components\/aiExpert\/GoldPriceAiLauncher(\.tsx)?$/i, exportName: 'GoldPriceAiLauncher' },
+    { id: '\0gp-slot-13', pattern: /\/src\/components\/ads\/WebNavigationInterstitialModal(\.tsx)?$/i, exportName: 'WebNavigationInterstitialModal' },
+  ];
+
+  const virtualById = new Map(virtualNullComponents.map((v) => [v.id, v]));
+
+  const strippedModulePatterns: RegExp[] = [
+    /\/src\/services\/adminService(\.ts)?$/i,
+    /\/src\/services\/paymentService(\.ts)?$/i,
+    /\/src\/services\/affiliateService(\.ts)?$/i,
+    /\/src\/services\/subscriptionService(\.ts)?$/i,
+    /\/src\/services\/googlePlayBillingService(\.ts)?$/i,
+    /\/src\/services\/admobService(\.ts)?$/i,
+    /\/src\/services\/adsManagerService(\.ts)?$/i,
+    /\/src\/services\/adsenseComplianceManager(\.ts)?$/i,
+    /\/src\/services\/ga4Service(\.ts)?$/i,
+    /\/src\/services\/versionGateService(\.ts)?$/i,
+    /\/src\/services\/githubPreviewBridge(\.ts)?$/i,
+    /\/src\/services\/liveUpdateService(\.ts)?$/i,
+    /\/src\/services\/otaAutoApplyPolicy(\.ts)?$/i,
+    /\/src\/services\/chartAnalystService(\.ts)?$/i,
+    /\/src\/utils\/localChartVision(\.ts)?$/i,
+    /\/src\/config\/otaPublicKey\.json$/i,
+    /\/src\/config\/admobConfig(\.ts)?$/i,
+    /\/src\/data\/articles\/cryptoArticles(\.ts)?$/i,
+    /\/src\/data\/appLandingFaqs(\.ts)?$/i,
+    /\/src\/components\/dashboard\/AffiliateTab(\.tsx)?$/i,
+    /\/src\/components\/dashboard\/WalletTransactionsTab(\.tsx)?$/i,
+    /\/src\/components\/dashboard\/SubscriptionTab(\.tsx)?$/i,
+    /\/src\/components\/dashboard\/PwaInstallTab(\.tsx)?$/i,
+    /\/src\/components\/common\/(MandatoryUpdateModal|StoreBadges|PayoutLogos)(\.tsx)?$/i,
+    /\/src\/components\/home\/HomepageAiChartSection(\.tsx)?$/i,
+    /\/src\/components\/premium\/PremiumUpgradeBanner(\.tsx)?$/i,
+    /\/src\/components\/home\/RewardedGoldDirectionCard(\.tsx)?$/i,
+    /\/src\/components\/ads\/(AdSlot|InContentNativeAd|StickyBottomAdBar|TopContentBannerAd|CommunityNativeAdCard|RewardedTokenCard|AdMobBannerSlot|AdMobNativeSlot)(\.tsx)?$/i,
+    /\/src\/locales\/(ar|en)\/(affiliate|checkout)\.json$/i,
+  ];
+
+  const webOnlyDistEntries = [
+    'app-ads.txt',
+    'preview-data',
+    'sw.js',
+    'robots.txt',
+    'sitemap.xml',
+    'llms.txt',
+    'llms-full.txt',
+    'site.webmanifest',
+    '.well-known',
+  ];
+
+  let outDirAbs = path.resolve(__dirname, 'dist');
+
+  return {
+    name: 'goldpulselive-appstore-compliance-strip',
+    enforce: 'pre',
+    configResolved(config) {
+      outDirAbs = path.resolve(config.root, config.build.outDir || 'dist');
+    },
+    async resolveId(source, importer, options) {
+      if (!isAppStore) return null;
+      if (importer && importer.replace(/\\/g, '/') === stubAbsPath) return null;
+      if (source === 'firebase/analytics') {
+        return '\0gp-slot-analytics';
+      }
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      if (!resolved || resolved.external) return null;
+      const cleanId = resolved.id.split('?')[0].replace(/\\/g, '/');
+      const virtMatch = virtualNullComponents.find((v) => v.pattern.test(cleanId));
+      if (virtMatch) {
+        return virtMatch.id;
+      }
+      if (strippedModulePatterns.some((rx) => rx.test(cleanId))) {
+        return stubAbsPath;
+      }
+      return null;
+    },
+    load(id) {
+      if (!isAppStore) return null;
+      if (id === '\0gp-slot-analytics') {
+        return 'export const isSupported = async () => false; export const initializeAnalytics = () => undefined;';
+      }
+      const virt = virtualById.get(id);
+      if (virt) {
+        return `const C = () => null; export const ${virt.exportName} = C; export default C;`;
+      }
+      return null;
+    },
+    closeBundle() {
+      if (!isAppStore) return;
+      for (const rel of webOnlyDistEntries) {
+        const full = path.join(outDirAbs, rel);
+        try {
+          if (fs.existsSync(full)) {
+            fs.rmSync(full, { recursive: true, force: true });
+          }
+        } catch {
+          // ignore cleanup failure
+        }
+      }
+    },
+  };
+}
+
+function iosRenameHtmlPlugin(isIosMode: boolean): Plugin {
+  let outDirAbs = path.resolve(__dirname, 'dist');
+  return {
+    name: 'goldpulselive-ios-html-rename',
+    configResolved(config) {
+      outDirAbs = path.resolve(config.root, config.build.outDir || 'dist');
+    },
+    closeBundle() {
+      if (!isIosMode) return;
+      const srcHtml = path.join(outDirAbs, 'ios.html');
+      const dstHtml = path.join(outDirAbs, 'index.html');
+      if (fs.existsSync(srcHtml)) {
+        fs.renameSync(srcHtml, dstHtml);
+      }
+      // Remove web-only artifacts strictly from the iOS bundle
+      for (const rel of [
+        'app-ads.txt',
+        'ads.txt',
+        'preview-data',
+        'sw.js',
+        'robots.txt',
+        'sitemap.xml',
+        'sitemap-news.xml',
+        'llms.txt',
+        'llms-full.txt',
+        'site.webmanifest',
+        '.well-known',
+        'offline.html',
+        'google8db5170e38f2bb2e.html',
+      ]) {
+        const full = path.join(outDirAbs, rel);
+        try {
+          if (fs.existsSync(full)) fs.rmSync(full, { recursive: true, force: true });
+        } catch {
+          // ignore
+        }
+      }
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const isIosMode = mode === 'ios';
   return {
     base: process.env.VITE_BASE_PATH || '/',
-    plugins: [react(), tailwindcss(), legacyWebViewCssFallbackPlugin()],
+    plugins: [
+      appStoreComplianceStripPlugin(),
+      react(),
+      tailwindcss(),
+      legacyWebViewCssFallbackPlugin(),
+      iosRenameHtmlPlugin(isIosMode),
+    ],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
     },
     build: {
-      target: 'chrome80',
-      cssTarget: 'chrome80',
+      target: isIosMode ? 'safari16' : 'chrome80',
+      cssTarget: isIosMode ? 'safari16' : 'chrome80',
       chunkSizeWarningLimit: 900,
       rollupOptions: {
+        ...(isIosMode ? { input: path.resolve(__dirname, 'ios.html') } : {}),
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;

@@ -846,17 +846,6 @@ export const TechnicalAnalysisLandingPage: React.FC<TechnicalAnalysisLandingPage
           <DirArrow className="w-3.5 h-3.5 text-[#8A8F99]" />
         </button>
 
-        <button
-          type="button"
-          onClick={() => onNavigateToTab?.('community')}
-          className="p-3.5 rounded-xl bg-[#111115] border border-white/10 hover:border-[#C9A24B]/50 transition text-start font-bold text-[#F5F6F8] flex items-center justify-between cursor-pointer"
-        >
-          <span className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-[#C9A24B]" />
-            <span>{isAr ? 'مجتمع نبض الذهب مباشر' : 'GoldPulse Live Community'}</span>
-          </span>
-          <DirArrow className="w-3.5 h-3.5 text-[#8A8F99]" />
-        </button>
       </section>
     </div>
   );

@@ -16,7 +16,6 @@ import {
   Users,
   Bitcoin,
   Newspaper,
-  Store,
   BookOpen,
   Scale,
   ArrowLeftRight,
@@ -30,7 +29,6 @@ import { systemNotificationService, AppNotification } from '../services/systemNo
 import { notificationHubClient as notificationHubApi } from '../services/notificationHubClient';
 import { GoldPriceLogo } from './brand/GoldPriceLogo';
 import { UserAvatar } from './UserAvatar';
-import { CommunityDmIcon } from './community/CommunityDmIcon';
 import { ThemeSwitcher } from './common/ThemeSwitcher';
 import { CountryFlag } from './common/CountryFlag';
 import { useAppConfig } from '../providers/AppConfigProvider';
@@ -165,7 +163,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   }, [sessionUser?.id]);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
-  const isAdmin = sessionUser ? authService.isAdminUser(sessionUser) : false;
+  const isAdmin =
+    import.meta.env.VITE_STORE_CHANNEL !== 'appstore' &&
+    Boolean(sessionUser && authService.isAdminUser(sessionUser));
 
   const navigate = (tabId: string, slug?: string) => {
     setOpenMenu('none');
@@ -195,35 +195,34 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   const isGoldActive = ['gold', 'prices', 'bullion', 'compare-gold', 'silver', 'egypt-gold'].includes(activeTab);
   const isTechActive = activeTab === 'technical';
   const isBitcoinActive = activeTab === 'crypto-hub' || activeTab === 'crypto';
-  const isCommunityActive = activeTab === 'community';
   const isMoreActive = ['tools', 'news', 'library', 'al-sagha', 'forex', 'crypto-hub', 'portfolio', 'watchlist'].includes(activeTab);
 
   const navPillClass = (active: boolean) =>
-    `inline-flex items-center gap-1 2xl:gap-1.5 px-1.5 2xl:px-3.5 py-1.5 text-xs 2xl:text-[13px] font-bold transition-all duration-200 rounded-full whitespace-nowrap cursor-pointer no-underline ${
+    `relative inline-flex items-center gap-1 px-2.5 py-2 text-[12.5px] xl:text-[13px] font-bold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer no-underline ${
       active
-        ? 'gpl-crystal-pill text-[#18181B] dark:text-[#F5E2A3] ring-1 ring-[#18181B]/20 dark:ring-[#CFA64B]/45'
+        ? isLight
+          ? 'text-[#131722] after:content-[""] after:absolute after:inset-x-2 after:bottom-0 after:h-[2px] after:bg-[#131722] after:rounded-full'
+          : 'text-[#F8FAFC] after:content-[""] after:absolute after:inset-x-2 after:bottom-0 after:h-[2px] after:bg-[#CBD5E1] after:rounded-full'
         : isLight
-          ? 'text-[#3F3D38] hover:text-[#18181B] hover:bg-white/75'
-          : 'text-[#E0D6C1] hover:text-[#F2CA52] hover:bg-white/5'
+          ? 'text-[#525866] hover:text-[#131722] hover:bg-[#F1F5F9] rounded-lg'
+          : 'text-[#8C93A4] hover:text-[#F8FAFC] hover:bg-[#1E222D] rounded-lg'
     }`;
 
   const dropdownSurface = isLight
-    ? 'gpl-crystal-slab !bg-white/97 backdrop-blur-2xl text-[#18181B] shadow-[0_24px_60px_-12px_rgba(15,23,42,0.22),0_0_0_1px_rgba(180,158,112,0.26)]'
-    : 'bg-[#12110E]/97 backdrop-blur-2xl border border-[#D4AF37]/30 shadow-[0_28px_72px_rgba(0,0,0,0.92)] text-[#FAF6EC]';
+    ? 'bg-white border border-[#E0E3EB] text-[#131722] shadow-[0_16px_40px_-8px_rgba(15,23,42,0.16)]'
+    : 'bg-[#131722] border border-[#2A2E39] shadow-[0_20px_50px_rgba(0,0,0,0.72)] text-[#F1F4F9]';
 
   return (
     <header
       ref={headerRef}
       data-site-floating-header="true"
-      className="sticky top-0 z-40 w-full px-3 sm:px-6 lg:px-8 pt-2 sm:pt-3 pb-1"
+      className={`sticky top-0 z-40 w-full border-b backdrop-blur-md transition-colors ${
+        isLight
+          ? 'bg-white/96 border-[#E0E3EB]'
+          : 'bg-[#131722]/96 border-[#2A2E39]'
+      }`}
     >
-      <div
-        className={`max-w-7xl w-full min-w-0 box-border mx-auto h-[58px] sm:h-[66px] px-3 sm:px-4 rounded-full flex items-center justify-between gap-1.5 sm:gap-2.5 ${
-          isLight
-            ? 'gpl-crystal-slab'
-            : 'bg-[#17140E]/90 backdrop-blur-2xl border border-[#D4AF37]/30 shadow-2xl'
-        }`}
-      >
+      <div className="max-w-[1400px] w-full min-w-0 box-border mx-auto h-14 sm:h-[60px] px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2">
         {/* 3D Mirror-Gold Brand Logo */}
         <a
           href={buildLocalizedPath('/', language)}
@@ -239,7 +238,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
         {/* Desktop Floating Crystal Navigation */}
         <nav
           aria-label={isAr ? 'القائمة الرئيسية' : 'Main Navigation'}
-          className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 min-w-0"
+          className="hidden xl:flex flex-1 items-center justify-center gap-0.5 2xl:gap-1 min-w-0 px-1"
         >
           <a
             href={buildLocalizedPath('/', language)}
@@ -253,15 +252,14 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           </a>
 
           {/* Gold Prices Crystal Dropdown */}
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setOpenMenu(openMenu === 'gold' ? 'none' : 'gold')}
               className={navPillClass(isGoldActive || openMenu === 'gold')}
             >
-              <Coins className="w-3.5 h-3.5 text-[#B58724]" />
               <span>{isAr ? 'أسعار الذهب' : 'Gold Prices'}</span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${openMenu === 'gold' ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`w-3.5 h-3.5 opacity-75 transition-transform ${openMenu === 'gold' ? 'rotate-180' : ''}`} />
             </button>
 
             {openMenu === 'gold' && (
@@ -314,7 +312,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                         onClick={() => navigate(it.tab, it.slug)}
                         className="gpl-crystal-pill flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold cursor-pointer"
                       >
-                        <Icon className="w-3.5 h-3.5 text-[#B58724]" />
+                        <Icon className="w-3.5 h-3.5 text-[#64748B] dark:text-[#94A3B8]" />
                         <span>{isAr ? it.ar : it.en}</span>
                       </button>
                     );
@@ -332,7 +330,6 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             }}
             className={navPillClass(isTechActive)}
           >
-            <Activity className="w-3.5 h-3.5 text-[#B58724]" />
             <span>{isAr ? 'التحليل الفني' : 'Technical'}</span>
           </a>
 
@@ -344,20 +341,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             }}
             className={navPillClass(isBitcoinActive)}
           >
-            <Bitcoin className="w-3.5 h-3.5 text-[#B58724]" />
             <span>{isAr ? 'البيتكوين' : 'Bitcoin'}</span>
-          </a>
-
-          <a
-            href={buildLocalizedPath('/community', language)}
-            onClick={(e) => {
-              e.preventDefault();
-              navigate('community');
-            }}
-            className={navPillClass(isCommunityActive)}
-          >
-            <Users className="w-3.5 h-3.5 text-[#B58724]" />
-            <span>{isAr ? 'المجتمع' : 'Community'}</span>
           </a>
 
           <a
@@ -368,18 +352,17 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             }}
             className={navPillClass(activeTab === 'portfolio')}
           >
-            <Wallet className="w-3.5 h-3.5 text-[#B58724]" />
             <span>{isAr ? 'المحفظة' : 'Portfolio'}</span>
           </a>
 
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setOpenMenu(openMenu === 'more' ? 'none' : 'more')}
               className={navPillClass(isMoreActive || openMenu === 'more')}
             >
-              <span>{isAr ? 'الأدوات والأخبار' : 'Tools & News'}</span>
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${openMenu === 'more' ? 'rotate-180' : ''}`} />
+              <span>{isAr ? 'الأدوات' : 'Tools'}</span>
+              <ChevronDown className={`w-3.5 h-3.5 opacity-75 transition-transform ${openMenu === 'more' ? 'rotate-180' : ''}`} />
             </button>
 
             {openMenu === 'more' && (
@@ -390,10 +373,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               >
                 {[
                   { icon: Calculator, ar: 'حاسبات الذهب والمصنعية والزكاة', en: 'Gold & Zakat Calculators', tab: 'tools' },
-                  { icon: Wallet, ar: 'محفظة الذهب الافتراضية', en: 'Gold Portfolio Tracker', tab: 'portfolio' },
+                  { icon: Wallet, ar: 'محفظة الذهب الحية', en: 'Live Gold Portfolio', tab: 'portfolio' },
                   { icon: Newspaper, ar: 'أخبار وتحليلات سوق الذهب', en: 'Gold Market News', tab: 'news' },
                   { icon: BookOpen, ar: 'موسوعة نبض الذهب المعرفية', en: 'Knowledge Encyclopedia', tab: 'library' },
-                  { icon: Store, ar: 'سوق الصاغة والمتاجر المعتمدة', en: 'Al-Sagha Gold Stores', tab: 'al-sagha' },
                   { icon: ArrowLeftRight, ar: 'أسعار العملات والفوركس', en: 'Forex & Currencies', tab: 'forex' },
                 ].map((item) => {
                   const Icon = item.icon;
@@ -404,7 +386,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                       onClick={() => navigate(item.tab)}
                       className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-start hover:bg-white/85 dark:hover:bg-white/10 transition cursor-pointer"
                     >
-                      <Icon className="w-4 h-4 text-[#B58724] shrink-0" />
+                      <Icon className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" />
                       <span>{isAr ? item.ar : item.en}</span>
                     </button>
                   );
@@ -414,50 +396,41 @@ export const Header: React.FC<HeaderProps> = React.memo(({
           </div>
         </nav>
 
-        {/* Frosted Crystal Utilities + Real 3D Mirror-Gold Sign In Button */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        {/* Utilities + TradingView Gold Primary CTA */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label={isAr ? 'بحث' : 'Search'}
-            className="gpl-crystal-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#1E222D] hover:bg-[#F0F3FA] dark:hover:bg-[#252A37] inline-flex items-center justify-center cursor-pointer shrink-0 transition-colors"
           >
-            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#27272A] dark:text-[#FAF6EC]" />
+            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#131722] dark:text-[#D1D4DC]" />
           </button>
 
           <button
             type="button"
             onClick={handleToggleLanguage}
-            className="gpl-crystal-pill h-8 sm:h-9 px-2 sm:px-2.5 rounded-full text-[11px] sm:text-xs font-extrabold text-[#7D580E] dark:text-[#F2CA52] cursor-pointer"
+            className="h-8 sm:h-9 px-2 sm:px-2.5 rounded-lg border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8FAFC] dark:bg-[#1E222D] hover:bg-[#F1F5F9] dark:hover:bg-[#252A37] text-[11px] sm:text-xs font-bold text-[#334155] dark:text-[#CBD5E1] cursor-pointer shrink-0 transition-colors"
           >
             {isAr ? 'EN' : 'عربي'}
           </button>
 
-          <div className="hidden sm:block">
-            <ThemeSwitcher variant="compact" align={isAr ? 'left' : 'right'} />
+          <div className="shrink-0">
+            <ThemeSwitcher variant="compact" iconOnly align={isAr ? 'left' : 'right'} />
           </div>
 
           {sessionUser ? (
             <>
-              <button
-                type="button"
-                onClick={() => navigate('community', 'messages')}
-                aria-label={isAr ? 'رسائل المجتمع' : 'Community Messages'}
-                className="gpl-crystal-pill hidden 2xl:inline-flex w-9 h-9 rounded-full items-center justify-center cursor-pointer"
-              >
-                <CommunityDmIcon className="w-4 h-4 text-[#B58724]" strokeWidth={2} />
-              </button>
-
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setOpenMenu(openMenu === 'notifs' ? 'none' : 'notifs')}
                   aria-label={isAr ? 'الإشعارات' : 'Notifications'}
-                  className="gpl-crystal-pill relative w-8 h-8 sm:w-9 sm:h-9 rounded-full inline-flex items-center justify-center cursor-pointer"
+                  className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#1E222D] hover:bg-[#F0F3FA] dark:hover:bg-[#252A37] inline-flex items-center justify-center cursor-pointer transition-colors"
                 >
-                  <Bell className="w-4 h-4 text-[#27272A] dark:text-[#FAF6EC]" />
+                  <Bell className="w-4 h-4 text-[#131722] dark:text-[#D1D4DC]" />
                   {unreadCount > 0 && (
-                    <span className="gpl-gold3d-pill absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-black flex items-center justify-center">
+                    <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#F23645] text-white text-[10px] font-black flex items-center justify-center">
                       {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                   )}
@@ -475,7 +448,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                         <button
                           type="button"
                           onClick={handleMarkAllRead}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#8E6212] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] hover:underline cursor-pointer"
                         >
                           <CheckCheck className="w-3.5 h-3.5" />
                           <span>{isAr ? 'تحديد كمقروء' : 'Mark all read'}</span>
@@ -495,8 +468,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                             onClick={() => {
                               setOpenMenu('none');
                               const link = String(n.link || '/technical-analysis');
-                              if (link.startsWith('/community')) navigate('community');
-                              else if (link.startsWith('/news')) navigate('news');
+                              if (link.startsWith('/news')) navigate('news');
                               else navigate('technical');
                             }}
                             className="gpl-crystal-pill w-full text-start p-2.5 rounded-2xl cursor-pointer"
@@ -516,7 +488,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                   type="button"
                   onClick={() => navigate('admin')}
                   title={isAr ? 'فتح لوحة الإدارة المركزية' : 'Open Super Admin Console'}
-                  className="goldprice-btn-gold hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0"
+                  className="tv-btn-gold hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-extrabold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                   <span>{isAr ? 'لوحة الإدارة' : 'Admin'}</span>
@@ -527,10 +499,10 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                 <button
                   type="button"
                   onClick={() => setOpenMenu(openMenu === 'user' ? 'none' : 'user')}
-                  className="gpl-crystal-pill inline-flex items-center gap-1.5 p-1 pe-2 rounded-full cursor-pointer"
+                  className="inline-flex items-center gap-1.5 p-1 pe-2 rounded-lg border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#1E222D] hover:bg-[#F0F3FA] dark:hover:bg-[#252A37] cursor-pointer transition-colors"
                 >
-                  <UserAvatar user={sessionUser} className="w-7 h-7 rounded-full" />
-                  <ChevronDown className="w-3.5 h-3.5 text-[#8E6212] hidden sm:block" />
+                  <UserAvatar user={sessionUser} className="w-7 h-7 rounded-md" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[#787B86] hidden sm:block" />
                 </button>
 
                 {openMenu === 'user' && (
@@ -558,23 +530,15 @@ export const Header: React.FC<HeaderProps> = React.memo(({
                       onClick={() => navigate('dashboard')}
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold hover:bg-white/80 dark:hover:bg-white/10 cursor-pointer"
                     >
-                      <LayoutDashboard className="w-4 h-4 text-[#B58724]" />
+                      <LayoutDashboard className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8]" />
                       <span>{isAr ? 'لوحة تحكم العضو' : 'Member Dashboard'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate('community', 'u/me')}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold hover:bg-white/80 dark:hover:bg-white/10 cursor-pointer"
-                    >
-                      <User className="w-4 h-4 text-[#B58724]" />
-                      <span>{isAr ? 'ملفي في المجتمع' : 'My Community Profile'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate('portfolio')}
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold hover:bg-white/80 dark:hover:bg-white/10 cursor-pointer"
                     >
-                      <Wallet className="w-4 h-4 text-[#B58724]" />
+                      <Wallet className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8]" />
                       <span>{isAr ? 'محفظة الذهب' : 'Gold Portfolio'}</span>
                     </button>
                     <button
@@ -596,7 +560,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
             <button
               type="button"
               onClick={() => onOpenAuth('login')}
-              className="gpl-gold3d-btn px-3.5 sm:px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0"
+              className="tv-btn-gold px-3.5 sm:px-4 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>{isAr ? 'دخول' : 'Sign In'}</span>
             </button>
@@ -607,9 +571,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({
               type="button"
               onClick={onOpenAllSections}
               aria-label={isAr ? 'كل الأقسام' : 'All Sections'}
-              className="gpl-crystal-pill xl:hidden w-8 h-8 rounded-full inline-flex items-center justify-center cursor-pointer shrink-0"
+              className="xl:hidden w-8 h-8 rounded-lg border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#1E222D] inline-flex items-center justify-center cursor-pointer shrink-0"
             >
-              <Menu className="w-4 h-4 text-[#18181B] dark:text-[#FAF6EC]" />
+              <Menu className="w-4 h-4 text-[#131722] dark:text-[#F1F4F9]" />
             </button>
           )}
         </div>

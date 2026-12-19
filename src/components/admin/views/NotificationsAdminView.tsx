@@ -68,7 +68,6 @@ const LINK_PRESETS = [
   { label: 'الرئيسية — فتح التطبيق مباشرة', path: '/' },
   { label: 'أسعار الذهب في مصر', path: '/gold-prices/egypt' },
   { label: 'تحليل اتجاه الذهب', path: '/technical-analysis' },
-  { label: 'مجتمع نبض الذهب مباشر', path: '/community' },
   { label: 'التوصيات', path: '/signals' },
   { label: 'الأخبار والمقالات', path: '/news' },
   { label: 'محلل الشارت AI', path: '/chart-analyst' },

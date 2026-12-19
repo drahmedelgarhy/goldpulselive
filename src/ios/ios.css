@@ -1,0 +1,16 @@
+@import "tailwindcss" source(".");
+@custom-variant dark (.dark &, &.dark);
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: contain;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

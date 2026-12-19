@@ -29,6 +29,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>GPSmokeTest</key>
+	<string>$(GP_SMOKE_TEST)</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>لفتح محفظة الذهب الخاصة بك بأمان باستخدام Face ID.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -137,18 +137,6 @@ export class GlobalSearchEngine {
         badge: 'البيتكوين',
       },
       {
-        id: 'page_community',
-        type: 'page',
-        categoryType: 'all',
-        titleAr: 'مجتمع نبض الذهب مباشر',
-        titleEn: 'GoldPulse Live Community',
-        descriptionAr: 'تفاعل مع مجتمع مستثمري ومتابعي أسعار الذهب في مصر والسعودية والإمارات.',
-        url: '/community',
-        tabId: 'community',
-        iconType: 'gold',
-        badge: 'المجتمع',
-      },
-      {
         id: 'page_tools',
         type: 'page',
         categoryType: 'tools',

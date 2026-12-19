@@ -7,7 +7,6 @@ import { TOOLS_REGISTRY } from '../src/data/toolsRegistry';
 import { loadArticlesStore } from './encyclopedia/batchAndStoreEngine';
 import { ENCYCLOPEDIA_CATEGORIES_14 } from './encyclopedia/taxonomyAndTopics';
 import { getSaghaDb, getSaghaDbPath } from './sagha';
-import { getCommunitySitemapData } from './community';
 import { ALL_KNOWLEDGE_ARTICLES } from '../src/data/articles';
 import { GOLD_SEO_TOPIC_LIST } from '../src/data/arabicGoldTopicsData';
 import { NEWS_SUBCATEGORIES } from '../src/data/newsCategories';
@@ -39,44 +38,33 @@ const STATIC_PAGES: { path: string; priority: string; changefreq: string; liveMa
   })),
   { path: '/prices', priority: '0.9', changefreq: 'hourly', liveMarket: true },
   { path: '/prices/usd-egp', priority: '0.9', changefreq: 'hourly', liveMarket: true },
-  { path: '/prices/usd-sar', priority: '0.9', changefreq: 'hourly', liveMarket: true },
-  { path: '/prices/usd-aed', priority: '0.9', changefreq: 'hourly', liveMarket: true },
+  { path: '/prices/usd-sar', priority: '0.88', changefreq: 'hourly', liveMarket: true },
+  { path: '/prices/usd-aed', priority: '0.88', changefreq: 'hourly', liveMarket: true },
   { path: '/prices/gold-spot', priority: '0.85', changefreq: 'hourly', liveMarket: true },
   { path: '/prices/silver-spot', priority: '0.85', changefreq: 'hourly', liveMarket: true },
-  { path: '/prices/eurusd', priority: '0.8', changefreq: 'hourly', liveMarket: true },
-  { path: '/prices/gbpusd', priority: '0.8', changefreq: 'hourly', liveMarket: true },
-  { path: '/gold-prices/history', priority: '0.85', changefreq: 'daily', liveMarket: true },
   { path: '/gold-prices', priority: '0.9', changefreq: 'hourly', liveMarket: true },
+  { path: '/gold-prices/history', priority: '0.85', changefreq: 'daily', liveMarket: true },
   { path: '/gold-prices/compare', priority: '0.8', changefreq: 'hourly', liveMarket: true },
   { path: '/silver-prices', priority: '0.8', changefreq: 'hourly', liveMarket: true },
-  { path: '/cryptocurrencies', priority: '0.9', changefreq: 'hourly', liveMarket: true },
-  { path: '/community', priority: '0.9', changefreq: 'hourly', liveMarket: true },
-  { path: '/chart-analyst', priority: '0.85', changefreq: 'daily', liveMarket: false },
-  { path: '/bullion', priority: '0.8', changefreq: 'daily', liveMarket: true },
-  { path: '/tools', priority: '0.8', changefreq: 'weekly', liveMarket: false },
-  { path: '/news', priority: '0.8', changefreq: 'hourly', liveMarket: true },
-  { path: '/calendar', priority: '0.7', changefreq: 'daily', liveMarket: true },
+  { path: '/cryptocurrencies', priority: '0.85', changefreq: 'hourly', liveMarket: true },
+  { path: '/bullion', priority: '0.85', changefreq: 'daily', liveMarket: true },
+  { path: '/tools', priority: '0.85', changefreq: 'weekly', liveMarket: false },
+  { path: '/news', priority: '0.9', changefreq: 'hourly', liveMarket: true },
   { path: '/technical-analysis', priority: '0.85', changefreq: 'hourly', liveMarket: true },
-  { path: '/stocks', priority: '0.7', changefreq: 'hourly', liveMarket: true },
-  { path: '/affiliate', priority: '0.6', changefreq: 'weekly', liveMarket: false },
-  { path: '/app', priority: '0.9', changefreq: 'weekly', liveMarket: false },
-  { path: '/forex', priority: '0.9', changefreq: 'hourly', liveMarket: true },
-  { path: '/gold-index', priority: '0.85', changefreq: 'hourly', liveMarket: true },
+  { path: '/forex', priority: '0.85', changefreq: 'hourly', liveMarket: true },
+  { path: '/gold-index', priority: '0.8', changefreq: 'hourly', liveMarket: true },
   { path: '/articles', priority: '0.85', changefreq: 'weekly', liveMarket: false },
-  { path: '/downloads', priority: '0.6', changefreq: 'weekly', liveMarket: false },
-  { path: '/about', priority: '0.5', changefreq: 'monthly', liveMarket: false },
-  { path: '/methodology', priority: '0.7', changefreq: 'monthly', liveMarket: false },
+  { path: '/about', priority: '0.7', changefreq: 'monthly', liveMarket: false },
+  { path: '/methodology', priority: '0.75', changefreq: 'monthly', liveMarket: false },
   { path: '/corrections-policy', priority: '0.6', changefreq: 'monthly', liveMarket: false },
-  { path: '/contact', priority: '0.5', changefreq: 'monthly', liveMarket: false },
-  { path: '/editorial-policy', priority: '0.5', changefreq: 'monthly', liveMarket: false },
-  { path: '/faq', priority: '0.5', changefreq: 'monthly', liveMarket: false },
-  { path: '/help-center', priority: '0.5', changefreq: 'monthly', liveMarket: false },
-  { path: '/privacy', priority: '0.4', changefreq: 'yearly', liveMarket: false },
+  { path: '/contact', priority: '0.6', changefreq: 'monthly', liveMarket: false },
+  { path: '/editorial-policy', priority: '0.65', changefreq: 'monthly', liveMarket: false },
+  { path: '/faq', priority: '0.7', changefreq: 'monthly', liveMarket: false },
+  { path: '/privacy', priority: '0.5', changefreq: 'yearly', liveMarket: false },
   { path: '/cookies', priority: '0.4', changefreq: 'yearly', liveMarket: false },
-  { path: '/terms', priority: '0.4', changefreq: 'yearly', liveMarket: false },
-  { path: '/disclaimer', priority: '0.4', changefreq: 'yearly', liveMarket: false },
+  { path: '/terms', priority: '0.5', changefreq: 'yearly', liveMarket: false },
+  { path: '/disclaimer', priority: '0.5', changefreq: 'yearly', liveMarket: false },
   { path: '/risk-disclosure', priority: '0.4', changefreq: 'yearly', liveMarket: false },
-  { path: '/refund-policy', priority: '0.4', changefreq: 'yearly', liveMarket: false },
 ];
 
 interface CmsArticleRecord {
@@ -332,9 +320,10 @@ export function createSeoEndpointsRouter(
   });
 
   router.get('/ads.txt', (_req: Request, res: Response) => {
-    const body = readPublic('ads.txt', 'google.com, pub-6585513721433011, DIRECT, f08c47fec0942fa0').trim();
+    const raw = readPublic('ads.txt', 'google.com, pub-6585513721433011, DIRECT, f08c47fec0942fa0');
+    const body = `${raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim()}\n`;
     res.set('Content-Type', 'text/plain; charset=utf-8');
-    res.set('Cache-Control', 'public, max-age=3600');
+    res.set('Cache-Control', 'public, max-age=300');
     res.status(200).send(body);
   });
 
@@ -361,26 +350,14 @@ export function createSeoEndpointsRouter(
     return res.status(404).type('text/plain').send('Not Found');
   });
 
-  // Never let /app-ads.txt fall through to HTML fallback with AdSense headers; return text/plain 200 if configured or 404 text/plain
+  // Serve IAB-compliant /app-ads.txt (UTF-8 without BOM, LF line endings, trailing newline) for AdMob verification
   router.get('/app-ads.txt', (_req: Request, res: Response) => {
-    const candidates = [
-      path.join(process.cwd(), 'public', 'app-ads.txt'),
-      path.join(process.cwd(), 'dist', 'app-ads.txt'),
-    ];
-    for (const file of candidates) {
-      if (fs.existsSync(file)) {
-        const body = fs.readFileSync(file, 'utf8').trim();
-        if (body) {
-          res.set('Content-Type', 'text/plain; charset=utf-8');
-          res.set('Cache-Control', 'public, max-age=3600');
-          return res.status(200).send(body);
-        }
-      }
-    }
+    const fallbackLine = 'google.com, pub-6585513721433011, DIRECT, f08c47fec0942fa0';
+    const raw = readPublic('app-ads.txt', fallbackLine);
+    const cleaned = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim() || fallbackLine;
     res.set('Content-Type', 'text/plain; charset=utf-8');
-    res.set('X-Robots-Tag', 'noindex, nofollow');
-    res.set('Cache-Control', 'no-store');
-    return res.status(404).send('Not Found');
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.status(200).send(`${cleaned}\n`);
   });
 
   const getEligibleRecentNewsArticles = () => {
@@ -481,7 +458,7 @@ export function createSeoEndpointsRouter(
     res.set('Cache-Control', 'public, max-age=300');
     const staticBody = readPublic(
       'llms.txt',
-      `# نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)\n\n> Live gold and silver prices across Egypt, Saudi Arabia, UAE, and global markets, live technical analysis, AI chart analyst, and trading community. ${baseUrl}\n`
+      `# نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)\n\n> Live gold and silver prices across Egypt, Saudi Arabia, UAE, and global markets, live technical analysis, AI chart analyst, and live technical analysis. ${baseUrl}\n`
     );
     res.send(`${staticBody.trimEnd()}\n${buildLiveLlmoAppendix(false)}`);
   });
@@ -491,7 +468,7 @@ export function createSeoEndpointsRouter(
     res.set('Cache-Control', 'public, max-age=300');
     const staticBody = readPublic(
       'llms-full.txt',
-      `# نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)\n\n> Live gold and silver prices across Egypt, Saudi Arabia, UAE, and global markets, live technical analysis, AI chart analyst, and trading community. ${baseUrl}\n`
+      `# نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)\n\n> Live gold and silver prices across Egypt, Saudi Arabia, UAE, and global markets, live technical analysis, AI chart analyst, and live technical analysis. ${baseUrl}\n`
     );
     res.send(`${staticBody.trimEnd()}\n${buildLiveLlmoAppendix(true)}`);
   });
@@ -526,33 +503,48 @@ export function createSeoEndpointsRouter(
 
   const buildModularCoreData = () => {
     const liveMod = getRealLiveMarketMod();
+    // Focused high-value editorial & core market routes (zero thin programmatic crypto/fx bloat)
     const rawEntries = [
-      ...STATIC_PAGES.filter((p) => !GUIDES_HUB_PATHS.has(p.path) && !ARTICLES_HUB_PATHS.has(p.path)).flatMap((p) =>
-        bilingualUrlEntries(p.path, p.changefreq, p.priority, p.liveMarket ? liveMod : EVERGREEN_RELEASE_DATE)
+      ...STATIC_PAGES.filter((p) => !GUIDES_HUB_PATHS.has(p.path) && !ARTICLES_HUB_PATHS.has(p.path)).map((p) =>
+        singleLangUrlEntry(
+          abs(localizedPath(p.path, 'ar')),
+          'ar',
+          p.changefreq,
+          p.priority,
+          p.liveMarket ? liveMod : EVERGREEN_RELEASE_DATE
+        )
       ),
-      ...buildForexEntries(liveMod),
-      ...buildCryptoEntries(liveMod),
+      singleLangUrlEntry(abs('/en'), 'en', 'hourly', '0.85', liveMod),
     ];
     return { entries: dedupeXmlUrlEntries(rawEntries), lastmod: liveMod };
   };
 
+  // Focused 12 core Arab & international markets (eliminates 1,066-URL thin programmatic bloat for AdSense quality)
+  const CORE_SITEMAP_COUNTRY_SLUGS = new Set([
+    'egypt',
+    'saudi-arabia',
+    'uae',
+    'kuwait',
+    'qatar',
+    'bahrain',
+    'oman',
+    'jordan',
+    'iraq',
+    'morocco',
+    'lebanon',
+    'usa',
+  ]);
+  const CORE_KARAT_COUNTRY_SLUGS = new Set(['egypt', 'saudi-arabia', 'uae']);
+
   const buildCountriesOnlyEntries = (liveMod: string): string[] => {
     const entries: string[] = [];
     for (const c of ALL_COUNTRIES || []) {
-      if (!c || !c.slug) continue;
-      const isArabPriority = c.region === 'arab';
-      const goldPriority = c.slug === 'egypt' ? '0.96' : isArabPriority ? '0.90' : c.popular ? '0.85' : '0.68';
-      const silverPriority = isArabPriority || c.popular ? '0.76' : '0.58';
-      entries.push(...bilingualUrlEntries(`/gold-prices/${c.slug}`, 'hourly', goldPriority, liveMod));
-      entries.push(...bilingualUrlEntries(`/silver-prices/${c.slug}`, 'hourly', silverPriority, liveMod));
-      entries.push(
-        ...bilingualUrlEntries(
-          `/gold-prices/${c.slug}/history`,
-          'weekly',
-          isArabPriority || c.popular ? '0.72' : '0.55',
-          EVERGREEN_RELEASE_DATE
-        )
-      );
+      if (!c || !c.slug || !CORE_SITEMAP_COUNTRY_SLUGS.has(c.slug)) continue;
+      const goldPriority = c.slug === 'egypt' ? '0.96' : c.slug === 'saudi-arabia' || c.slug === 'uae' ? '0.92' : '0.84';
+      entries.push(singleLangUrlEntry(abs(`/gold-prices/${c.slug}`), 'ar', 'hourly', goldPriority, liveMod));
+      if (CORE_KARAT_COUNTRY_SLUGS.has(c.slug)) {
+        entries.push(singleLangUrlEntry(abs(`/silver-prices/${c.slug}`), 'ar', 'hourly', '0.78', liveMod));
+      }
     }
     return entries;
   };
@@ -560,18 +552,12 @@ export function createSeoEndpointsRouter(
   const buildKaratsOnlyEntries = (liveMod: string): string[] => {
     const entries: string[] = [];
     for (const k of SUPPORTED_KARAT_SLUGS) {
-      entries.push(...bilingualUrlEntries(`/gold-prices/${k}`, 'hourly', '0.86', liveMod));
+      entries.push(singleLangUrlEntry(abs(`/gold-prices/${k}`), 'ar', 'hourly', '0.86', liveMod));
     }
     for (const c of ALL_COUNTRIES || []) {
-      if (!c || !c.slug) continue;
-      const prio =
-        c.slug === 'egypt' || c.slug === 'saudi-arabia' || c.slug === 'uae'
-          ? '0.86'
-          : c.region === 'arab' || c.popular
-            ? '0.78'
-            : '0.62';
-      for (const k of SUPPORTED_KARAT_SLUGS) {
-        entries.push(...bilingualUrlEntries(`/gold-prices/${c.slug}/${k}`, 'hourly', prio, liveMod));
+      if (!c || !c.slug || !CORE_KARAT_COUNTRY_SLUGS.has(c.slug)) continue;
+      for (const k of ['24k', '21k', '18k'] as const) {
+        entries.push(singleLangUrlEntry(abs(`/gold-prices/${c.slug}/${k}`), 'ar', 'hourly', '0.84', liveMod));
       }
     }
     return entries;
@@ -646,11 +632,9 @@ export function createSeoEndpointsRouter(
   const buildModularArticlesData = () => {
     const cms = buildPublishedCmsArticleEntries();
     const hubMod = cms.count > 0 ? cms.latestMod : getRealLiveMarketMod();
+    // Focus sitemap-articles.xml on /news hub + actual published original articles (no empty category bloat)
     const rawEntries = [
-      ...bilingualUrlEntries('/news', 'hourly', '0.84', hubMod),
-      ...NEWS_CATEGORY_SLUGS.flatMap((catSlug) =>
-        bilingualUrlEntries(`/news/${catSlug}`, 'hourly', '0.78', hubMod)
-      ),
+      singleLangUrlEntry(abs('/news'), 'ar', 'hourly', '0.88', hubMod),
       ...cms.entries,
     ];
     return { entries: dedupeXmlUrlEntries(rawEntries), lastmod: hubMod };
@@ -662,7 +646,7 @@ export function createSeoEndpointsRouter(
     for (const art of ALL_KNOWLEDGE_ARTICLES) {
       const m = art.updatedAt || EVERGREEN_RELEASE_DATE;
       mods.push(m);
-      entries.push(...bilingualUrlEntries(`/articles/${art.slug}`, 'weekly', '0.80', m));
+      entries.push(singleLangUrlEntry(abs(`/articles/${art.slug}`), 'ar', 'weekly', '0.82', m));
     }
     return { entries, latestMod: maxIsoMod(mods, EVERGREEN_RELEASE_DATE) };
   };
@@ -675,7 +659,7 @@ export function createSeoEndpointsRouter(
       const slug = sanitizeSlug(tool.slug);
       if (!slug || seen.has(slug)) continue;
       seen.add(slug);
-      entries.push(...bilingualUrlEntries(`/tools/${slug}`, 'weekly', '0.82', EVERGREEN_RELEASE_DATE));
+      entries.push(singleLangUrlEntry(abs(`/tools/${slug}`), 'ar', 'weekly', '0.82', EVERGREEN_RELEASE_DATE));
     }
     return entries;
   };
@@ -717,18 +701,13 @@ export function createSeoEndpointsRouter(
   const buildModularGuidesData = () => {
     const know = buildKnowledgeEntries();
     const tools = buildToolsEntries();
-    const lib = buildLibraryEntries();
     const rawEntries = [
-      ...bilingualUrlEntries('/articles', 'weekly', '0.85', know.latestMod),
+      singleLangUrlEntry(abs('/articles'), 'ar', 'weekly', '0.85', know.latestMod),
       ...know.entries,
-      ...bilingualUrlEntries('/tools', 'weekly', '0.85', EVERGREEN_RELEASE_DATE),
+      singleLangUrlEntry(abs('/tools'), 'ar', 'weekly', '0.85', EVERGREEN_RELEASE_DATE),
       ...tools,
-      ...lib.entries,
     ];
-    const lastmod = maxIsoMod(
-      [know.latestMod, lib.count > 0 ? lib.latestMod : null, EVERGREEN_RELEASE_DATE],
-      EVERGREEN_RELEASE_DATE
-    );
+    const lastmod = maxIsoMod([know.latestMod, EVERGREEN_RELEASE_DATE], EVERGREEN_RELEASE_DATE);
     return { entries: dedupeXmlUrlEntries(rawEntries), lastmod };
   };
 
@@ -983,47 +962,9 @@ export function createSeoEndpointsRouter(
     return { entries, latestMod: maxIsoMod(mods, fallbackDate) };
   };
 
-  const buildCommunityEntries = () => {
-    const fallbackDate = EVERGREEN_RELEASE_DATE;
-    const mods: Array<string | null> = [];
-    const postAndProfileEntries: string[] = [];
-
-    try {
-      const { posts, profiles } = getCommunitySitemapData();
-      for (const p of posts) {
-        const slug = sanitizeSlug(p.slug);
-        if (!slug) continue;
-        const lm = toValidIso(p.lastmod) || fallbackDate;
-        mods.push(lm);
-        const loc = abs(`/community/post/${encodeURIComponent(slug)}`);
-        postAndProfileEntries.push(singleLangUrlEntry(loc, 'ar', 'daily', '0.72', lm));
-      }
-      for (const pr of profiles) {
-        const uname = sanitizeSlug(pr.username);
-        if (!uname) continue;
-        const lm = toValidIso(pr.lastmod) || fallbackDate;
-        mods.push(lm);
-        const loc = abs(`/community/u/${encodeURIComponent(uname)}`);
-        postAndProfileEntries.push(singleLangUrlEntry(loc, 'ar', 'weekly', '0.65', lm));
-      }
-    } catch {
-      // Safe fallback to community hub
-    }
-
-    const hubMod = maxIsoMod(mods, fallbackDate);
-    const entries = [
-      ...bilingualUrlEntries('/community', 'hourly', '0.82', hubMod),
-      ...postAndProfileEntries,
-    ];
-    return { entries, latestMod: hubMod };
-  };
-
   const buildModularProductsData = () => {
     const sagha = buildSaghaEntries();
-    const comm = buildCommunityEntries();
-    const rawEntries = [...sagha.entries, ...comm.entries];
-    const lastmod = maxIsoMod([sagha.latestMod, comm.latestMod], getRealLiveMarketMod());
-    return { entries: dedupeXmlUrlEntries(rawEntries), lastmod };
+    return { entries: dedupeXmlUrlEntries(sagha.entries), lastmod: maxIsoMod([sagha.latestMod], getRealLiveMarketMod()) };
   };
 
   // =========================================================================
@@ -1035,14 +976,13 @@ export function createSeoEndpointsRouter(
     const countries = buildModularCountriesData();
     const articles = buildModularArticlesData();
     const guides = buildModularGuidesData();
-    const products = buildModularProductsData();
 
+    // Strictly 4 lean, high-value, 100%-original modular sitemaps (no empty /al-sagha marketplace bloat)
     const modularSitemaps: Array<{ path: string; lastmod: string; count: number }> = [
       { path: '/sitemap-core.xml', lastmod: core.lastmod, count: core.entries.length },
       { path: '/sitemap-countries.xml', lastmod: countries.lastmod, count: countries.entries.length },
       { path: '/sitemap-articles.xml', lastmod: articles.lastmod, count: articles.entries.length },
       { path: '/sitemap-guides.xml', lastmod: guides.lastmod, count: guides.entries.length },
-      { path: '/sitemap-products.xml', lastmod: products.lastmod, count: products.entries.length },
     ].filter((s) => s.count > 0);
 
     const items = modularSitemaps
@@ -1206,8 +1146,62 @@ export function createSeoEndpointsRouter(
     sendXml(req, res, urlset(dedupeXmlUrlEntries(buildSaghaEntries().entries)), 300);
   });
 
-  router.get(['/community-sitemap.xml', '/community-sitemap.xml.gz'], (req: Request, res: Response) => {
-    sendXml(req, res, urlset(dedupeXmlUrlEntries(buildCommunityEntries().entries)), 300);
+  // Standards-compliant RSS 2.0 Editorial Feed (/feed & /rss.xml) matching top AdSense gold news publishers
+  router.get(['/feed', '/rss.xml'], (_req: Request, res: Response) => {
+    const articles = readCmsArticlesFromDisk()
+      .filter((a) => a && a.status === 'published' && (a.slug || a.slugAr))
+      .sort(
+        (a, b) =>
+          Date.parse(String(b.publishedAt || b.createdAt || 0)) -
+          Date.parse(String(a.publishedAt || a.createdAt || 0))
+      )
+      .slice(0, 30);
+
+    const lastBuildDate =
+      articles.length > 0 && articles[0].publishedAt
+        ? new Date(articles[0].publishedAt).toUTCString()
+        : new Date().toUTCString();
+
+    const itemsXml = articles
+      .map((a) => {
+        const slug = sanitizeSlug(a.slugAr || a.slug);
+        const link = abs(`/news/${slug}`);
+        const title = String(a.titleAr || a.title || '').trim();
+        const desc = String((a as any).shortDescription || (a as any).metaDescription || title).trim();
+        const pubDate = a.publishedAt ? new Date(a.publishedAt).toUTCString() : lastBuildDate;
+        const cat = String(a.category || 'gold-news');
+        return [
+          '    <item>',
+          `      <title>${escapeXml(title)}</title>`,
+          `      <link>${escapeXml(link)}</link>`,
+          `      <guid isPermaLink="true">${escapeXml(link)}</guid>`,
+          `      <pubDate>${escapeXml(pubDate)}</pubDate>`,
+          `      <category>${escapeXml(cat)}</category>`,
+          `      <description>${escapeXml(desc)}</description>`,
+          '    </item>',
+        ].join('\n');
+      })
+      .join('\n');
+
+    const rssBody = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+      '  <channel>',
+      '    <title>نبض الذهب مباشر — أخبار وتحليلات أسعار الذهب اليوم</title>',
+      `    <link>${escapeXml(baseUrl)}</link>`,
+      `    <atom:link href="${escapeXml(abs('/feed'))}" rel="self" type="application/rss+xml" />`,
+      '    <description>تغطية يومية لأسعار الذهب بالثانية في مصر والسعودية والإمارات ودولار الصاغة وتقارير الفيدرالي والتضخم.</description>',
+      '    <language>ar</language>',
+      `    <lastBuildDate>${escapeXml(lastBuildDate)}</lastBuildDate>`,
+      itemsXml,
+      '  </channel>',
+      '</rss>',
+      '',
+    ].join('\n');
+
+    res.set('Content-Type', 'application/rss+xml; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.status(200).send(rssBody);
   });
 
   return router;
@@ -1235,7 +1229,6 @@ function defaultRobots(baseUrl: string, includeNewsSitemap = false): string {
     'Allow: /api/encyclopedia/',
     'Allow: /api/sagha/',
     'Allow: /api/platform/runtime-config',
-    'Allow: /api/community/',
     'Allow: /api/chart-analyst/demo-showcase',
     'Disallow: /api/',
     'Disallow: /admin',
@@ -1300,6 +1293,21 @@ function defaultRobots(baseUrl: string, includeNewsSitemap = false): string {
     'Disallow: /buy-tokens',
     'Disallow: /preview/',
     '',
+    'User-agent: Mediapartners-Google',
+    'Allow: /',
+    'Allow: /ads.txt',
+    'Allow: /app-ads.txt',
+    '',
+    'User-agent: AdsBot-Google',
+    'Allow: /',
+    'Allow: /ads.txt',
+    'Allow: /app-ads.txt',
+    '',
+    'User-agent: AdsBot-Google-Mobile',
+    'Allow: /',
+    'Allow: /ads.txt',
+    'Allow: /app-ads.txt',
+    '',
     'User-agent: Google-adstxt',
     'Allow: /ads.txt',
     'Allow: /app-ads.txt',
@@ -1324,7 +1332,6 @@ function defaultRobots(baseUrl: string, includeNewsSitemap = false): string {
     'Allow: /api/encyclopedia/',
     'Allow: /api/sagha/',
     'Allow: /api/platform/runtime-config',
-    'Allow: /api/community/',
     'Allow: /api/chart-analyst/demo-showcase',
     'Disallow: /api/',
     'Disallow: /admin',

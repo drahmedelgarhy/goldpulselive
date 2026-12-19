@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Header } from './components/Header';
+import { TopLiveTicker } from './components/layout/TopLiveTicker';
 import { Footer } from './components/Footer';
 import { extractLocaleFromPath, stripLocalePrefix, buildLocalizedPath, stripBasePath } from './utils/localeUrl';
 import { updateHeadMetaData } from './utils/seo';
@@ -188,10 +189,7 @@ const RouteSuspenseFallback: React.FC = () => (
 );
 
 const AlSaghaApp = lazyDefaultWithRetry(() => import('./components/al-sagha/AlSaghaApp'), 'AlSaghaApp');
-const CommunityHubPage = lazyDefaultWithRetry(
-  () => import('./components/community/CommunityHubPage'),
-  'CommunityHubPage'
-);
+
 
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Language, ThemeMode, AcademyCategory } from './types';
@@ -280,7 +278,7 @@ function applyValidatedDesignTokens(tokens?: DesignTokensConfig | null): void {
 }
 
 interface AppRoute {
-  type: 'home' | 'dashboard' | 'prices' | 'market-asset' | 'fx-gold-pair' | 'gold' | 'gold-history' | 'gold-index' | 'gold-topic' | 'forex' | 'forex-pair' | 'silver' | 'bullion' | 'compare-gold' | 'watchlist' | 'portfolio' | 'calendar' | 'technical' | 'tools' | 'community' | 'affiliate' | 'chart-analyst' | 'admin' | 'news' | 'news-preview' | 'articles' | 'library' | 'library-category' | 'library-article' | 'library-preview' | 'buy-tokens' | 'legal' | 'download-center' | 'app-landing' | 'crypto-hub' | 'crypto-coin' | 'al-sagha' | 'auth-page' | 'not-found';
+  type: 'home' | 'dashboard' | 'prices' | 'market-asset' | 'fx-gold-pair' | 'gold' | 'gold-history' | 'gold-index' | 'gold-topic' | 'forex' | 'forex-pair' | 'silver' | 'bullion' | 'compare-gold' | 'watchlist' | 'portfolio' | 'calendar' | 'technical' | 'tools' | 'affiliate' | 'chart-analyst' | 'admin' | 'news' | 'news-preview' | 'articles' | 'library' | 'library-category' | 'library-article' | 'library-preview' | 'buy-tokens' | 'legal' | 'download-center' | 'app-landing' | 'crypto-hub' | 'crypto-coin' | 'al-sagha' | 'auth-page' | 'not-found';
   legalSlug?: string;
   goldTopicSlug?: GoldTopicSlug;
   assetId?: string;
@@ -297,9 +295,6 @@ interface AppRoute {
   saghaSlug?: string;
   saghaSubSlug?: string;
   saghaQuery?: string;
-  communitySection?: 'feed' | 'post' | 'profile' | 'requests' | 'messages';
-  communitySlug?: string;
-  communityTag?: string;
   isHubMode?: boolean;
   isGlobalHub?: boolean;
   karatSlug?: string;
@@ -307,8 +302,6 @@ interface AppRoute {
 
 const getActiveTabForRoute = (r: AppRoute): string => {
   switch (r.type) {
-    case 'community':
-      return 'community';
     case 'al-sagha':
       return 'al-sagha';
     case 'dashboard':
@@ -648,30 +641,9 @@ function AppInner() {
       return { type: 'auth-page', subSection: 'forgot' };
     }
 
-    // GoldPulse Live Community routes (/community, /community/post/:slug, /community/u/:username, /community/requests)
-    if (cleanPath === '/community' || cleanPath === 'community') {
-      const sp = rawQueryPart ? new URLSearchParams(rawQueryPart) : null;
-      const tagParam = sp?.get('tag')?.trim() || undefined;
-      return { type: 'community', communitySection: 'feed', communityTag: tagParam };
-    }
-    if (cleanPath.startsWith('/community/')) {
-      const rest = cleanPath.slice('/community/'.length).replace(/\/+$/, '');
-      const parts = rest.split('/').filter(Boolean);
-      const seg0 = parts[0] || '';
-      const seg1 = parts[1] ? safeDecodeSegment(parts[1]) : undefined;
-      if (seg0 === 'post' && seg1) {
-        return { type: 'community', communitySection: 'post', communitySlug: seg1 };
-      }
-      if (seg0 === 'u' && seg1) {
-        return { type: 'community', communitySection: 'profile', communitySlug: seg1 };
-      }
-      if (seg0 === 'requests') {
-        return { type: 'community', communitySection: 'requests' };
-      }
-      if (seg0 === 'messages' || seg0 === 'dm') {
-        return { type: 'community', communitySection: 'messages', communitySlug: seg1 };
-      }
-      return { type: 'community', communitySection: 'feed' };
+    // Community removed — redirect any legacy /community URL to home
+    if (cleanPath === '/community' || cleanPath === 'community' || cleanPath.startsWith('/community/')) {
+      return { type: 'home' };
     }
 
     // Al-Sagha Marketplace routes (/al-sagha/*)
@@ -761,15 +733,20 @@ function AppInner() {
       return { type: 'crypto-hub' };
     }
 
-    // Admin route
+    // Admin route (blocked on iOS App Store build)
     if (cleanPath === '/admin' || cleanPath === 'admin' || cleanPath.startsWith('/admin') || cleanPath.startsWith('admin')) {
+      if ((import.meta.env.VITE_STORE_CHANNEL || '').toLowerCase() === 'appstore') {
+        return { type: 'home' };
+      }
       return { type: 'admin' };
     }
 
     // Dashboard route
     if (cleanPath === '/dashboard' || cleanPath === 'dashboard' || cleanPath.startsWith('/dashboard')) {
       const parts = cleanPath.split('/');
-      const tab = parts[2] || 'overview';
+      const rawTab = parts[2] || 'overview';
+      const removedTabs = new Set(['wallet', 'buy-tokens', 'subscription', 'affiliate']);
+      const tab = removedTabs.has(rawTab) ? 'overview' : rawTab;
       return { type: 'dashboard', dashboardTab: tab };
     }
 
@@ -779,7 +756,7 @@ function AppInner() {
     if (cleanPath === '/stocks' || cleanPath === 'stocks' || cleanPath === '/prices/stocks') return { type: 'prices', subSection: 'stocks' };
     if (cleanPath === '/technical-analysis' || cleanPath === '/technical' || cleanPath === 'technical') return { type: 'technical' };
     if (cleanPath === '/academy' || cleanPath === 'academy' || cleanPath.startsWith('/academy/') || cleanPath === '/signals' || cleanPath === 'signals' || cleanPath === '/trading-signals') return { type: 'not-found' };
-    if (cleanPath === '/affiliate' || cleanPath === 'affiliate' || cleanPath === '/affiliate-program') return { type: 'affiliate' };
+    if (cleanPath === '/affiliate' || cleanPath === 'affiliate' || cleanPath === '/affiliate-program') return { type: 'home' };
     if (
       cleanPath === '/chart-analyst' ||
       cleanPath === 'chart-analyst' ||
@@ -788,8 +765,11 @@ function AppInner() {
     ) {
       return { type: 'crypto-hub' };
     }
-    if (cleanPath === '/buy-tokens' || cleanPath === 'buy-tokens' || cleanPath === '/tokens' || cleanPath === 'tokens' || cleanPath === '/buy-credits') return { type: 'buy-tokens' };
-    if (cleanPath === '/app' || cleanPath === '/app/' || cleanPath === 'app') return { type: 'app-landing' };
+    if (cleanPath === '/buy-tokens' || cleanPath === 'buy-tokens' || cleanPath === '/tokens' || cleanPath === 'tokens' || cleanPath === '/buy-credits') return { type: 'home' };
+    if (cleanPath === '/app' || cleanPath === '/app/' || cleanPath === 'app') {
+      if ((import.meta.env.VITE_STORE_CHANNEL || '').toLowerCase() === 'appstore') return { type: 'home' };
+      return { type: 'app-landing' };
+    }
     if (cleanPath === '/gold-index' || cleanPath === '/gold-index/' || cleanPath === 'gold-index') return { type: 'gold-index' };
     if (cleanPath === '/forex' || cleanPath === '/forex/' || cleanPath === 'forex') return { type: 'forex' };
     if (cleanPath.startsWith('/forex/')) {
@@ -798,7 +778,10 @@ function AppInner() {
         ? { type: 'forex-pair', slug: pairSlug }
         : { type: 'not-found' };
     }
-    if (cleanPath === '/downloads' || cleanPath === 'downloads' || cleanPath === '/download-center' || cleanPath === 'download-center' || cleanPath === '/download' || cleanPath === 'download') return { type: 'download-center' };
+    if (cleanPath === '/downloads' || cleanPath === 'downloads' || cleanPath === '/download-center' || cleanPath === 'download-center' || cleanPath === '/download' || cleanPath === 'download') {
+      if ((import.meta.env.VITE_STORE_CHANNEL || '').toLowerCase() === 'appstore') return { type: 'home' };
+      return { type: 'download-center' };
+    }
 
     // Tools routes: /tools, /tools/:slug, or legacy /tools?tool=...
     const normalizeToolSlugAlias = (raw?: string | null): string | undefined => {
@@ -1055,10 +1038,6 @@ function AppInner() {
   const [checkoutItem, setCheckoutItem] = useState<PaymentItem | null>(null);
   const [pendingSubscribeItem, setPendingSubscribeItem] = useState<PaymentItem | null>(null);
   const [pendingChartFile, setPendingChartFile] = useState<File | null>(null);
-  const [paymentReturnNotice, setPaymentReturnNotice] = useState<{
-    kind: 'success' | 'pending' | 'error';
-    text: string;
-  } | null>(null);
   const [otaBanner, setOtaBanner] = useState<OtaUpdateBannerInfo | null>(null);
   const [mandatoryGateState, setMandatoryGateState] = useState<MandatoryVersionGateState>(() =>
     versionGateService.getState()
@@ -1187,20 +1166,6 @@ function AppInner() {
       if (newRoute.subSection === 'register') path = '/register';
       else if (newRoute.subSection === 'forgot') path = '/forgot-password';
       else path = '/login';
-    } else if (newRoute.type === 'community') {
-      if (newRoute.communitySection === 'post' && newRoute.communitySlug) {
-        path = `/community/post/${encodeURIComponent(newRoute.communitySlug)}`;
-      } else if (newRoute.communitySection === 'profile' && newRoute.communitySlug) {
-        path = `/community/u/${encodeURIComponent(newRoute.communitySlug)}`;
-      } else if (newRoute.communitySection === 'requests') {
-        path = '/community/requests';
-      } else if (newRoute.communitySection === 'messages') {
-        path = newRoute.communitySlug
-          ? `/community/messages/${encodeURIComponent(newRoute.communitySlug)}`
-          : '/community/messages';
-      } else {
-        path = '/community';
-      }
     } else if (newRoute.type === 'al-sagha') {
       const sec = newRoute.saghaSection || 'home';
       const sl = newRoute.saghaSlug ? encodeURIComponent(newRoute.saghaSlug) : '';
@@ -1234,11 +1199,7 @@ function AppInner() {
       path = buildLocalizedPath(path, activeLocale);
     }
 
-    const activeQuery =
-      newRoute.saghaQuery ||
-      (newRoute.type === 'community' && newRoute.communitySection === 'feed' && newRoute.communityTag
-        ? `tag=${encodeURIComponent(newRoute.communityTag)}`
-        : '');
+    const activeQuery = newRoute.saghaQuery || '';
     const finalTargetUrl = activeQuery ? `${path}?${activeQuery}` : path;
     const strippedCurrentPath = stripBasePath(window.location.pathname);
     const currentFullUrl = activeQuery
@@ -1520,9 +1481,6 @@ function AppInner() {
     route.articleSlug,
     route.libraryCatSlug,
     route.libraryArtSlug,
-    route.communitySection,
-    route.communitySlug,
-    route.communityTag,
     language,
   ]);
 
@@ -1541,7 +1499,7 @@ function AppInner() {
         mandatoryGateState.locked
     );
     const isPaymentInProgress = Boolean(
-      checkoutItem || pendingSubscribeItem || paymentReturnNotice?.kind === 'pending'
+      checkoutItem || pendingSubscribeItem
     );
     const isLightTheme =
       theme === 'light' ||
@@ -1571,7 +1529,6 @@ function AppInner() {
     selectedAssetSymbol,
     checkoutItem,
     pendingSubscribeItem,
-    paymentReturnNotice?.kind,
     otaBanner,
     mandatoryGateState.locked,
   ]);
@@ -1587,7 +1544,7 @@ function AppInner() {
           : 'GoldPulse Live — Real-Time Gold Prices in Egypt, Saudi Arabia & UAE',
         description: isAr
           ? 'نبض الذهب مباشر (goldpulselive.com): سعر الذهب لحظة بلحظة في مصر والسعودية والإمارات والعالم لعيارات 24 و22 و21 و18، الجنيه الذهب، السبائك، التحليل الفني المباشر، تحليل الشارت بالذكاء الاصطناعي، ومجتمع نبض الذهب.'
-          : 'GoldPulse Live (goldpulselive.com): Real-time 24K, 22K, 21K & 18K gold prices in Egypt, Saudi Arabia, UAE & worldwide, live technical analysis, AI chart analyst, gold calculators & interactive community.',
+          : 'GoldPulse Live (goldpulselive.com): Real-time 24K, 22K, 21K & 18K gold prices in Egypt, Saudi Arabia, UAE & worldwide, live technical analysis & gold calculators.',
         canonicalUrl: `https://goldpulselive.com${canonicalPath}`,
         ogType: 'website',
         lang: language,
@@ -1645,10 +1602,10 @@ function AppInner() {
       updateHeadMetaData({
         title: isAr
           ? 'تطبيق نبض الذهب مباشر لمتابعة أسعار الذهب والفوركس والعملات لحظة بلحظة'
-          : 'Official GoldPulse Live App (Google Play & Windows/iOS PWA)',
+          : 'Official GoldPulse Live App — Live Gold, Silver, Forex & Bitcoin',
         description: isAr
-          ? 'حمّل تطبيق نبض الذهب مباشر للأندرويد عبر Google Play (com.goldpulselive.app) أو ثبّت نسخة الويب التقدمية PWA على Windows وiPhone لمتابعة أسعار الذهب والفوركس وحاسبات الصاغة.'
-          : 'Download the official GoldPulse Live Android app on Google Play or install the standalone PWA on Windows, iOS, and macOS for live gold and forex rates.',
+          ? 'تابع أسعار الذهب والفضة والفوركس والبيتكوين لحظة بلحظة عبر تطبيق نبض الذهب مباشر وحاسبات السبائك والزكاة والمحفظة الذهبية الحية.'
+          : 'Track live gold, silver, forex & Bitcoin prices per second with the official GoldPulse Live app, calculators, and personal gold portfolio.',
         canonicalUrl: `https://goldpulselive.com${buildLocalizedPath('/app', language)}`,
         ogType: 'website',
         lang: language,
@@ -1772,108 +1729,6 @@ function AppInner() {
     }
   }, [route.type, route.newsSlug, isAndroidAppHomeMode]);
 
-  // Secure Payment Gateway Redirect Callback Verification (NEVER credits from URL params alone)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const paymentStatus = (params.get('payment_status') || '').trim().toLowerCase();
-    const orderId = (params.get('orderId') || params.get('merchantOrderId') || '').trim();
-    const paypalToken = (params.get('token') || '').trim();
-    if (!paymentStatus) return;
-
-    // Strip callback query params cleanly from address bar
-    params.delete('payment_status');
-    params.delete('orderId');
-    params.delete('merchantOrderId');
-    params.delete('token');
-    params.delete('PayerID');
-    const cleanQuery = params.toString();
-    const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
-    window.history.replaceState({}, '', cleanUrl);
-
-    if (paymentStatus === 'paypal_cancelled' || paymentStatus === 'cancelled') {
-      setPaymentReturnNotice({
-        kind: 'error',
-        text: language === 'ar'
-          ? 'تم إلغاء عملية الدفع قبل إتمامها. لم يتم خصم أي مبلغ أو تعديل الرصيد.'
-          : 'Payment was cancelled before completion. No balance changes were made.',
-      });
-      return;
-    }
-
-    if (!orderId || !authService.isLoggedIn()) {
-      setPaymentReturnNotice({
-        kind: 'pending',
-        text: language === 'ar'
-          ? 'جاري مراجعة حالة الدفع من الخادم. يُرجى تسجيل الدخول ومراجعة رصيدك.'
-          : 'Sign in to verify your server-side payment confirmation.',
-      });
-      return;
-    }
-
-    let cancelled = false;
-    (async () => {
-      try {
-        setPaymentReturnNotice({
-          kind: 'pending',
-          text: language === 'ar'
-            ? `جارٍ التحقق الرسمي من الدفع لدى الخادم للطلب #${orderId}...`
-            : `Verifying payment server-side for order #${orderId}...`,
-        });
-
-        const endpoint =
-          paymentStatus === 'paypal_return' && paypalToken
-            ? '/api/payments/paypal/capture-order'
-            : '/api/payments/verify-order';
-        const payload =
-          endpoint === '/api/payments/paypal/capture-order'
-            ? { orderId, paypalOrderId: paypalToken }
-            : { orderId };
-
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...authService.getAuthHeaders() },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json().catch(() => null);
-        if (cancelled) return;
-
-        if (res.ok && data?.verified && data?.status === 'completed') {
-          const { chartAnalystService } = await import('./services/chartAnalystService');
-          const curUser = authService.getCurrentUser();
-          await chartAnalystService.refreshUserTokenBalance(curUser?.id, curUser?.email);
-          setPaymentReturnNotice({
-            kind: 'success',
-            text: language === 'ar'
-              ? `تم تأكيد الدفع من الخادم وتحديث حسابك بنجاح للطلب #${orderId}.`
-              : `Server verified your payment and updated your account for order #${orderId}.`,
-          });
-        } else {
-          setPaymentReturnNotice({
-            kind: 'pending',
-            text:
-              data?.error ||
-              (language === 'ar'
-                ? `الطلب #${orderId} لم يُؤكَّد كمدفوع بعد من بوابة الدفع. لن يُضاف أي رصيد إلا بعد تأكيد الخادم.`
-                : `Order #${orderId} is not yet confirmed paid by the payment gateway.`),
-          });
-        }
-      } catch {
-        if (!cancelled) {
-          setPaymentReturnNotice({
-            kind: 'error',
-            text: language === 'ar'
-              ? 'تعذر الاتصال بالخادم للتحقق من حالة الدفع. يرجى المحاولة بعد قليل.'
-              : 'Could not reach the server to verify payment status. Please retry shortly.',
-          });
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const [foregroundPushBanner, setForegroundPushBanner] = useState<{
     id: string;
     title: string;
@@ -1980,11 +1835,7 @@ function AppInner() {
   const handleTabChange = (tabId: string, slug?: string) => {
     const previousTab = activeTab;
     let targetRoute: AppRoute;
-    if (tabId === 'community') {
-      targetRoute = slug ? parsePathToRoute(`/community/${slug}`) : { type: 'community', communitySection: 'feed' };
-    } else if (tabId.startsWith('community/')) {
-      targetRoute = parsePathToRoute(`/${tabId}`);
-    } else if (tabId === 'al-sagha' || tabId === 'alsagha') {
+    if (tabId === 'al-sagha' || tabId === 'alsagha') {
       targetRoute = { type: 'al-sagha', saghaSection: slug || 'home' };
     } else if (tabId.startsWith('al-sagha/')) {
       targetRoute = parsePathToRoute(`/${tabId}`);
@@ -2159,7 +2010,7 @@ function AppInner() {
                 } else {
                   setAuthMode('none');
                   const loggedInUser = authService.getCurrentUser();
-                  if (authService.isAdminUser(loggedInUser)) {
+                  if (import.meta.env.VITE_STORE_CHANNEL !== 'appstore' && authService.isAdminUser(loggedInUser)) {
                     navigateTo({ type: 'admin' });
                   }
                 }
@@ -2193,7 +2044,7 @@ function AppInner() {
     );
   }
 
-  if (route.type === 'admin') {
+  if (route.type === 'admin' && import.meta.env.VITE_STORE_CHANNEL !== 'appstore') {
     return (
       <>
         <OfflineBanner language={language} isOffline={isOffline} onRetry={handleRetryNetwork} />
@@ -2205,6 +2056,7 @@ function AppInner() {
   }
 
   const allowShellAds =
+    import.meta.env.VITE_STORE_CHANNEL !== 'appstore' &&
     route.type !== 'not-found' &&
     route.type !== 'auth-page' &&
     route.type !== 'app-landing' &&
@@ -2215,12 +2067,6 @@ function AppInner() {
     route.type !== 'news-preview' &&
     route.type !== 'library-preview' &&
     !(
-      route.type === 'community' &&
-      (route.communitySection === 'requests' ||
-        route.communitySection === 'messages' ||
-        String(route.communitySection) === 'settings')
-    ) &&
-    !(
       route.type === 'al-sagha' &&
       ['sell', 'edit-listing', 'register-shop', 'my-account', 'search', 'subscribe', 'upgrade', 'merchant'].includes(
         route.saghaSection || ''
@@ -2229,10 +2075,10 @@ function AppInner() {
     route.legalSlug !== 'delete-account';
 
   const showBottomLinksMesh =
+    import.meta.env.VITE_STORE_CHANNEL !== 'appstore' &&
     route.type !== 'home' &&
     route.type !== 'gold' &&
     route.type !== 'silver' &&
-    route.type !== 'community' &&
     route.type !== 'not-found' &&
     route.type !== 'auth-page' &&
     route.type !== 'buy-tokens' &&
@@ -2240,12 +2086,19 @@ function AppInner() {
     route.type !== 'portfolio' &&
     route.legalSlug !== 'delete-account';
 
-  const showGlobalFooter = route.type !== 'community';
+  const showGlobalFooter =
+    import.meta.env.VITE_STORE_CHANNEL !== 'appstore';
 
   return (
-    <div className="gp-app-shell min-h-[100dvh] w-full max-w-full bg-[#050506] goldprice-page-bg text-[#F5F6F8] transition-colors duration-300 selection:bg-[#C9A24B]/30 selection:text-[#F5F6F8]">
+    <div className="gp-app-shell min-h-[100dvh] w-full max-w-full bg-[#0B0E11] goldprice-page-bg text-[#F1F4F9] transition-colors duration-200 selection:bg-[#F0B90B]/30 selection:text-[#F1F4F9]">
 
-        {/* Fixed Header */}
+        {/* TradingView Pro Slim Live Ticker Tape (Desktop & Tablet) */}
+        <TopLiveTicker
+          onOpenAssetDetails={(symbol) => setSelectedAssetSymbol(symbol)}
+          onNavigateToGold={(slug) => navigateTo({ type: 'gold', slug })}
+        />
+
+        {/* Fixed Edge-to-Edge TradingView Command Header */}
         <Header
           language={language}
           onLanguageChange={setUserLanguage}
@@ -2319,35 +2172,6 @@ function AppInner() {
           );
         })()}
 
-        {/* Verified Payment Return Status Banner */}
-        {paymentReturnNotice && (
-          <div className="px-3 sm:px-6 lg:px-8 pt-3">
-            <div className="max-w-7xl mx-auto">
-              <div
-                role="status"
-                dir={language === 'ar' ? 'rtl' : 'ltr'}
-                className={`rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 text-xs sm:text-sm font-bold ${
-                  paymentReturnNotice.kind === 'success'
-                    ? 'bg-[#111115] border-emerald-500/45 text-[#F5F6F8]'
-                    : paymentReturnNotice.kind === 'pending'
-                    ? 'bg-[#111115] border-[#C9A24B]/50 text-[#F5F6F8]'
-                    : 'bg-[#111115] border-rose-500/45 text-[#F5F6F8]'
-                }`}
-              >
-                <span>{paymentReturnNotice.text}</span>
-                <button
-                  type="button"
-                  onClick={() => setPaymentReturnNotice(null)}
-                  aria-label="Close"
-                  className="p-1 rounded-lg hover:bg-white/10 text-[#8A8F99] hover:text-[#F5F6F8] cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
         {/* Non-Dismissible Central Mandatory Update Lock Screen (replaces legacy dismissible banner) */}
         <MandatoryUpdateModal
           state={
@@ -2373,13 +2197,13 @@ function AppInner() {
         {/* Main Page Content (unmounted/blocked when mandatory update lock is active) */}
         {!(mandatoryGateState.locked || otaBanner?.kind === 'native_required') && (
         <main
-          className={`w-full min-w-0 px-3 sm:px-6 lg:px-8 pt-5 sm:pt-7 ${
+          className={`w-full min-w-0 px-3 sm:px-5 lg:px-6 pt-3.5 sm:pt-5 ${
             showGlobalFooter
               ? 'pb-8 lg:pb-12'
-              : 'pb-[var(--gp-bottom-nav-clearance,106px)] lg:pb-10'
+              : 'pb-[var(--gp-bottom-nav-clearance,92px)] lg:pb-10'
           }`}
         >
-          <div className="max-w-7xl w-full min-w-0 mx-auto">
+          <div className="max-w-[1400px] w-full min-w-0 mx-auto">
           {/* Unified Top-of-Content Banner Ad across eligible pages (normal flow, zero title overlap) */}
           <TopContentBannerAd
             routeType={route.type}
@@ -2452,45 +2276,6 @@ function AppInner() {
               <GoldPulseToolsPage
                 initialToolSlug={route.slug}
                 onNavigateTab={handleTabChange}
-              />
-            </ErrorBoundary>
-          )}
-
-          {route.type === 'affiliate' && (
-            <ErrorBoundary fallbackTitle={language === 'ar' ? 'عفواً، تعذر عرض صفحة التسويق بالعمولة' : 'Unable to display Affiliate Program'}>
-              <AffiliateProgramPage
-                onOpenAuth={(mode) => setAuthMode(mode)}
-                onNavigateTab={handleTabChange}
-              />
-            </ErrorBoundary>
-          )}
-
-          {route.type === 'chart-analyst' && (
-            <ErrorBoundary fallbackTitle={language === 'ar' ? 'عفواً، تعذر عرض خدمة تحليل الشارت بالذكاء الاصطناعي' : 'Unable to display AI Chart Analyst'}>
-              <div className="space-y-8 w-full max-w-full min-w-0">
-                <ChartAnalystWorkspace
-                  onOpenBuyCoins={() => navigateTo({ type: 'buy-tokens' })}
-                  onOpenAuth={(mode) => setAuthMode(mode)}
-                  initialFile={pendingChartFile}
-                  onInitialFileConsumed={() => setPendingChartFile(null)}
-                />
-                <ChartAnalystLanding
-                  onStartAnalysis={() => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  onOpenBuyCoins={() => navigateTo({ type: 'buy-tokens' })}
-                />
-              </div>
-            </ErrorBoundary>
-          )}
-
-          {route.type === 'buy-tokens' && (
-            <ErrorBoundary fallbackTitle={language === 'ar' ? 'عفواً، تعذر عرض صفحة شراء توكنز التحليل بالذكاء الاصطناعي' : 'Unable to display Buy Tokens Page'}>
-              <BuyTokensTab
-                user={authService.getCurrentUser()}
-                onNavigateTab={handleTabChange}
-                onSubscribePlan={handleSubscribePlan}
-                onOpenAuth={(mode) => setAuthMode(mode)}
               />
             </ErrorBoundary>
           )}
@@ -2701,27 +2486,6 @@ function AppInner() {
                 articleSlug={route.articleSlug}
                 onNavigatePath={handleCryptoNavigate}
               />
-            </ErrorBoundary>
-          )}
-
-          {route.type === 'community' && (
-            <ErrorBoundary fallbackTitle={language === 'ar' ? 'عفواً، تعذر عرض مجتمع نبض الذهب مباشر' : 'Unable to display GoldPulse Live Community'}>
-              <React.Suspense
-                fallback={
-                  <div className="max-w-2xl mx-auto rounded-2xl border border-[#C9A24B]/25 bg-[#0F1117] p-10 text-center text-sm font-bold text-[#B0B5BF]">
-                    {language === 'ar' ? 'جارٍ تحميل مجتمع نبض الذهب مباشر...' : 'Loading GoldPulse Live Community...'}
-                  </div>
-                }
-              >
-                <CommunityHubPage
-                  section={route.communitySection || 'feed'}
-                  slug={route.communitySlug}
-                  initialTag={route.communityTag}
-                  language={language === 'en' ? 'en' : 'ar'}
-                  onOpenAuth={(mode) => setAuthMode(mode)}
-                  onNavigatePath={(p) => navigateTo(parsePathToRoute(p))}
-                />
-              </React.Suspense>
             </ErrorBoundary>
           )}
 
@@ -2936,7 +2700,9 @@ function AppInner() {
                 } else {
                   setAuthMode('none');
                   const loggedInUser = authService.getCurrentUser();
-                  const goAdmin = authService.isAdminUser(loggedInUser);
+                  const goAdmin =
+                    import.meta.env.VITE_STORE_CHANNEL !== 'appstore' &&
+                    authService.isAdminUser(loggedInUser);
                   if (goAdmin) {
                     navigateTo({ type: 'admin' });
                   } else if (route.type !== 'al-sagha') {
@@ -3087,10 +2853,9 @@ function AppInner() {
         <ErrorBoundary silentOnError>
           <StickyBottomAdBar
             routeType={route.type}
-            routeKey={`${route.type}:${route.slug || route.assetId || route.newsSlug || route.articleSlug || route.saghaSection || route.communitySection || 'root'}`}
+            routeKey={`${route.type}:${route.slug || route.assetId || route.newsSlug || route.articleSlug || route.saghaSection || 'root'}`}
             legalSlug={route.legalSlug}
             saghaSection={route.saghaSection}
-            communitySection={route.communitySection}
             hasActiveOverlayOrModal={Boolean(
               isAllSectionsOpen ||
                 isSearchOpen ||
