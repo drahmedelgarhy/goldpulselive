@@ -122,6 +122,10 @@ jobs:
           npx cap sync ios
           gem install xcodeproj --no-document
           ruby scripts/ios/configure_native.rb
+          echo "=== pbxproj native Swift check ==="
+          grep -n "MainViewController\|GPWidgetBridge\|GPBiometric" ios/App/App.xcodeproj/project.pbxproj | head -n 40 || true
+          echo "=== Info.plist dump ==="
+          /usr/libexec/PlistBuddy -c "Print" ios/App/App/Info.plist | head -n 80 || true
 
       - name: Build Simulator Release (with GP_SMOKE_TEST=1)
         run: |
@@ -139,69 +143,211 @@ jobs:
 
       - name: Run iPhone & iPad Simulator Smoke Tests
         run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/smoke-shots"
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/smoke-shots/crash"
           APP_PATH="$RUNNER_TEMP/sim-dd/Build/Products/Release-iphonesimulator/App.app"
-          test -d "$APP_PATH"
+          test -d "$APP_PATH" || { echo "FAIL: App bundle missing at $APP_PATH"; exit 1; }
 
-          pick_sim() {
-            local pattern="$1"
-            xcrun simctl list devices available -j | python3 -c "
-          import json, re, sys
-          data = json.load(sys.stdin)['devices']
-          matches = []
-          for rt, devs in data.items():
-              if 'iOS' not in rt: continue
-              for d in devs:
-                  if re.search(sys.argv[1], d['name']) and d.get('isAvailable'):
-                      matches.append((rt, d['name'], d['udid']))
-          matches.sort(reverse=True)
-          print(matches[0][2] if matches else '')
-          " "$pattern"
+          echo "=== Available Simulator Runtimes ==="
+          xcrun simctl list runtimes || true
+          echo "=== Available Simulator Device Types ==="
+          xcrun simctl list devicetypes || true
+
+          select_or_create_sim() {
+            local kind="$1"
+            python3 - "$kind" << 'PYEOF'
+          import json, re, subprocess, sys
+
+          kind = sys.argv[1]
+
+          def run_json(cmd):
+              out = subprocess.check_output(cmd, text=True)
+              return json.loads(out)
+
+          runtimes_data = run_json(['xcrun', 'simctl', 'list', 'runtimes', '-j'])['runtimes']
+          ios_rts = [r for r in runtimes_data if r.get('isAvailable') and 'iOS' in r.get('name', '')]
+          if not ios_rts:
+              print('', end='')
+              sys.exit(0)
+
+          def rt_key(r):
+              ver = r.get('version', '0')
+              parts = [int(x) for x in re.findall(r'\d+', ver)]
+              return tuple(parts)
+
+          ios_rts.sort(key=rt_key, reverse=True)
+          newest_rt = ios_rts[0]
+          newest_rt_id = newest_rt['identifier']
+
+          devices_data = run_json(['xcrun', 'simctl', 'list', 'devices', 'available', '-j'])['devices']
+          # Map runtime identifier -> list of devices
+          rt_order = [r['identifier'] for r in ios_rts]
+
+          def excluded(name):
+              return bool(re.search(r'\b(Duo|Fold|SE)\b', name, re.I))
+
+          def pick_iphone(items):
+              pro = []
+              std = []
+              for name, ident in items:
+                  if excluded(name):
+                      continue
+                  m_pro = re.match(r'^iPhone (\d+) Pro$', name)
+                  if m_pro:
+                      pro.append((int(m_pro.group(1)), name, ident))
+                      continue
+                  m_std = re.match(r'^iPhone (\d+)$', name)
+                  if m_std:
+                      std.append((int(m_std.group(1)), name, ident))
+              if pro:
+                  pro.sort(reverse=True)
+                  return pro[0]
+              if std:
+                  std.sort(reverse=True)
+                  return std[0]
+              return None
+
+          def pick_ipad(items):
+              for pat in [r'^iPad Air 11-inch', r'^iPad Air', r'^iPad Pro 11-inch']:
+                  hits = []
+                  for name, ident in items:
+                      if re.search(pat, name):
+                          hits.append((name, ident))
+                  if hits:
+                      hits.sort(reverse=True)
+                      return (0, hits[0][0], hits[0][1])
+              return None
+
+          picker = pick_iphone if kind == 'iphone' else pick_ipad
+
+          # 1) Search existing available simulators on newest iOS runtime first, then older iOS runtimes
+          for rt_id in rt_order:
+              devs = devices_data.get(rt_id, [])
+              items = [(d['name'], d['udid']) for d in devs if d.get('isAvailable')]
+              chosen = picker(items)
+              if chosen:
+                  sys.stderr.write(f"Selected existing {kind}: {chosen[1]} ({chosen[2]}) on {rt_id}\n")
+                  print(chosen[2])
+                  sys.exit(0)
+
+          # 2) Fallback: create simulator from matching devicetype on newest iOS runtime
+          devtypes = run_json(['xcrun', 'simctl', 'list', 'devicetypes', '-j'])['devicetypes']
+          dt_items = [(d['name'], d['identifier']) for d in devtypes]
+          chosen_dt = picker(dt_items)
+          if chosen_dt:
+              sim_name = 'GP-iPhone' if kind == 'iphone' else 'GP-iPad'
+              sys.stderr.write(f"Creating {kind} simulator {sim_name} from {chosen_dt[1]} on {newest_rt_id}\n")
+              udid = subprocess.check_output(['xcrun', 'simctl', 'create', sim_name, chosen_dt[2], newest_rt_id], text=True).strip()
+              print(udid)
+              sys.exit(0)
+
+          sys.stderr.write(f"No suitable {kind} simulator or devicetype found.\n")
+          sys.exit(0)
+          PYEOF
+          }
+
+          dump_crash_and_logs() {
+            local label="$1"
+            local udid="$2"
+            echo "=== Extended logs for $label ($udid) ==="
+            local ext_log
+            ext_log=$(xcrun simctl spawn "$udid" log show --last 5m --style compact --predicate 'process == "App" OR eventMessage CONTAINS "GP_SMOKE" OR eventMessage CONTAINS "Capacitor"' 2>&1 | tail -n 300 || true)
+            echo "$ext_log"
+            printf "%s\n" "$ext_log" > "$RUNNER_TEMP/smoke-shots/crash/${label}-syslog.txt"
+            mkdir -p "$RUNNER_TEMP/smoke-shots/crash/${label}"
+            if [ -d "$HOME/Library/Logs/DiagnosticReports" ]; then
+              find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 2 -type f \( -name "*App*.ips" -o -name "*.ips" -mmin -10 \) -exec cp -f {} "$RUNNER_TEMP/smoke-shots/crash/${label}/" \; 2>/dev/null || true
+            fi
           }
 
           run_smoke() {
             local label="$1"
             local udid="$2"
             if [ -z "$udid" ]; then
-              echo "FAIL: No simulator matched for $label"
-              exit 1
+              echo "FAIL [$label]: No simulator matched or could be created."
+              return 1
             fi
             echo "=== Smoke testing $label ($udid) ==="
-            xcrun simctl boot "$udid" || true
-            xcrun simctl bootstatus "$udid" -b
-            xcrun simctl install "$udid" "$APP_PATH"
-            xcrun simctl launch "$udid" com.goldpulselive.live
-            sleep 25
-            xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/smoke-shots/${label}.png"
-            LOG_OUT=$(xcrun simctl spawn "$udid" log show --last 2m --style compact --predicate 'eventMessage CONTAINS "GP_SMOKE"' || true)
-            echo "$LOG_OUT"
             xcrun simctl shutdown "$udid" || true
-            if echo "$LOG_OUT" | grep -qE "is not a function|JS_EVAL_ERROR|NO_WEBVIEW|تعذر عرض الصفحة مؤقتاً"; then
+            xcrun simctl erase "$udid" || true
+            xcrun simctl boot "$udid" || true
+            if ! xcrun simctl bootstatus "$udid" -b; then
+              echo "FAIL [$label]: Simulator failed to boot."
+              return 1
+            fi
+            if ! xcrun simctl install "$udid" "$APP_PATH"; then
+              echo "FAIL [$label]: Failed to install $APP_PATH."
+              dump_crash_and_logs "$label" "$udid"
+              xcrun simctl shutdown "$udid" || true
+              return 1
+            fi
+
+            local launch_ok=0
+            local attempt
+            set +e
+            for attempt in 1 2 3; do
+              echo "[$label] Launch attempt $attempt/3..."
+              xcrun simctl launch "$udid" com.goldpulselive.live
+              local rc=$?
+              if [ "$rc" -eq 0 ]; then
+                launch_ok=1
+                break
+              fi
+              echo "[$label] Launch attempt $attempt failed with exit code $rc; sleeping 10s..."
+              sleep 10
+            done
+            set -e
+
+            if [ "$launch_ok" -eq 1 ]; then
+              sleep 25
+            else
+              sleep 5
+            fi
+
+            xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/smoke-shots/${label}.png" || true
+            local log_out
+            log_out=$(xcrun simctl spawn "$udid" log show --last 3m --style compact --predicate 'eventMessage CONTAINS "GP_SMOKE"' 2>&1 || true)
+            echo "=== GP_SMOKE [$label] ==="
+            echo "$log_out"
+            printf "%s\n" "$log_out" > "$RUNNER_TEMP/smoke-shots/crash/${label}-gp-smoke.txt"
+
+            local failed=0
+            if [ "$launch_ok" -ne 1 ]; then
+              echo "FAIL [$label]: App launch failed after 3 attempts."
+              failed=1
+            elif echo "$log_out" | grep -qE "is not a function|JS_EVAL_ERROR|NO_WEBVIEW|تعذر عرض الصفحة مؤقتاً"; then
               echo "FAIL [$label]: Crash or fatal error detected!"
-              exit 1
-            fi
-            if ! echo "$LOG_OUT" | grep -q "عيار 21"; then
+              failed=1
+            elif ! echo "$log_out" | grep -q "عيار 21"; then
               echo "FAIL [$label]: Live text 'عيار 21' not found in GP_SMOKE output!"
-              exit 1
+              failed=1
             fi
+
+            if [ "$failed" -ne 0 ]; then
+              dump_crash_and_logs "$label" "$udid"
+              xcrun simctl shutdown "$udid" || true
+              return 1
+            fi
+
+            xcrun simctl shutdown "$udid" || true
             echo "PASS [$label]: Live Prices screen rendered with عيار 21 and 0 errors."
+            return 0
           }
 
-          IPHONE_UDID=$(pick_sim 'iPhone (16|17|15) Pro$')
-          [ -z "$IPHONE_UDID" ] && IPHONE_UDID=$(pick_sim 'iPhone')
-          IPAD_UDID=$(pick_sim 'iPad Air.*11-inch')
-          [ -z "$IPAD_UDID" ] && IPAD_UDID=$(pick_sim 'iPad Air|iPad Pro|iPad')
+          IPHONE_UDID=$(select_or_create_sim iphone)
+          IPAD_UDID=$(select_or_create_sim ipad)
 
-          run_smoke "iphone" "$IPHONE_UDID"
-          run_smoke "ipad" "$IPAD_UDID"
+          OVERALL_FAIL=0
+          run_smoke "iphone" "$IPHONE_UDID" || OVERALL_FAIL=1
+          run_smoke "ipad" "$IPAD_UDID" || OVERALL_FAIL=1
+          exit "$OVERALL_FAIL"
 
       - name: Upload Simulator Smoke Screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ios-smoke-screenshots
-          path: ${{ runner.temp }}/smoke-shots/*.png
+          path: ${{ runner.temp }}/smoke-shots/
 
       - name: Archive & Export Signed IPA (automatic cloud signing)
         if: ${{ github.event.inputs.archive_ipa == 'true' && github.event.inputs.signing_style != 'manual' }}
