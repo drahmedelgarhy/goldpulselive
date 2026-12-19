@@ -430,13 +430,128 @@ jobs:
             -archivePath "$RUNNER_TEMP/GoldPulseLive.xcarchive" \
             archive
 
+          python3 - "$KEY_PATH" "$ASC_API_KEY_ID" "$ASC_API_ISSUER_ID" "$APPLE_TEAM_ID" << 'PYEOF'
+          import base64, hashlib, json, os, subprocess, sys, time, urllib.error, urllib.request
+
+          key_path, kid, iss, team_id = sys.argv[1:5]
+
+          def b64u(data: bytes) -> str:
+              return base64.urlsafe_b64encode(data).rstrip(b'=').decode('ascii')
+
+          def der_to_raw_ecdsa(der: bytes) -> bytes:
+              assert der[0] == 0x30
+              idx = 2 if der[1] < 0x80 else 2 + (der[1] & 0x7f)
+              assert der[idx] == 0x02
+              r_len = der[idx + 1]
+              r = der[idx + 2:idx + 2 + r_len]
+              idx = idx + 2 + r_len
+              assert der[idx] == 0x02
+              s_len = der[idx + 1]
+              s = der[idx + 2:idx + 2 + s_len]
+              r = r[-32:].rjust(32, b'\x00')
+              s = s[-32:].rjust(32, b'\x00')
+              return r + s
+
+          now = int(time.time())
+          hdr = b64u(json.dumps({'alg': 'ES256', 'kid': kid, 'typ': 'JWT'}).encode())
+          pay = b64u(json.dumps({'iss': iss, 'iat': now, 'exp': now + 600, 'aud': 'appstoreconnect-v1'}).encode())
+          signing_input = f'{hdr}.{pay}'.encode()
+          der_sig = subprocess.check_output(['openssl', 'dgst', '-sha256', '-sign', key_path], input=signing_input)
+          jwt_tok = f'{hdr}.{pay}.{b64u(der_to_raw_ecdsa(der_sig))}'
+
+          def asc(method: str, path: str, body=None):
+              url = f'https://api.appstoreconnect.apple.com{path}'
+              data = json.dumps(body).encode() if body is not None else None
+              req = urllib.request.Request(url, data=data, method=method, headers={
+                  'Authorization': f'Bearer {jwt_tok}',
+                  'Content-Type': 'application/json',
+              })
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      txt = resp.read().decode()
+                      return json.loads(txt) if txt else {}
+              except urllib.error.HTTPError as e:
+                  err_body = e.read().decode(errors='ignore')
+                  print(f'ASC_HTTP_ERR {method} {path} -> {e.code}: {err_body}', file=sys.stderr)
+                  raise
+
+          # 1. Find matching distribution certificate (SHA-1 E8681F0F1799374A81474317412BDCE19F3B08F2)
+          target_sha1 = 'E8681F0F1799374A81474317412BDCE19F3B08F2'
+          certs = asc('GET', '/v1/certificates?filter[certificateType]=IOS_DISTRIBUTION,DISTRIBUTION&limit=50').get('data', [])
+          cert_id = None
+          for c in certs:
+              raw_der = base64.b64decode(c['attributes']['certificateContent'])
+              sha1 = hashlib.sha1(raw_der).hexdigest().upper()
+              if sha1 == target_sha1:
+                  cert_id = c['id']
+                  print(f"Matched cert {cert_id} ({c['attributes'].get('name')}) sha1={sha1}")
+                  break
+          if not cert_id:
+              raise RuntimeError('No ASC certificate matched local p12 SHA-1')
+
+          # 2. Lookup bundle IDs
+          wanted = ['com.goldpulselive.live', 'com.goldpulselive.live.widgets']
+          bundles = asc('GET', '/v1/bundleIds?limit=100').get('data', [])
+          bid_map = {b['attributes']['identifier']: b['id'] for b in bundles if b['attributes']['identifier'] in wanted}
+          print('Matched bundleIds:', bid_map)
+          for w in wanted:
+              if w not in bid_map:
+                  raise RuntimeError(f'Missing bundleId in ASC: {w}')
+
+          # 3. Create fresh App Store provisioning profiles for each bundle ID
+          prof_dir = os.path.expanduser('~/Library/MobileDevice/Provisioning Profiles')
+          os.makedirs(prof_dir, exist_ok=True)
+          export_profiles = {}
+          ts = int(time.time())
+          for ident in wanted:
+              short = 'App' if ident == 'com.goldpulselive.live' else 'Widgets'
+              pname = f'GP_{short}_AppStore_{ts}'
+              created = asc('POST', '/v1/profiles', {
+                  'data': {
+                      'type': 'profiles',
+                      'attributes': {
+                          'name': pname,
+                          'profileType': 'IOS_APP_STORE',
+                      },
+                      'relationships': {
+                          'bundleId': {'data': {'type': 'bundleIds', 'id': bid_map[ident]}},
+                          'certificates': {'data': [{'type': 'certificates', 'id': cert_id}]},
+                      },
+                  }
+              })['data']
+              uuid = created['attributes']['uuid']
+              content = base64.b64decode(created['attributes']['profileContent'])
+              out_path = os.path.join(prof_dir, f'{uuid}.mobileprovision')
+              with open(out_path, 'wb') as f:
+                  f.write(content)
+              export_profiles[ident] = pname
+              print(f'Installed profile {pname} ({uuid}) -> {out_path}')
+
+          # 4. Write ExportOptionsManual.plist
+          plist_lines = [
+              '<?xml version="1.0" encoding="UTF-8"?>',
+              '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+              '<plist version="1.0">',
+              '<dict>',
+              '  <key>method</key><string>app-store-connect</string>',
+              '  <key>signingStyle</key><string>manual</string>',
+              f'  <key>teamID</key><string>{team_id}</string>',
+              '  <key>signingCertificate</key><string>Apple Distribution</string>',
+              '  <key>stripSwiftSymbols</key><true/>',
+              '  <key>compileBitcode</key><false/>',
+              '  <key>provisioningProfiles</key>',
+              '  <dict>',
+          ]
+          for ident, pname in export_profiles.items():
+              plist_lines.append(f'    <key>{ident}</key><string>{pname}</string>')
+          plist_lines.extend(['  </dict>', '</dict>', '</plist>'])
+          with open('../ExportOptionsManual.plist', 'w', encoding='utf-8') as f:
+              f.write('\n'.join(plist_lines) + '\n')
+          PYEOF
+
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/GoldPulseLive.xcarchive" \
-            -exportOptionsPlist ../ExportOptionsAuto.plist \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$ASC_API_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" \
+            -exportOptionsPlist ../ExportOptionsManual.plist \
             -exportPath "$RUNNER_TEMP/ipa-export"
 
       - name: Inspect Exported IPA Contents & Entitlements
