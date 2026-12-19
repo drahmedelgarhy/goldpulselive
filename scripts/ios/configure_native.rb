@@ -44,6 +44,16 @@ app_target.build_configurations.each do |cfg|
   cfg.build_settings['SWIFT_VERSION'] ||= '5.0'
 end
 
+# 2b. Ensure App/PrivacyInfo.xcprivacy is included in App target resources (idempotent)
+app_privacy_path = 'ios/App/App/PrivacyInfo.xcprivacy'
+if File.exist?(app_privacy_path)
+  priv_ref = app_group.files.find { |f| f.path == 'PrivacyInfo.xcprivacy' } || app_group.new_file('PrivacyInfo.xcprivacy')
+  unless app_target.resources_build_phase.files_references.any? { |r| r.path == 'PrivacyInfo.xcprivacy' }
+    app_target.resources_build_phase.add_file_reference(priv_ref, true)
+    puts '[configure_native] Added PrivacyInfo.xcprivacy to App resources'
+  end
+end
+
 # 3. Optional capabilities in App.entitlements (Phase 3)
 if ENV['INCLUDE_CAPABILITIES'] == '1'
   ent_file = 'ios/App/App/App.entitlements'
@@ -83,6 +93,15 @@ if ENV['INCLUDE_WIDGET'] == '1'
 
   info_ref = widget_group.files.find { |f| f.path == 'Info.plist' } || widget_group.new_file('Info.plist')
   ent_ref = widget_group.files.find { |f| f.path == 'GoldPulseWidgets.entitlements' } || widget_group.new_file('GoldPulseWidgets.entitlements')
+
+  widget_privacy_path = File.join(widget_dir, 'PrivacyInfo.xcprivacy')
+  if File.exist?(widget_privacy_path)
+    w_priv_ref = widget_group.files.find { |f| f.path == 'PrivacyInfo.xcprivacy' } || widget_group.new_file('PrivacyInfo.xcprivacy')
+    unless widget_target.resources_build_phase.files_references.any? { |r| r.path == 'PrivacyInfo.xcprivacy' }
+      widget_target.resources_build_phase.add_file_reference(w_priv_ref, true)
+      puts '[configure_native] Added PrivacyInfo.xcprivacy to GoldPulseWidgets resources'
+    end
+  end
 
   # Ensure SwiftUI + WidgetKit frameworks linked
   widget_target.frameworks_build_phase.clear

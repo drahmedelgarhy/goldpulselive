@@ -943,7 +943,7 @@ accountDeletionRouter.post('/delete-with-firebase', async (req: Request, res: Re
           tokensRevoked: true,
           firestoreDeletedDocs: Number(body.clientFirestoreDeletedDocs || 0),
         };
-      } else {
+      } else if (body.clientWillDeleteFirebaseAuth === true) {
         requiresClientFirebaseDelete = true;
         firebaseAuthSummary = {
           status: 'pending_client_delete',
@@ -952,6 +952,14 @@ accountDeletionRouter.post('/delete-with-firebase', async (req: Request, res: Re
           tokensRevoked: false,
           firestoreDeletedDocs: 0,
         };
+      } else {
+        return res.status(503).json({
+          success: false,
+          code: 'firebase_admin_credentials_required',
+          requiresClientFirebaseDelete: true,
+          error:
+            'يتطلب حذف الحساب عبر الخادم تفعيل صلاحيات Firebase Admin SDK (FIREBASE_SERVICE_ACCOUNT_JSON) أو إتمام الحذف المباشر عبر جلسة Firebase على العميل.',
+        });
       }
     } else {
       firebaseAuthSummary = {

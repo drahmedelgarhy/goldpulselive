@@ -203,6 +203,7 @@ export async function deleteUserAccountServer(params: {
         confirmationText: 'DELETE',
         reason: 'ios_in_app',
         source: 'in_app',
+        clientWillDeleteFirebaseAuth: true,
         firebaseIdToken: params.idToken,
         ...(params.appleAuthCode ? { appleAuthorizationCode: params.appleAuthCode } : {}),
       }),

@@ -139,26 +139,43 @@ async function ensureSocialLoginInit(): Promise<any> {
     await SocialLogin.initialize({
       apple: {
         clientId: 'com.goldpulselive.live',
+        redirectUrl: '',
       },
-      google: {},
+      google: {
+        iOSClientId: '575629263620-67vi74b6gnoscftmbpl6m8vi3bhjc2ou.apps.googleusercontent.com',
+      },
     });
     socialInitDone = true;
   }
   return SocialLogin;
 }
 
+function generateRawNonce(byteLength = 32): string {
+  const bytes = new Uint8Array(byteLength);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hashBuffer), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export async function nativeAppleSignIn(): Promise<{ idToken: string; rawNonce?: string; authorizationCode?: string }> {
   const SocialLogin = await ensureSocialLoginInit();
+  const rawNonce = generateRawNonce(32);
+  const hashedNonce = await sha256Hex(rawNonce);
   const res = await SocialLogin.login({
     provider: 'apple',
-    options: { scopes: ['email', 'name'] },
+    options: { scopes: ['email', 'name'], nonce: hashedNonce },
   });
   const r: any = res?.result || {};
   const idToken = String(r.idToken || '').trim();
   if (!idToken) throw new Error('APPLE_NO_ID_TOKEN');
   return {
     idToken,
-    rawNonce: r.nonce || r.rawNonce || undefined,
+    rawNonce,
     authorizationCode: r.authorizationCode || undefined,
   };
 }
