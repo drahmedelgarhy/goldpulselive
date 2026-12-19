@@ -26,48 +26,82 @@ class MainViewController: CAPBridgeViewController {
         try? text.write(to: url, atomically: true, encoding: .utf8)
     }
 
+    private var smokeStarted = false
+    private var smokeSteps: [String] = []
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         let smokeFlag = Bundle.main.object(forInfoDictionaryKey: "GPSmokeTest") as? String
-        if smokeFlag == "1" || ProcessInfo.processInfo.environment["GP_SMOKE_TEST"] == "1" {
-            // If onboarding is showing on fresh simulator install, tap the primary CTA to exercise live Prices screen too
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
-                guard let webView = self?.webView else { return }
-                let clickJs = """
-                (function(){
-                  var btns = document.querySelectorAll('button');
-                  for (var i = 0; i < btns.length; i++) {
-                    var t = (btns[i].innerText || '').trim();
-                    if (t.indexOf('ابدأ متابعة الأسعار') !== -1 || t.indexOf('Start Tracking Live Prices') !== -1) {
-                      btns[i].click();
-                      return 'CLICKED_ONBOARDING';
-                    }
-                  }
-                  return 'ALREADY_ON_HOME';
-                })();
-                """
-                webView.evaluateJavaScript(clickJs) { res, _ in
-                    NSLog("GP_SMOKE_STEP: %@", String(describing: res ?? "nil"))
+        if (smokeFlag == "1" || ProcessInfo.processInfo.environment["GP_SMOKE_TEST"] == "1") && !smokeStarted {
+            smokeStarted = true
+            smokeSteps = []
+            runSmokeClickAttempt(attempt: 1, maxAttempts: 5)
+        }
+    }
+
+    private func runSmokeClickAttempt(attempt: Int, maxAttempts: Int) {
+        let delay: TimeInterval = attempt == 1 ? 3.0 : 3.0
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self = self else { return }
+            guard let webView = self.webView else {
+                self.smokeSteps.append("A\(attempt):NO_WEBVIEW")
+                if attempt < maxAttempts {
+                    self.runSmokeClickAttempt(attempt: attempt + 1, maxAttempts: maxAttempts)
+                } else {
+                    self.scheduleSmokeCapture(after: 25.0)
+                }
+                return
+            }
+            let clickJs = """
+            (function(){
+              var txt = document.body ? (document.body.innerText || '') : '';
+              var btns = document.querySelectorAll('button');
+              for (var i = 0; i < btns.length; i++) {
+                var t = (btns[i].innerText || '').trim();
+                if (t.indexOf('ابدأ متابعة الأسعار') !== -1 || t.indexOf('Start Tracking Live Prices') !== -1) {
+                  btns[i].click();
+                  return 'CLICKED_ONBOARDING';
+                }
+              }
+              if (txt.indexOf('عيار 21') !== -1 || txt.indexOf('21K') !== -1) {
+                return 'HAS_PRICES';
+              }
+              return 'NOT_READY_BTNS_' + btns.length;
+            })();
+            """
+            webView.evaluateJavaScript(clickJs) { res, err in
+                let label = err != nil ? "ERR:\(err!.localizedDescription)" : String(describing: res ?? "nil")
+                self.smokeSteps.append("A\(attempt):\(label)")
+                NSLog("GP_SMOKE_STEP: %@", self.smokeSteps.joined(separator: ","))
+                if label == "CLICKED_ONBOARDING" || label == "HAS_PRICES" || attempt >= maxAttempts {
+                    self.scheduleSmokeCapture(after: 25.0)
+                } else {
+                    self.runSmokeClickAttempt(attempt: attempt + 1, maxAttempts: maxAttempts)
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 18.0) { [weak self] in
-                guard let webView = self?.webView else {
-                    NSLog("GP_SMOKE: NO_WEBVIEW")
-                    self?.writeSmokeFile("NO_WEBVIEW")
+        }
+    }
+
+    private func scheduleSmokeCapture(after seconds: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self = self else { return }
+            let prefix = "STEPS=\(self.smokeSteps.joined(separator: ",")) | "
+            guard let webView = self.webView else {
+                NSLog("GP_SMOKE: NO_WEBVIEW")
+                self.writeSmokeFile(prefix + "NO_WEBVIEW")
+                return
+            }
+            webView.evaluateJavaScript("document.body ? (document.body.innerText || '') : ''") { result, error in
+                if let error = error {
+                    let msg = prefix + "JS_EVAL_ERROR \(error.localizedDescription)"
+                    NSLog("GP_SMOKE: %@", msg)
+                    self.writeSmokeFile(msg)
                     return
                 }
-                webView.evaluateJavaScript("document.body ? (document.body.innerText || '') : ''") { result, error in
-                    if let error = error {
-                        let msg = "JS_EVAL_ERROR \(error.localizedDescription)"
-                        NSLog("GP_SMOKE: %@", msg)
-                        self?.writeSmokeFile(msg)
-                        return
-                    }
-                    let raw = (result as? String ?? "").replacingOccurrences(of: "\n", with: " | ")
-                    let clipped = String(raw.prefix(1800))
-                    NSLog("GP_SMOKE: %@", clipped)
-                    self?.writeSmokeFile(clipped)
-                }
+                let raw = (result as? String ?? "").replacingOccurrences(of: "\n", with: " | ")
+                let clipped = prefix + String(raw.prefix(1800))
+                NSLog("GP_SMOKE: %@", clipped)
+                self.writeSmokeFile(clipped)
             }
         }
     }

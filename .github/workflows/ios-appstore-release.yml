@@ -299,7 +299,7 @@ jobs:
             set -e
 
             if [ "$launch_ok" -eq 1 ]; then
-              sleep 25
+              sleep 45
             else
               sleep 5
             fi
@@ -307,6 +307,10 @@ jobs:
             xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/smoke-shots/${label}.png" || true
             local data_dir
             data_dir=$(xcrun simctl get_app_container "$udid" com.goldpulselive.live data 2>/dev/null || true)
+            echo "=== DATA_DIR [$label]: $data_dir ==="
+            if [ -n "$data_dir" ] && [ -d "$data_dir/tmp" ]; then
+              ls -la "$data_dir/tmp" || true
+            fi
             local file_out=""
             if [ -n "$data_dir" ] && [ -f "$data_dir/tmp/gp_smoke.txt" ]; then
               file_out=$(cat "$data_dir/tmp/gp_smoke.txt")
