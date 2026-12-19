@@ -95,6 +95,8 @@ if ENV['INCLUDE_WIDGET'] == '1'
 
   team_id = ENV['APPLE_TEAM_ID'] || '3WY9H6TDR5'
   widget_target.build_configurations.each do |cfg|
+    cfg.build_settings['PRODUCT_NAME'] = widget_name
+    cfg.build_settings['WRAPPER_EXTENSION'] = 'appex'
     cfg.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.goldpulselive.live.widgets'
     cfg.build_settings['INFOPLIST_FILE'] = "#{widget_name}/Info.plist"
     cfg.build_settings['CODE_SIGN_ENTITLEMENTS'] = "#{widget_name}/GoldPulseWidgets.entitlements"
@@ -107,9 +109,15 @@ if ENV['INCLUDE_WIDGET'] == '1'
     cfg.build_settings['CURRENT_PROJECT_VERSION'] = ENV['BUILD_NUM'] || '3'
     cfg.build_settings['MARKETING_VERSION'] = '1.0'
     cfg.build_settings['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
+    cfg.build_settings['LD_RUNPATH_SEARCH_PATHS'] = '$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks'
     if ENV['USE_AUTO_SIGNING'] == '1'
       cfg.build_settings['CODE_SIGN_STYLE'] = 'Automatic'
     end
+  end
+
+  if widget_target.product_reference
+    widget_target.product_reference.name = "#{widget_name}.appex"
+    widget_target.product_reference.path = "#{widget_name}.appex"
   end
 
   # Ensure App embeds GoldPulseWidgets.appex
