@@ -268,13 +268,12 @@ jobs:
               return 1
             fi
             echo "=== Smoke testing $label ($udid) ==="
-            xcrun simctl shutdown "$udid" || true
-            xcrun simctl erase "$udid" || true
             xcrun simctl boot "$udid" || true
             if ! xcrun simctl bootstatus "$udid" -b; then
               echo "FAIL [$label]: Simulator failed to boot."
               return 1
             fi
+            xcrun simctl uninstall "$udid" com.goldpulselive.live || true
             if ! xcrun simctl install "$udid" "$APP_PATH"; then
               echo "FAIL [$label]: Failed to install $APP_PATH."
               dump_crash_and_logs "$label" "$udid"
@@ -305,20 +304,30 @@ jobs:
             fi
 
             xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/smoke-shots/${label}.png" || true
+            local data_dir
+            data_dir=$(xcrun simctl get_app_container "$udid" com.goldpulselive.live data 2>/dev/null || true)
+            local file_out=""
+            if [ -n "$data_dir" ] && [ -f "$data_dir/tmp/gp_smoke.txt" ]; then
+              file_out=$(cat "$data_dir/tmp/gp_smoke.txt")
+              echo "=== GP_SMOKE FILE [$label] ==="
+              echo "$file_out"
+            fi
             local log_out
             log_out=$(xcrun simctl spawn "$udid" log show --last 3m --style compact --predicate 'eventMessage CONTAINS "GP_SMOKE"' 2>&1 || true)
-            echo "=== GP_SMOKE [$label] ==="
+            echo "=== GP_SMOKE LOG [$label] ==="
             echo "$log_out"
-            printf "%s\n" "$log_out" > "$RUNNER_TEMP/smoke-shots/crash/${label}-gp-smoke.txt"
+            printf "=== FILE ===\n%s\n=== LOG ===\n%s\n" "$file_out" "$log_out" > "$RUNNER_TEMP/smoke-shots/crash/${label}-gp-smoke.txt"
 
+            local combined_out
+            combined_out="${file_out}"$'\n'"${log_out}"
             local failed=0
             if [ "$launch_ok" -ne 1 ]; then
               echo "FAIL [$label]: App launch failed after 3 attempts."
               failed=1
-            elif echo "$log_out" | grep -qE "is not a function|JS_EVAL_ERROR|NO_WEBVIEW|تعذر عرض الصفحة مؤقتاً"; then
+            elif echo "$combined_out" | grep -qE "is not a function|JS_EVAL_ERROR|NO_WEBVIEW|تعذر عرض الصفحة مؤقتاً"; then
               echo "FAIL [$label]: Crash or fatal error detected!"
               failed=1
-            elif ! echo "$log_out" | grep -q "عيار 21"; then
+            elif ! echo "$combined_out" | grep -q "عيار 21"; then
               echo "FAIL [$label]: Live text 'عيار 21' not found in GP_SMOKE output!"
               failed=1
             fi
