@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { RefreshCw, Share2, TrendingDown, TrendingUp, ArrowLeftRight } from 'lucide-react';
 import { getIosCountry, IOS_COUNTRIES } from '../countries';
+import { deriveDisplayKarats } from '../priceMath';
 import type {
   CountryGoldSnapshot,
   EgyptLocalSnapshot,
@@ -85,39 +86,17 @@ export const PricesScreen: React.FC<PricesScreenProps> = ({
     return history[history.length - 1].price >= history[0].price;
   }, [history]);
 
-  const karats = useMemo(() => {
-    if (isEgypt && egypt) {
-      if (egyptMode === 'sagha') {
-        return [
-          { key: '24', labelAr: 'عيار 24', labelEn: '24K', sell: egypt.karats.k24.sell, buy: egypt.karats.k24.buy },
-          { key: '21', labelAr: 'عيار 21', labelEn: '21K', sell: egypt.karats.k21.sell, buy: egypt.karats.k21.buy, featured: true },
-          { key: '22', labelAr: 'عيار 22', labelEn: '22K', sell: egypt.karats.k22.sell, buy: egypt.karats.k22.buy },
-          { key: '18', labelAr: 'عيار 18', labelEn: '18K', sell: egypt.karats.k18.sell, buy: egypt.karats.k18.buy },
-          { key: '14', labelAr: 'عيار 14', labelEn: '14K', sell: egypt.karats.k14.sell, buy: egypt.karats.k14.buy },
-          { key: 'pound', labelAr: 'الجنيه الذهب', labelEn: 'Gold Pound', sell: egypt.karats.goldPound.sell, buy: egypt.karats.goldPound.buy },
-        ];
-      }
-      return [
-        { key: '24', labelAr: 'عيار 24', labelEn: '24K', sell: egypt.globalReference.k24, buy: null },
-        { key: '21', labelAr: 'عيار 21', labelEn: '21K', sell: egypt.globalReference.k21, buy: null, featured: true },
-        { key: '22', labelAr: 'عيار 22', labelEn: '22K', sell: egypt.globalReference.k22, buy: null },
-        { key: '18', labelAr: 'عيار 18', labelEn: '18K', sell: egypt.globalReference.k18, buy: null },
-        { key: '14', labelAr: 'عيار 14', labelEn: '14K', sell: egypt.globalReference.k14, buy: null },
-        { key: 'pound', labelAr: 'الجنيه الذهب', labelEn: 'Gold Pound', sell: egypt.globalReference.goldPound, buy: null },
-      ];
-    }
-    if (countryGold?.prices) {
-      return [
-        { key: '24', labelAr: 'عيار 24', labelEn: '24K', sell: countryGold.prices.k24, buy: null, featured: favoriteKarat === '24' },
-        { key: '21', labelAr: 'عيار 21', labelEn: '21K', sell: countryGold.prices.k21, buy: null, featured: favoriteKarat === '21' },
-        { key: '22', labelAr: 'عيار 22', labelEn: '22K', sell: countryGold.prices.k22, buy: null, featured: favoriteKarat === '22' },
-        { key: '18', labelAr: 'عيار 18', labelEn: '18K', sell: countryGold.prices.k18, buy: null, featured: favoriteKarat === '18' },
-        { key: '14', labelAr: 'عيار 14', labelEn: '14K', sell: countryGold.prices.k14, buy: null, featured: favoriteKarat === '14' },
-        { key: 'pound', labelAr: 'الجنيه الذهب', labelEn: 'Gold Pound', sell: countryGold.prices.pound, buy: null },
-      ];
-    }
-    return [];
-  }, [isEgypt, egypt, egyptMode, countryGold, favoriteKarat]);
+  const karats = useMemo(
+    () =>
+      deriveDisplayKarats({
+        countrySlug,
+        egypt,
+        egyptMode,
+        countryGold,
+        favoriteKarat,
+      }),
+    [countrySlug, egypt, egyptMode, countryGold, favoriteKarat]
+  );
 
   const updatedIso = isEgypt ? egypt?.providerUpdatedAt || metals?.lastUpdated : countryGold?.updatedAt || metals?.lastUpdated;
   const updatedText = useMemo(() => {

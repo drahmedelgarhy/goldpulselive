@@ -98,10 +98,16 @@ export function reportIosDiagnostic(code: string, message: string): void {
 
 export async function registerIosPushDevice(token: string, lang: 'ar' | 'en', authToken?: string): Promise<string | null> {
   try {
+    let tz = 'Africa/Cairo';
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo';
+    } catch {
+      // default
+    }
     const res = await fetchJson<{ ok: boolean; deviceId: string }>('/api/alerts/devices/register', {
       method: 'POST',
       headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
-      body: JSON.stringify({ platform: 'ios', token, lang }),
+      body: JSON.stringify({ platform: 'ios', token, lang, tz }),
     });
     return res?.ok && res?.deviceId ? res.deviceId : null;
   } catch {
@@ -185,22 +191,28 @@ export async function linkAlertsToUser(deviceId: string, authToken: string): Pro
 export async function deleteUserAccountServer(params: {
   idToken: string;
   appleAuthCode?: string;
-}): Promise<{ ok: boolean; error?: string }> {
+}): Promise<{ ok: boolean; code?: string; error?: string }> {
   try {
-    const res = await fetch(`${API_ORIGIN}/api/account/delete-by-firebase`, {
+    const res = await fetch(`${API_ORIGIN}/api/account/delete-with-firebase`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${params.idToken}`,
       },
       body: JSON.stringify({
-        confirmText: 'DELETE',
-        acknowledged: true,
+        confirmationText: 'DELETE',
+        reason: 'ios_in_app',
+        source: 'in_app',
+        firebaseIdToken: params.idToken,
         ...(params.appleAuthCode ? { appleAuthorizationCode: params.appleAuthCode } : {}),
       }),
     });
     const data = await res.json().catch(() => ({}));
-    return { ok: res.ok, error: data?.error };
+    return {
+      ok: res.ok && data?.success !== false,
+      code: data?.code,
+      error: data?.error,
+    };
   } catch {
     return { ok: false, error: 'NETWORK_ERROR' };
   }

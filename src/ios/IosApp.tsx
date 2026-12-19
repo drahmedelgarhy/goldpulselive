@@ -1,4 +1,6 @@
 import React, { Component, useCallback, useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { Bell, Briefcase, Calculator, Coins, RefreshCw, Settings } from 'lucide-react';
 import {
   fetchBtcSpot,
@@ -121,6 +123,12 @@ function IosShell() {
     root.dataset.theme = theme;
   }, [lang, theme, isAr]);
 
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const useLightText = !onboarded || theme === 'dark';
+    void StatusBar.setStyle({ style: useLightText ? Style.Dark : Style.Light }).catch(() => {});
+  }, [onboarded, theme]);
+
   useEffect(() => subscribeIosAuth(setUser), []);
 
   useEffect(() => {
@@ -202,6 +210,7 @@ function IosShell() {
             pound: eg.karats.goldPound.sell,
             xauUsd: m.goldOunceUsd,
             xagUsd: m.silverOunceUsd,
+            fxRate: eg.globalReference?.bankUsdEgp || m.currencies?.EGP || 0,
             updatedAt: eg.providerUpdatedAt,
           });
         } else {
@@ -220,6 +229,7 @@ function IosShell() {
             pound: cg.prices.pound,
             xauUsd: m.goldOunceUsd,
             xagUsd: m.silverOunceUsd,
+            fxRate: cg.fxRate || m.currencies?.[cg.currency] || 0,
             updatedAt: cg.updatedAt,
           });
         }

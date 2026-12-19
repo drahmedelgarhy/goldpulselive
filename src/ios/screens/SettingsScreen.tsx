@@ -47,6 +47,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [authMode, setAuthMode] = useState<'in' | 'up'>('in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -107,28 +109,65 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   };
 
   const handleDeleteAccount = async () => {
-    const ok = window.confirm(
-      isAr
-        ? 'هل أنت متأكد من حذف حسابك نهائياً؟ لا يمكن التراجع عن هذا الإجراء.'
-        : 'Permanently delete your account? This action cannot be undone.'
-    );
-    if (!ok) return;
+    const hasPassword = Boolean(user?.providerIds.includes('password'));
+    const hasApple = Boolean(user?.providerIds.includes('apple.com'));
+    const hasGoogle = Boolean(user?.providerIds.includes('google.com'));
+
+    if (!deleteConfirmOpen) {
+      const ok = window.confirm(
+        isAr
+          ? 'هل أنت متأكد من حذف حسابك نهائياً؟ لا يمكن التراجع عن هذا الإجراء.'
+          : 'Permanently delete your account? This action cannot be undone.'
+      );
+      if (!ok) return;
+      if (hasPassword && !hasApple && !hasGoogle) {
+        setDeleteConfirmOpen(true);
+        setErr(null);
+        setMsg(null);
+        return;
+      }
+    }
+
+    if (hasPassword && !hasApple && !hasGoogle && !deletePassword) {
+      setErr(isAr ? 'أدخل كلمة المرور لتأكيد حذف الحساب.' : 'Enter your password to confirm account deletion.');
+      return;
+    }
+
     setBusy(true);
     setErr(null);
     setMsg(null);
     try {
       let appleAuthCode: string | undefined;
-      if (user?.providerIds.includes('apple.com')) {
+      if (hasApple) {
         const reauth = await nativeAppleSignIn();
         appleAuthCode = reauth.authorizationCode;
         await iosSignInWithAppleCredential(reauth.idToken, reauth.rawNonce);
+      } else if (hasGoogle) {
+        const reauth = await nativeGoogleSignIn();
+        await iosSignInWithGoogleCredential(reauth.idToken);
+      } else if (hasPassword && user?.email) {
+        await iosSignInEmail(user.email, deletePassword);
       }
+
       const token = await getIosIdToken();
-      if (token) {
-        await deleteUserAccountServer({ idToken: token, appleAuthCode });
+      if (!token) {
+        setErr(isAr ? 'تعذر التحقق من الجلسة الحالية. أعد تسجيل الدخول وحاول مجدداً.' : 'Unable to verify session. Please sign in again.');
+        return;
       }
+
+      const delRes = await deleteUserAccountServer({ idToken: token, appleAuthCode });
+      if (!delRes.ok) {
+        setErr(
+          delRes.error ||
+            (isAr ? 'تعذر إكمال حذف الحساب على الخادم. حاول مجدداً.' : 'Unable to complete account deletion on server. Please retry.')
+        );
+        return;
+      }
+
       await iosDeleteCurrentFirebaseUser().catch(() => {});
       await iosSignOut();
+      setDeleteConfirmOpen(false);
+      setDeletePassword('');
       setMsg(isAr ? 'تم حذف الحساب نهائياً.' : 'Account permanently deleted.');
     } catch {
       setErr(isAr ? 'تعذر إكمال حذف الحساب. أعد تسجيل الدخول وحاول مجدداً.' : 'Unable to delete account. Please sign in again and retry.');
@@ -247,6 +286,42 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <span>{isAr ? 'حذف الحساب' : 'Delete Account'}</span>
               </button>
             </div>
+            {deleteConfirmOpen && (
+              <div className="p-3 rounded-2xl bg-rose-500/8 border border-rose-500/30 space-y-2">
+                <div className="text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                  {isAr ? 'أدخل كلمة المرور لتأكيد الحذف النهائي:' : 'Enter your password to confirm permanent deletion:'}
+                </div>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder={isAr ? 'كلمة المرور' : 'Password'}
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#0B0E11] border border-rose-500/30 text-xs"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleDeleteAccount()}
+                    className="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-black"
+                  >
+                    {isAr ? 'تأكيد الحذف النهائي' : 'Confirm Delete'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setDeleteConfirmOpen(false);
+                      setDeletePassword('');
+                    }}
+                    className="px-3 py-2 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-bold"
+                  >
+                    {isAr ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-2.5">

@@ -65,7 +65,7 @@ if ENV['INCLUDE_WIDGET'] == '1'
 
   widget_target = project.targets.find { |t| t.name == widget_name }
   unless widget_target
-    widget_target = project.new_target(:app_extension, widget_name, :ios, '17.0')
+    widget_target = project.new_target(:app_extension, widget_name, :ios, '16.0')
     puts "[configure_native] Created target #{widget_name}"
   end
 
@@ -98,7 +98,7 @@ if ENV['INCLUDE_WIDGET'] == '1'
     cfg.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.goldpulselive.live.widgets'
     cfg.build_settings['INFOPLIST_FILE'] = "#{widget_name}/Info.plist"
     cfg.build_settings['CODE_SIGN_ENTITLEMENTS'] = "#{widget_name}/GoldPulseWidgets.entitlements"
-    cfg.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '17.0'
+    cfg.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '16.0'
     cfg.build_settings['SWIFT_VERSION'] = '5.0'
     cfg.build_settings['TARGETED_DEVICE_FAMILY'] = '1,2'
     cfg.build_settings['SKIP_INSTALL'] = 'YES'

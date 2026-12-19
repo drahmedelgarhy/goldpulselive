@@ -2,10 +2,6 @@ import UIKit
 import Capacitor
 
 class MainViewController: CAPBridgeViewController {
-    override var preferredStatusBarStyle: UIStatusBarStyle {
-        return .lightContent
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 11.0/255.0, green: 14.0/255.0, blue: 20.0/255.0, alpha: 1.0)

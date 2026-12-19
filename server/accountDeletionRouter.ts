@@ -17,6 +17,7 @@ import {
   type FirebaseAdminDeletionResult,
 } from './firebaseAdminDeletionService';
 import { purgeOrAnonymizeUserSaghaData } from './sagha';
+import { revokeAppleTokens } from './appleSignInRevoke';
 
 export const accountDeletionRouter = Router();
 
@@ -864,7 +865,9 @@ accountDeletionRouter.post('/delete-with-firebase', async (req: Request, res: Re
     if (
       !verified.emailVerified &&
       verified.signInProvider !== 'google.com' &&
-      verified.signInProvider !== 'emailLink'
+      verified.signInProvider !== 'emailLink' &&
+      verified.signInProvider !== 'apple.com' &&
+      verified.signInProvider !== 'password'
     ) {
       return res.status(403).json({
         success: false,
@@ -872,6 +875,21 @@ accountDeletionRouter.post('/delete-with-firebase', async (req: Request, res: Re
         error:
           'يرجى تأكيد ملكية بريدك الإلكتروني أولاً عبر رابط التفعيل المرسل من Firebase Authentication ثم إعادة المحاولة.',
       });
+    }
+
+    const appleAuthCode =
+      typeof body.appleAuthorizationCode === 'string' && body.appleAuthorizationCode.trim()
+        ? body.appleAuthorizationCode.trim()
+        : '';
+    if (appleAuthCode) {
+      try {
+        const rev = await revokeAppleTokens(appleAuthCode);
+        if (!rev.revoked) {
+          console.warn('[accountDeletion] Apple token revoke skipped/failed:', rev.reason, rev.status ?? '');
+        }
+      } catch (revErr: any) {
+        console.warn('[accountDeletion] Apple token revoke exception:', revErr?.message || revErr);
+      }
     }
 
     const matchedUser =
@@ -915,6 +933,7 @@ accountDeletionRouter.post('/delete-with-firebase', async (req: Request, res: Re
       firestoreDeletedDocs?: number;
     };
 
+    let requiresClientFirebaseDelete = false;
     if (fbDel.status === 'unconfigured') {
       if (body.clientDeletedFirebaseAuth === true) {
         firebaseAuthSummary = {
@@ -925,13 +944,14 @@ accountDeletionRouter.post('/delete-with-firebase', async (req: Request, res: Re
           firestoreDeletedDocs: Number(body.clientFirestoreDeletedDocs || 0),
         };
       } else {
-        return res.status(503).json({
-          success: false,
-          code: 'firebase_admin_credentials_required',
-          requiresClientFirebaseDelete: true,
-          error:
-            'يتطلب حذف الحساب عبر الخادم تفعيل صلاحيات Firebase Admin SDK (FIREBASE_SERVICE_ACCOUNT_JSON) أو إتمام الحذف المباشر عبر جلسة Firebase على العميل.',
-        });
+        requiresClientFirebaseDelete = true;
+        firebaseAuthSummary = {
+          status: 'pending_client_delete',
+          mode: 'client_verified',
+          resolvedUids: [verified.uid],
+          tokensRevoked: false,
+          firestoreDeletedDocs: 0,
+        };
       }
     } else {
       firebaseAuthSummary = {
@@ -961,6 +981,7 @@ accountDeletionRouter.post('/delete-with-firebase', async (req: Request, res: Re
       return res.json({
         success: true,
         deleted: true,
+        requiresClientFirebaseDelete,
         status: 'completed',
         requestId: result.requestId,
         firebaseAuth: firebaseAuthSummary,
@@ -976,12 +997,25 @@ accountDeletionRouter.post('/delete-with-firebase', async (req: Request, res: Re
       });
     }
 
-    if (fbDeletedNow) {
+    if (fbDeletedNow || requiresClientFirebaseDelete) {
       const nowIso = new Date().toISOString();
       const requestId = `DEL-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
       const anonymizedRef = createAnonymizedRef(verified.uid || verified.email || 'firebase_user');
-      const purgedStores = ['firebase_auth'];
+      const purgedStores = fbDeletedNow ? ['firebase_auth'] : ['alerts_pending_client_auth_delete'];
       if (fsDeletedCount > 0) purgedStores.push('firestore');
+
+      for (const listener of accountDeletedListeners) {
+        try {
+          listener({
+            userId: '',
+            email: verified.email || '',
+            firebaseUid: verified.uid,
+            anonymizedRef,
+          });
+        } catch (lErr: any) {
+          console.warn('[accountDeletion] listener error:', lErr?.message || lErr);
+        }
+      }
 
       appendDeletionAudit({
         requestId,
@@ -999,6 +1033,7 @@ accountDeletionRouter.post('/delete-with-firebase', async (req: Request, res: Re
       return res.json({
         success: true,
         deleted: true,
+        requiresClientFirebaseDelete,
         status: 'completed',
         requestId,
         firebaseAuth: firebaseAuthSummary,

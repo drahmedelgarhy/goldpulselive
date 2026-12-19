@@ -26,6 +26,9 @@ import { logAuthDiagnostic } from './server/authDiagnosticsLogger';
 import { isAdminRole, isFullAdminRole, isAuthorizedAdminUser, sanitizeUser, serverAuthService, verifyAuthToken } from './server/authService';
 import { usersRouter } from './server/usersRouter';
 import { accountDeletionRouter, onAccountPermanentlyDeleted } from './server/accountDeletionRouter';
+import { alertsRouter } from './server/alerts/alertsRouter';
+import { purgeAlertsForUser } from './server/alerts/alertsDb';
+import { startAlertsEngine } from './server/alerts/alertsEngine';
 import { createPortfolioRouter, purgeUserPortfolio, getAggregatePortfolioStats } from './server/portfolioRouter';
 import { createUserDataRouter } from './server/userDataRouter';
 import {
@@ -433,6 +436,7 @@ app.use('/api/email-center', createRateLimiter({ windowMs: 5 * 60 * 1000, max: 2
 app.use('/api/analytics/collect', createRateLimiter({ windowMs: 60 * 1000, max: 120, name: 'analytics-collect' }));
 app.use('/api/analytics/articles/view', createRateLimiter({ windowMs: 60 * 1000, max: 90, name: 'article-analytics-view' }));
 app.use('/api/analytics/articles/engagement', createRateLimiter({ windowMs: 60 * 1000, max: 180, name: 'article-analytics-engagement' }));
+app.use('/api/alerts', createRateLimiter({ windowMs: 5 * 60 * 1000, max: 120, name: 'alerts' }), alertsRouter);
 app.use('/api/alerts/notify', createRateLimiter({ windowMs: 5 * 60 * 1000, max: 30, name: 'alerts-notify' }));
 app.use('/api/push/subscribe', createRateLimiter({ windowMs: 5 * 60 * 1000, max: 20, name: 'push-subscribe' }));
 app.use('/api/affiliate/record-click', createRateLimiter({ windowMs: 5 * 60 * 1000, max: 30, name: 'affiliate-click' }));
@@ -9093,6 +9097,11 @@ onAccountPermanentlyDeleted((info) => {
   activePushSubscribers = loadPushSubscribersFromDisk();
   activeNewsletterSubscribers = loadNewsletterSubscribersFromDisk();
   if (info?.userId) {
+    try {
+      purgeAlertsForUser(info.userId);
+    } catch {
+      // Non-blocking alerts purge
+    }
     admobRewardHub.purgeUser(info.userId);
     googlePlayBillingHub.purgeUser(info.userId);
     void purgeUserPortfolio(info.userId);
@@ -9110,6 +9119,13 @@ onAccountPermanentlyDeleted((info) => {
       purgeUserAiExpertData(info.userId);
     } catch {
       // Non-blocking AI Expert conversation & quota purge on account deletion
+    }
+  }
+  if (info?.firebaseUid) {
+    try {
+      purgeAlertsForUser(info.firebaseUid);
+    } catch {
+      // Non-blocking firebase UID alerts purge
     }
   }
 });
@@ -12872,6 +12888,11 @@ async function start() {
       startEditorialScheduler();
     } catch {
       // Non-blocking editorial scheduler startup
+    }
+    try {
+      startAlertsEngine();
+    } catch {
+      // Non-blocking alerts engine startup
     }
     try {
       void initEncyclopediaSubsystem().catch(() => {});
