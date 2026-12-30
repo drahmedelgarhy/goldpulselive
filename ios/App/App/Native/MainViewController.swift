@@ -4,8 +4,10 @@ import Capacitor
 class MainViewController: CAPBridgeViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = UIColor(red: 11.0/255.0, green: 14.0/255.0, blue: 20.0/255.0, alpha: 1.0)
-        webView?.backgroundColor = view.backgroundColor
+        let obsidian = UIColor(red: 5.0/255.0, green: 6.0/255.0, blue: 8.0/255.0, alpha: 1.0)
+        view.backgroundColor = obsidian
+        webView?.backgroundColor = obsidian
+        webView?.scrollView.backgroundColor = obsidian
         webView?.isOpaque = false
     }
 

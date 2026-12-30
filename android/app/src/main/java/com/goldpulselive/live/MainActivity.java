@@ -3,6 +3,7 @@ package com.goldpulselive.live;
 import android.os.Bundle;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.Plugin;
 import java.lang.reflect.Method;
 
 /**
@@ -15,9 +16,35 @@ public class MainActivity extends BridgeActivity {
     private boolean gmsAvailable = false;
 
     @Override
+    @SuppressWarnings("unchecked")
     protected void onCreate(Bundle savedInstanceState) {
+        if (!"appgallery".equalsIgnoreCase(BuildConfig.STORE_CHANNEL)) {
+            for (String clsName : new String[] {
+                "com.goldpulselive.live.ads.GoldPriceAdMobPlugin",
+                "com.goldpulselive.live.billing.GoldPriceBillingPlugin"
+            }) {
+                try {
+                    Class<?> pluginCls = Class.forName(clsName);
+                    if (Plugin.class.isAssignableFrom(pluginCls)) {
+                        registerPlugin((Class<? extends Plugin>) pluginCls);
+                    }
+                } catch (Throwable ignored) {
+                    // Safe no-op on flavors without GMS plugins
+                }
+            }
+        }
         super.onCreate(savedInstanceState);
+        try {
+            getWindow().getDecorView().setBackgroundColor(0xFF050608);
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().setBackgroundColor(0xFF050608);
+            }
+        } catch (Throwable ignored) {
+        }
         this.gmsAvailable = detectGooglePlayServicesSafely();
+        if (this.gmsAvailable) {
+            enableFirebaseAnalyticsSafely();
+        }
         injectNativeChannelMetadata();
     }
 
@@ -40,6 +67,17 @@ public class MainActivity extends BridgeActivity {
             return (result instanceof Integer) && ((Integer) result == 0);
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    private void enableFirebaseAnalyticsSafely() {
+        try {
+            Class<?> faClass = Class.forName("com.google.firebase.analytics.FirebaseAnalytics");
+            Method getInst = faClass.getMethod("getInstance", android.content.Context.class);
+            Object fa = getInst.invoke(null, this);
+            Method setEnabled = faClass.getMethod("setAnalyticsCollectionEnabled", boolean.class);
+            setEnabled.invoke(fa, true);
+        } catch (Throwable ignored) {
         }
     }
 

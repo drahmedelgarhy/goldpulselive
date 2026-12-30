@@ -336,8 +336,9 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
               let overlay = overlayContainer else { return }
         let safeTop = hostView.safeAreaInsets.top
         let safeBottom = hostView.safeAreaInsets.bottom
-        let yStart = max(safeTop, topClipPts)
-        let yEnd = hostView.bounds.height - max(safeBottom, bottomClipPts)
+        let isPadLayout = hostView.bounds.width >= 768.0
+        let yStart = isPadLayout ? max(safeTop, topClipPts) : (safeTop + topClipPts)
+        let yEnd = hostView.bounds.height - (isPadLayout ? max(safeBottom, bottomClipPts) : (safeBottom + max(62.0, bottomClipPts)))
         let height = max(0, yEnd - yStart)
         overlay.frame = CGRect(x: 0, y: yStart, width: hostView.bounds.width, height: height)
     }

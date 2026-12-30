@@ -4,22 +4,28 @@ const config: CapacitorConfig = {
   appId: 'com.goldpulselive.live',
   appName: 'نبض الذهب مباشر',
   webDir: 'dist',
+  backgroundColor: '#050608',
   server: {
     androidScheme: 'https',
     iosScheme: 'https',
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 1400,
+      launchShowDuration: 1100,
       launchAutoHide: true,
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#050608',
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
     },
+    SystemBars: {
+      insetsHandling: 'css',
+      style: 'DARK',
+      hidden: false,
+    },
     StatusBar: {
-      overlaysWebView: false,
-      style: 'LIGHT',
-      backgroundColor: '#FFFFFF',
+      overlaysWebView: true,
+      style: 'DARK',
+      backgroundColor: '#050608',
     },
   },
 };

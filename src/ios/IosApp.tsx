@@ -154,7 +154,14 @@ function IosShell() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const useLightText = !onboarded || theme === 'dark';
-    void StatusBar.setStyle({ style: useLightText ? Style.Dark : Style.Light }).catch(() => {});
+    const platform = Capacitor.getPlatform();
+    if (platform === 'ios') {
+      void StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
+      void StatusBar.setStyle({ style: useLightText ? Style.Dark : Style.Light }).catch(() => {});
+    } else if (platform === 'android') {
+      void StatusBar.setBackgroundColor({ color: useLightText ? '#050608' : '#F7F6F2' }).catch(() => {});
+      void StatusBar.setStyle({ style: useLightText ? Style.Dark : Style.Light }).catch(() => {});
+    }
   }, [onboarded, theme]);
 
   useEffect(() => {
@@ -433,7 +440,13 @@ function IosShell() {
       className="min-h-[100dvh] bg-[#F7F6F2] dark:bg-[#050608] text-[#131722] dark:text-[#F8FAFC] flex flex-col md:flex-row"
     >
       {/* Tablet / iPad Sidebar (>= 768px) */}
-      <aside className="hidden md:flex md:w-60 md:flex-col md:shrink-0 md:border-e md:border-[#E5E7EB] dark:md:border-[#D4AF37]/20 bg-white dark:bg-[#0A0C11] px-3.5 py-5 justify-between sticky top-0 h-[100dvh]">
+      <aside
+        style={{
+          paddingTop: 'max(20px, calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 10px))',
+          paddingBottom: 'max(20px, calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 10px))',
+        }}
+        className="hidden md:flex md:w-60 md:flex-col md:shrink-0 md:border-e md:border-[#E5E7EB] dark:md:border-[#D4AF37]/20 bg-white dark:bg-[#0A0C11] px-3.5 justify-between sticky top-0 h-[100dvh]"
+      >
         <div className="space-y-6">
           <div className="flex items-center gap-3 px-2">
             <img
@@ -493,7 +506,12 @@ function IosShell() {
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Concept 1 Obsidian OLED Mobile Header */}
-        <header className="sticky top-0 z-20 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2.5 bg-[#F7F6F2]/92 dark:bg-[#050608]/92 backdrop-blur-xl border-b border-black/5 dark:border-[#D4AF37]/15 flex items-center justify-between gap-2 md:hidden">
+        <header
+          style={{
+            paddingTop: 'max(10px, calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 6px))',
+          }}
+          className="sticky top-0 z-20 px-4 pb-2.5 bg-[#F7F6F2]/95 dark:bg-[#050608]/95 backdrop-blur-xl border-b border-black/5 dark:border-[#D4AF37]/15 flex items-center justify-between gap-2 md:hidden"
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="/brand/goldpulselive-emblem.png"
@@ -560,7 +578,7 @@ function IosShell() {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-4xl mx-auto px-3.5 pt-3 pb-[calc(82px+env(safe-area-inset-bottom))] md:pb-8">
+        <main className="flex-1 w-full max-w-4xl mx-auto px-3.5 pt-3 md:pt-[max(14px,calc(env(safe-area-inset-top,0px)+8px))] pb-[calc(82px+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] md:pb-8">
           {tab === 'prices' && (
             <PricesScreen
               lang={lang}
@@ -642,7 +660,12 @@ function IosShell() {
         />
 
         {/* Concept 1 Obsidian OLED Bottom Navigation Bar */}
-        <nav className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 dark:bg-[#0A0C11]/95 backdrop-blur-xl border-t border-black/8 dark:border-[#D4AF37]/20 pb-[env(safe-area-inset-bottom)]">
+        <nav
+          style={{
+            paddingBottom: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))',
+          }}
+          className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 dark:bg-[#0A0C11]/95 backdrop-blur-xl border-t border-black/8 dark:border-[#D4AF37]/20"
+        >
           <div className="grid grid-cols-5 h-[62px]">
             {navItems.map((item) => {
               const Icon = item.icon;

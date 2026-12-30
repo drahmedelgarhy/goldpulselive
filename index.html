@@ -66,13 +66,17 @@
       })();
     </script>
     <script>
-      /* Pure White & Radiant Gold Default Theme Boot */
+      /* Pure White Web Default / Obsidian OLED Native App Boot */
       (function () {
         try {
-          var key = 'goldpulselive_theme_preference';
+          var isCapNative = Boolean(
+            (typeof window !== 'undefined' && window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
+            (typeof location !== 'undefined' && (location.protocol === 'capacitor:' || (location.hostname === 'localhost' && !location.port)))
+          );
+          var key = isCapNative ? 'gp_ios_theme_v2' : 'goldpulselive_theme_preference';
           var pref = localStorage.getItem(key);
           if (pref !== 'light' && pref !== 'dark' && pref !== 'auto') {
-            pref = 'light';
+            pref = isCapNative ? 'dark' : 'light';
           }
           var resolved = pref === 'dark' ? 'dark' : 'light';
           var root = document.documentElement;
@@ -80,10 +84,11 @@
           root.classList.add(resolved);
           root.dataset.theme = resolved;
           root.dataset.themePreference = pref;
+          if (isCapNative) root.dataset.nativeShell = '1';
           root.style.colorScheme = resolved;
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) {
-            meta.setAttribute('content', resolved === 'light' ? '#FFFFFF' : '#12100C');
+            meta.setAttribute('content', resolved === 'light' ? '#FFFFFF' : (isCapNative ? '#050608' : '#12100C'));
           }
         } catch (_) {
           document.documentElement.classList.remove('dark');
@@ -218,6 +223,10 @@
       html, body, #root { margin: 0; padding: 0; min-height: 100%; background-color: #FFFFFF; color: #141416; color-scheme: light; }
       html.light, html.light body { background-color: #FFFFFF; color: #141416; color-scheme: light; }
       html.dark, html.dark body { background-color: #12100C; color: #FAF6EC; color-scheme: dark; }
+      html[data-native-shell="1"].dark, html[data-native-shell="1"].dark body, html[data-native-shell="1"].dark #root, html[data-native-shell="1"].dark #gp-boot-splash { background-color: #050608 !important; color: #F8FAFC !important; }
+      html[data-native-shell="1"].dark #gp-boot-emblem-box { background: #0C0F16 !important; border-color: rgba(212,175,55,0.45) !important; }
+      html[data-native-shell="1"].dark #gp-boot-title { color: #F8FAFC !important; }
+      html[data-native-shell="1"].dark #gp-boot-sub { color: #94A3B8 !important; }
       @keyframes gpBootSlide { 0% { transform: translateX(-100%); } 100% { transform: translateX(220%); } }
     </style>
     <meta name="description" content="نبض الذهب مباشر (goldpulselive.com): سعر الذهب لحظة بلحظة في مصر والسعودية والإمارات والعالم لعيارات 24 و21 و18، الجنيه الذهب، السبائك، دولار الصاغة والفجوة السعرية، الفضة، الفوركس، البيتكوين، والمحفظة الذهبية الحية — متاح على الويب وApp Store وGoogle Play." />
@@ -266,15 +275,15 @@
   <body class="bg-[var(--bg-primary)] text-[var(--text-primary)] antialiased selection:bg-[#D4AF37]/25 selection:text-[#141416]">
     <!--GP_SSR_INIT_SLOT-->
     <div id="root"><!--GP_SSR_ROOT_START-->
-      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#FFFFFF;color:#141416;font-family:'Tajawal','Cairo',system-ui,sans-serif;padding:24px;text-align:center;box-sizing:border-box;">
-        <div style="width:68px;height:68px;border-radius:22px;border:1.5px solid rgba(212,175,55,0.45);background:linear-gradient(145deg,#FFFFFF,#FFFDF5,#FBF2D5);box-shadow:0 10px 30px rgba(212,175,55,0.18);display:flex;align-items:center;justify-content:center;padding:8px;">
-          <img src="/brand/goldpulselive-emblem.svg" alt="نبض الذهب مباشر" width="50" height="50" style="width:50px;height:50px;object-fit:contain;" />
+      <div id="gp-boot-splash" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#FFFFFF;color:#141416;font-family:'Tajawal','Cairo',system-ui,sans-serif;padding:24px;text-align:center;box-sizing:border-box;">
+        <div id="gp-boot-emblem-box" style="width:68px;height:68px;border-radius:22px;border:1.5px solid rgba(212,175,55,0.45);background:linear-gradient(145deg,#FFFFFF,#FFFDF5,#FBF2D5);box-shadow:0 10px 30px rgba(212,175,55,0.18);display:flex;align-items:center;justify-content:center;padding:4px;overflow:hidden;">
+          <img src="/brand/goldpulselive-emblem.png" alt="نبض الذهب مباشر" width="60" height="60" style="width:60px;height:60px;border-radius:18px;object-fit:cover;" />
         </div>
-        <div style="font-size:17px;font-weight:800;color:#141416;">نبض الذهب مباشر — GoldPulse Live</div>
-        <div style="width:160px;height:3.5px;border-radius:999px;background:#F4EBD0;overflow:hidden;">
+        <div id="gp-boot-title" style="font-size:17px;font-weight:800;color:#141416;">نبض الذهب مباشر — GoldPulse Live</div>
+        <div style="width:160px;height:3.5px;border-radius:999px;background:rgba(212,175,55,0.18);overflow:hidden;">
           <div style="width:45%;height:100%;border-radius:999px;background:linear-gradient(90deg,#B8860B,#F1CF66,#D4AF37);animation:gpBootSlide 1.3s ease-in-out infinite;"></div>
         </div>
-        <div style="font-size:13px;color:#6E634C;font-weight:500;">جارٍ تحميل أسعار الذهب المباشرة في مصر والسعودية والإمارات...</div>
+        <div id="gp-boot-sub" style="font-size:13px;color:#6E634C;font-weight:500;">جارٍ تحميل أسعار الذهب المباشرة في مصر والسعودية والإمارات...</div>
         <div id="gp-boot-slow-hint" style="display:none;flex-direction:column;align-items:center;gap:10px;margin-top:8px;">
           <div style="font-size:12px;color:#9A6B0E;">ما زال التحميل جارياً — اضغط لإعادة المحاولة إذا كان الاتصال بطيئاً</div>
           <button type="button" onclick="window.location.reload()" style="padding:9px 20px;border-radius:999px;border:1px solid #D4AF37;background:#FFFDF6;color:#7A580A;font-weight:700;font-size:12px;cursor:pointer;">إعادة المحاولة / Retry</button>

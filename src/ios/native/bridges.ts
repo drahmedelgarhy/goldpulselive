@@ -279,7 +279,7 @@ export async function restoreIosAdFreePurchases(firebaseIdToken?: string): Promi
 // AdMob Multi-Slot Coordinator Bridge (App Open + 35s Interstitial + 2-3 Native)
 // ============================================================================
 
-const registeredElements = new Map<string, { el: HTMLElement; priority: number }>();
+const registeredElements = new Map<string, { el: HTMLElement; priority: number; targetHeight: number }>();
 const slotFillStates = new Map<string, boolean>();
 const slotFillListeners = new Set<() => void>();
 let nativeLoadListenerBound = false;
@@ -336,9 +336,14 @@ export async function iosNotifyTabSwitch(tabId = 'tab'): Promise<void> {
   }
 }
 
-export function registerIosNativeSlotElement(slotKey: string, el: HTMLElement, priority: number): () => void {
+export function registerIosNativeSlotElement(
+  slotKey: string,
+  el: HTMLElement,
+  priority: number,
+  targetHeight = 144
+): () => void {
   ensureNativeAdLoadListener();
-  registeredElements.set(slotKey, { el, priority });
+  registeredElements.set(slotKey, { el, priority, targetHeight });
   scheduleIosNativeSlotSync();
   return () => {
     registeredElements.delete(slotKey);
@@ -363,15 +368,16 @@ export function scheduleIosNativeSlotSync(): void {
     const scrollX = window.scrollX || window.pageXOffset || 0;
     const isIpadLayout = window.innerWidth >= 768;
 
-    const descriptors: IosNativeSlotDescriptor[] = entries.map(([slotKey, { el }]) => {
+    const descriptors: IosNativeSlotDescriptor[] = entries.map(([slotKey, { el, targetHeight }]) => {
       const rect = el.getBoundingClientRect();
+      const isFilled = slotFillStates.get(slotKey) === true;
       return {
         slotKey,
         docX: Math.max(8, rect.left + scrollX),
         docY: Math.max(0, rect.top + scrollY),
         width: Math.max(260, rect.width),
-        height: Math.max(136, rect.height),
-        visible: rect.width > 40 && rect.height > 40,
+        height: Math.max(136, isFilled && rect.height >= 136 ? rect.height : targetHeight),
+        visible: isFilled && rect.width > 40 && rect.height > 40,
       };
     });
 

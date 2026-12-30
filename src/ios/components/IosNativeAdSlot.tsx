@@ -25,6 +25,7 @@ export const IosNativeAdSlot: React.FC<IosNativeAdSlotProps> = ({
   const [adFree, setAdFree] = useState<boolean>(() => getIosAdFreeCached());
   const [fillState, setFillState] = useState<boolean | undefined>(() => getIosSlotFillState(slotKey));
   const extAdapter = getExternalMobileShellAdapter();
+  const heightPx = variant === 'full' ? 248 : 144;
 
   useEffect(() => subscribeIosAdFree(setAdFree), []);
   useEffect(
@@ -39,7 +40,7 @@ export const IosNativeAdSlot: React.FC<IosNativeAdSlotProps> = ({
     if (!isNativeIos() || adFree || fillState === false) return;
     const el = containerRef.current;
     if (!el) return;
-    const unregister = registerIosNativeSlotElement(slotKey, el, priority);
+    const unregister = registerIosNativeSlotElement(slotKey, el, priority, heightPx);
     const ro =
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => scheduleIosNativeSlotSync())
@@ -51,7 +52,7 @@ export const IosNativeAdSlot: React.FC<IosNativeAdSlotProps> = ({
       window.removeEventListener('resize', scheduleIosNativeSlotSync);
       unregister();
     };
-  }, [slotKey, priority, adFree, fillState]);
+  }, [slotKey, priority, adFree, fillState, heightPx]);
 
   if (adFree) {
     return null;
@@ -65,13 +66,20 @@ export const IosNativeAdSlot: React.FC<IosNativeAdSlotProps> = ({
     return null;
   }
 
-  const heightPx = variant === 'full' ? 248 : 144;
+  const isFilled = fillState === true;
 
   return (
     <div
       ref={containerRef}
-      style={{ height: `${heightPx}px`, minHeight: `${heightPx}px` }}
-      className="w-full rounded-2xl bg-white/70 dark:bg-[#10131B]/80 border border-[#E5E7EB]/70 dark:border-[#D4AF37]/20 overflow-hidden"
+      style={{
+        height: isFilled ? `${heightPx}px` : '0px',
+        minHeight: isFilled ? `${heightPx}px` : '0px',
+      }}
+      className={
+        isFilled
+          ? 'w-full rounded-2xl bg-white/70 dark:bg-[#10131B]/80 border border-[#E5E7EB]/70 dark:border-[#D4AF37]/20 overflow-hidden transition-[height] duration-200'
+          : 'w-full !m-0 !p-0 border-0 h-0 overflow-hidden opacity-0 pointer-events-none'
+      }
       aria-hidden="true"
     />
   );

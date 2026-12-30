@@ -29,8 +29,10 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className="min-h-[100dvh] px-5 pt-[max(24px,env(safe-area-inset-top))] pb-[max(28px,env(safe-area-inset-bottom))] bg-[#050608] text-[#F8FAFC] flex flex-col justify-between"
+      className="min-h-[100dvh] px-5 bg-[#050608] text-[#F8FAFC] flex flex-col justify-between"
       style={{
+        paddingTop: 'max(20px, calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 12px))',
+        paddingBottom: 'max(24px, calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 14px))',
         backgroundImage: 'radial-gradient(ellipse at 50% 0%, rgba(212,175,55,0.16) 0%, rgba(5,6,8,0) 45%)',
       }}
     >
