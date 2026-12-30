@@ -18,7 +18,7 @@ app_target = project.targets.find { |t| t.name == 'App' }
 abort('Missing App target') unless app_target
 
 marketing_version = ENV['MARKETING_VERSION'] || '1.0.1'
-build_num = ENV['BUILD_NUM'] || '4'
+build_num = ENV['BUILD_NUM'] || '5'
 
 app_group = project.main_group.find_subpath('App', true)
 native_group = app_group.find_subpath('Native', true)
@@ -71,7 +71,13 @@ def ensure_remote_spm_package(project, repo_url, exact_version)
   existing = project.root_object.package_references.find do |ref|
     ref.respond_to?(:repositoryURL) && ref.repositoryURL == repo_url
   end
-  return existing if existing
+  if existing
+    existing.requirement = {
+      'kind' => 'exactVersion',
+      'version' => exact_version
+    }
+    return existing
+  end
 
   pkg = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
   pkg.repositoryURL = repo_url
@@ -111,7 +117,7 @@ end
 firebase_pkg = ensure_remote_spm_package(
   project,
   'https://github.com/firebase/firebase-ios-sdk.git',
-  '11.8.0'
+  '11.15.0'
 )
 ensure_spm_product_linked(project, app_target, firebase_pkg, 'FirebaseCore')
 ensure_spm_product_linked(project, app_target, firebase_pkg, 'FirebaseAnalytics')
