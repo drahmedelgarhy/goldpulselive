@@ -158,7 +158,7 @@ function IosShell() {
     if (platform === 'ios') {
       void StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
       void StatusBar.setStyle({ style: useLightText ? Style.Dark : Style.Light }).catch(() => {});
-    } else if (platform === 'android') {
+    } else {
       void StatusBar.setBackgroundColor({ color: useLightText ? '#050608' : '#F7F6F2' }).catch(() => {});
       void StatusBar.setStyle({ style: useLightText ? Style.Dark : Style.Light }).catch(() => {});
     }
