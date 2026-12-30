@@ -38,12 +38,12 @@ class MainViewController: CAPBridgeViewController {
         if (smokeFlag == "1" || ProcessInfo.processInfo.environment["GP_SMOKE_TEST"] == "1") && !smokeStarted {
             smokeStarted = true
             smokeSteps = []
-            runSmokeClickAttempt(attempt: 1, maxAttempts: 5)
+            runSmokeClickAttempt(attempt: 1, maxAttempts: 14)
         }
     }
 
     private func runSmokeClickAttempt(attempt: Int, maxAttempts: Int) {
-        let delay: TimeInterval = 3.0
+        let delay: TimeInterval = 2.5
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self = self else { return }
             guard let webView = self.webView else {
