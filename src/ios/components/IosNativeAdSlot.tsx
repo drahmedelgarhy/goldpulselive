@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  getExternalMobileShellAdapter,
   getIosAdFreeCached,
   getIosSlotFillState,
   isNativeIos,
@@ -23,6 +24,7 @@ export const IosNativeAdSlot: React.FC<IosNativeAdSlotProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [adFree, setAdFree] = useState<boolean>(() => getIosAdFreeCached());
   const [fillState, setFillState] = useState<boolean | undefined>(() => getIosSlotFillState(slotKey));
+  const extAdapter = getExternalMobileShellAdapter();
 
   useEffect(() => subscribeIosAdFree(setAdFree), []);
   useEffect(
@@ -51,7 +53,15 @@ export const IosNativeAdSlot: React.FC<IosNativeAdSlotProps> = ({
     };
   }, [slotKey, priority, adFree, fillState]);
 
-  if (!isNativeIos() || adFree || fillState === false) {
+  if (adFree) {
+    return null;
+  }
+
+  if (!isNativeIos() && extAdapter?.renderNativeAdSlot) {
+    return <>{extAdapter.renderNativeAdSlot(slotKey, variant, priority) as React.ReactNode}</>;
+  }
+
+  if (!isNativeIos() || fillState === false) {
     return null;
   }
 
@@ -61,7 +71,7 @@ export const IosNativeAdSlot: React.FC<IosNativeAdSlotProps> = ({
     <div
       ref={containerRef}
       style={{ height: `${heightPx}px`, minHeight: `${heightPx}px` }}
-      className="w-full rounded-[18px] bg-white/60 dark:bg-[#151921]/60 border border-[#E5E7EB]/70 dark:border-white/8 overflow-hidden"
+      className="w-full rounded-2xl bg-white/70 dark:bg-[#10131B]/80 border border-[#E5E7EB]/70 dark:border-[#D4AF37]/20 overflow-hidden"
       aria-hidden="true"
     />
   );

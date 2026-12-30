@@ -10,7 +10,7 @@ import type {
 
 const KEYS = {
   lang: 'gp_ios_lang',
-  theme: 'gp_ios_theme',
+  theme: 'gp_ios_theme_v2',
   country: 'gp_ios_country',
   karat: 'gp_ios_karat',
   onboarded: 'gp_ios_onboarded',
@@ -59,7 +59,7 @@ export const iosStore = {
   getLang: (): IosLang => (readStr(KEYS.lang, 'ar') === 'en' ? 'en' : 'ar'),
   setLang: (v: IosLang) => writeStr(KEYS.lang, v),
 
-  getTheme: (): IosTheme => (readStr(KEYS.theme, 'light') === 'dark' ? 'dark' : 'light'),
+  getTheme: (): IosTheme => (readStr(KEYS.theme, 'dark') === 'light' ? 'light' : 'dark'),
   setTheme: (v: IosTheme) => writeStr(KEYS.theme, v),
 
   getCountry: (): string => readStr(KEYS.country, 'egypt') || 'egypt',

@@ -7,10 +7,14 @@ body,
   margin: 0;
   padding: 0;
   min-height: 100dvh;
+  font-family: 'Tajawal', 'Cairo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: contain;
 }
 
-.tabular-nums {
+.tabular-nums,
+.gp-num {
+  font-family: 'Plus Jakarta Sans', 'Cairo', -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }

@@ -29,19 +29,22 @@ export const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className="min-h-[100dvh] px-5 pt-[max(24px,env(safe-area-inset-top))] pb-[max(28px,env(safe-area-inset-bottom))] bg-gradient-to-b from-[#0B0E11] via-[#12161E] to-[#0B0E11] text-[#F1F4F9] flex flex-col justify-between"
+      className="min-h-[100dvh] px-5 pt-[max(24px,env(safe-area-inset-top))] pb-[max(28px,env(safe-area-inset-bottom))] bg-[#050608] text-[#F8FAFC] flex flex-col justify-between"
+      style={{
+        backgroundImage: 'radial-gradient(ellipse at 50% 0%, rgba(212,175,55,0.16) 0%, rgba(5,6,8,0) 45%)',
+      }}
     >
       <div className="max-w-lg mx-auto w-full space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <img
-              src="/brand/goldpulselive-emblem.svg"
+              src="/brand/goldpulselive-emblem.png"
               alt="GoldPulse Live"
-              className="w-10 h-10 rounded-xl border border-[#D4AF37]/40 bg-black p-1"
+              className="w-11 h-11 rounded-2xl border border-[#E5B94C]/55 shadow-[0_4px_16px_rgba(212,175,55,0.25)] object-cover"
             />
             <div>
-              <div className="text-base font-extrabold">{isAr ? 'نبض الذهب مباشر' : 'GoldPulse Live'}</div>
-              <div className="text-[11px] text-[#9CA3AF]">{isAr ? 'أسعار لحظية بدون تعقيد' : 'Live Spot Gold Prices'}</div>
+              <div className="text-base font-black">{isAr ? 'نبض الذهب مباشر' : 'GoldPulse Live'}</div>
+              <div className="text-[11px] font-bold text-[#D4AF37]">{isAr ? 'أسعار لحظية بالثانية' : 'Live Spot Gold Prices'}</div>
             </div>
           </div>
 

@@ -1,7 +1,7 @@
 import React, { Component, useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Bell, Briefcase, Calculator, Coins, Crown, RefreshCw, Settings } from 'lucide-react';
+import { Bell, Briefcase, Calculator, Crown, MoreHorizontal, Plus, RefreshCw, TrendingUp } from 'lucide-react';
 import {
   fetchBtcSpot,
   fetchCountryGold,
@@ -16,6 +16,7 @@ import { IosAdFreePaywallModal } from './components/IosAdFreePaywallModal';
 import {
   authenticateBiometric,
   checkBiometry,
+  getExternalMobileShellAdapter,
   getIosAdFreeCached,
   iosLogScreen,
   iosNotifyOnboardingComplete,
@@ -72,9 +73,9 @@ class IosErrorBoundary extends Component<
       return (
         <div
           dir={ar ? 'rtl' : 'ltr'}
-          className="min-h-[100dvh] flex flex-col items-center justify-center p-6 text-center bg-[#0B0E11] text-white space-y-4"
+          className="min-h-[100dvh] flex flex-col items-center justify-center p-6 text-center bg-[#050608] text-white space-y-4"
         >
-          <img src="/brand/goldpulselive-emblem.svg" alt="GoldPulse Live" className="w-16 h-16" />
+          <img src="/brand/goldpulselive-emblem.png" alt="GoldPulse Live" className="w-16 h-16 rounded-2xl border border-[#D4AF37]/50" />
           <div className="text-lg font-black">
             {ar ? 'تعذر عرض الصفحة مؤقتاً' : 'Temporarily unable to load view'}
           </div>
@@ -84,7 +85,7 @@ class IosErrorBoundary extends Component<
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-6 py-3 rounded-2xl bg-[#D4AF37] text-[#110D03] text-sm font-black inline-flex items-center gap-2"
+            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#F5D77F] via-[#D4AF37] to-[#A67C1E] text-[#0B0802] text-sm font-black inline-flex items-center gap-2"
           >
             <RefreshCw className="w-4 h-4" />
             <span>{ar ? 'إعادة المحاولة' : 'Retry'}</span>
@@ -105,6 +106,9 @@ function IosShell() {
   const [faceIdEnabled, setFaceIdEnabled] = useState<boolean>(() => iosStore.isFaceIdEnabled());
   const [deviceId, setDeviceId] = useState<string | null>(() => iosStore.getDeviceId());
   const [tab, setTab] = useState<IosTab>('prices');
+  const [calcInitialMode, setCalcInitialMode] = useState<'gram' | 'bullion' | 'zakat'>('gram');
+  const [countryPickerOpen, setCountryPickerOpen] = useState(false);
+  const [portfolioAddTrigger, setPortfolioAddTrigger] = useState(0);
   const [user, setUser] = useState<IosAuthUser | null>(null);
 
   const [metals, setMetals] = useState<MetalsSnapshot | null>(() => iosStore.getCachedMetals());
@@ -124,6 +128,15 @@ function IosShell() {
   const [paywallOpen, setPaywallOpen] = useState<boolean>(false);
 
   const isAr = lang === 'ar';
+  const isDark = theme === 'dark';
+
+  const handleOpenPaywall = useCallback(() => {
+    const ext = getExternalMobileShellAdapter();
+    if (ext?.onOpenPaywallOverride && ext.onOpenPaywallOverride()) {
+      return;
+    }
+    setPaywallOpen(true);
+  }, []);
 
   useEffect(() => subscribeIosAdFree(setAdFree), []);
 
@@ -134,6 +147,7 @@ function IosShell() {
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
     root.dataset.theme = theme;
+    root.style.colorScheme = theme;
     setIosAdEnvironment(theme, isAr);
   }, [lang, theme, isAr]);
 
@@ -162,7 +176,7 @@ function IosShell() {
 
   useEffect(() => {
     if (!onboarded) return;
-    void iosLogScreen(`ios_${tab}_${countrySlug}`, 'IosShell');
+    void iosLogScreen(`mobile_${tab}_${countrySlug}`, 'IosShell');
   }, [onboarded, tab, countrySlug]);
 
   useEffect(() => {
@@ -288,6 +302,7 @@ function IosShell() {
   const handleSelectCountry = (slug: string) => {
     setCountrySlug(slug);
     iosStore.setCountry(slug);
+    setCountryPickerOpen(false);
     const cached = slug === 'egypt' ? null : iosStore.getCachedCountry(slug);
     if (cached) setCountryGold(cached);
     void syncWidgetSelection(slug, favoriteKarat, lang);
@@ -331,6 +346,14 @@ function IosShell() {
     iosStore.setPortfolio(items);
   };
 
+  const switchTab = (nextTab: IosTab, calcMode?: 'gram' | 'bullion' | 'zakat') => {
+    if (calcMode) setCalcInitialMode(calcMode);
+    setTab(nextTab);
+    void iosNotifyTabSwitch(nextTab);
+    void triggerHaptic('light');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   if (!onboarded) {
     return (
       <OnboardingScreen
@@ -353,33 +376,81 @@ function IosShell() {
     );
   }
 
+  // Exact Concept 1 Tab Bar Order: الأسعار | المحفظة | الحاسبة | التنبيهات | المزيد
   const navItems: Array<{ id: IosTab; ar: string; en: string; icon: React.FC<{ className?: string }> }> = [
-    { id: 'prices', ar: 'الأسعار', en: 'Prices', icon: Coins },
-    { id: 'calculators', ar: 'الحاسبات', en: 'Calc', icon: Calculator },
+    { id: 'prices', ar: 'الأسعار', en: 'Prices', icon: TrendingUp },
     { id: 'portfolio', ar: 'المحفظة', en: 'Portfolio', icon: Briefcase },
+    { id: 'calculators', ar: 'الحاسبة', en: 'Calc', icon: Calculator },
     { id: 'alerts', ar: 'التنبيهات', en: 'Alerts', icon: Bell },
-    { id: 'settings', ar: 'الإعدادات', en: 'Settings', icon: Settings },
+    { id: 'settings', ar: 'المزيد', en: 'More', icon: MoreHorizontal },
   ];
 
   const countryObj = getIosCountry(countrySlug);
 
+  const headerTitle =
+    tab === 'prices'
+      ? isAr
+        ? 'الأسعار المباشرة'
+        : 'Live Gold Prices'
+      : tab === 'portfolio'
+      ? isAr
+        ? 'محفظتي الذهبية'
+        : 'My Gold Portfolio'
+      : tab === 'calculators'
+      ? isAr
+        ? 'الحاسبة والزكاة'
+        : 'Calculator & Zakat'
+      : tab === 'alerts'
+      ? isAr
+        ? 'تنبيهات الأسعار'
+        : 'Price Alerts'
+      : isAr
+      ? 'الإعدادات والمزيد'
+      : 'Settings & More';
+
+  const headerSubtitle =
+    tab === 'portfolio'
+      ? isAr
+        ? `تقييم حي بسوق ${countryObj.nameAr}`
+        : `Live valuation · ${countryObj.nameEn}`
+      : tab === 'calculators'
+      ? isAr
+        ? 'المصنعية والسبائك وزكاة الذهب الحية'
+        : 'Making fee, bullion & live Zakat'
+      : 'GOLDPULSE LIVE';
+
   return (
     <div
       dir={isAr ? 'rtl' : 'ltr'}
-      className="min-h-[100dvh] bg-[#F4F6FA] dark:bg-[#0B0E11] text-[#131722] dark:text-[#F1F4F9] flex flex-col md:flex-row"
+      style={
+        isDark
+          ? {
+              backgroundImage:
+                'radial-gradient(ellipse at 50% 0%, rgba(212,175,55,0.13) 0%, rgba(5,6,8,0) 38%)',
+            }
+          : undefined
+      }
+      className="min-h-[100dvh] bg-[#F7F6F2] dark:bg-[#050608] text-[#131722] dark:text-[#F8FAFC] flex flex-col md:flex-row"
     >
-      {/* iPad Sidebar (>= 768px) */}
-      <aside className="hidden md:flex md:w-56 md:flex-col md:shrink-0 md:border-e md:border-[#E5E7EB] dark:md:border-white/10 bg-white dark:bg-[#11151C] px-3 py-5 justify-between sticky top-0 h-[100dvh]">
+      {/* Tablet / iPad Sidebar (>= 768px) */}
+      <aside className="hidden md:flex md:w-60 md:flex-col md:shrink-0 md:border-e md:border-[#E5E7EB] dark:md:border-[#D4AF37]/20 bg-white dark:bg-[#0A0C11] px-3.5 py-5 justify-between sticky top-0 h-[100dvh]">
         <div className="space-y-6">
-          <div className="flex items-center gap-2.5 px-2">
-            <img src="/brand/goldpulselive-emblem.svg" alt="GoldPulse Live" className="w-9 h-9 rounded-xl bg-black p-1" />
+          <div className="flex items-center gap-3 px-2">
+            <img
+              src="/brand/goldpulselive-emblem.png"
+              alt="GoldPulse Live"
+              className="w-11 h-11 rounded-2xl border border-[#E5B94C]/55 shadow-[0_4px_18px_rgba(212,175,55,0.24)] object-cover"
+            />
             <div>
               <div className="text-sm font-black">{isAr ? 'نبض الذهب مباشر' : 'GoldPulse Live'}</div>
-              <div className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">{countryObj.flag} {isAr ? countryObj.nameAr : countryObj.nameEn}</div>
+              <div className="text-[10.5px] font-bold text-[#9A7418] dark:text-[#D4AF37] flex items-center gap-1.5 mt-0.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981]" />
+                <span>{countryObj.flag} {isAr ? countryObj.nameAr : countryObj.nameEn}</span>
+              </div>
             </div>
           </div>
 
-          <nav className="space-y-1">
+          <nav className="space-y-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -387,15 +458,11 @@ function IosShell() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    setTab(item.id);
-                    void iosNotifyTabSwitch();
-                    void triggerHaptic('light');
-                  }}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-extrabold transition ${
+                  onClick={() => switchTab(item.id)}
+                  className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-extrabold transition ${
                     active
-                      ? 'bg-[#D4AF37]/20 text-[#7A580A] dark:text-[#F3D26B] border border-[#D4AF37]/40'
-                      : 'text-[#64748B] dark:text-[#94A3B8] hover:bg-black/5 dark:hover:bg-white/5 border border-transparent'
+                      ? 'bg-gradient-to-r from-[#F6DC8B] via-[#D4AF37] to-[#A57A14] text-[#0B0802] shadow-[0_4px_14px_rgba(212,175,55,0.28)]'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -406,48 +473,94 @@ function IosShell() {
           </nav>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {!adFree && (
             <button
               type="button"
-              onClick={() => setPaywallOpen(true)}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#C89B2B] via-[#F2D16B] to-[#C89B2B] text-[#110D03] text-xs font-black shadow-sm"
+              onClick={handleOpenPaywall}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-2xl bg-gradient-to-r from-[#F6DC8B] via-[#D4AF37] to-[#A57A14] text-[#0B0802] text-xs font-black shadow-md"
             >
               <Crown className="w-3.5 h-3.5" />
               <span>{isAr ? 'إزالة الإعلانات' : 'Remove Ads'}</span>
             </button>
           )}
-          <div className="px-2 text-[10px] text-[#64748B] dark:text-[#94A3B8]">
-            goldpulselive.com · v1.0.1
+          <div className="px-2 text-[10px] text-[#64748B] dark:text-[#7C8494]">
+            goldpulselive.com · v1.0.2
           </div>
         </div>
       </aside>
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2.5 bg-white/90 dark:bg-[#0B0E11]/90 backdrop-blur-lg border-b border-[#E5E7EB] dark:border-white/10 flex items-center justify-between md:hidden">
-          <div className="flex items-center gap-2">
-            <img src="/brand/goldpulselive-emblem.svg" alt="GoldPulse Live" className="w-7 h-7 rounded-lg bg-black p-0.5" />
-            <span className="text-sm font-black">{isAr ? 'نبض الذهب مباشر' : 'GoldPulse Live'}</span>
+        {/* Concept 1 Obsidian OLED Mobile Header */}
+        <header className="sticky top-0 z-20 px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2.5 bg-[#F7F6F2]/92 dark:bg-[#050608]/92 backdrop-blur-xl border-b border-black/5 dark:border-[#D4AF37]/15 flex items-center justify-between gap-2 md:hidden">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img
+              src="/brand/goldpulselive-emblem.png"
+              alt="GoldPulse Live"
+              className="w-10 h-10 rounded-xl border border-[#E5B94C]/55 shadow-[0_4px_16px_rgba(212,175,55,0.22)] shrink-0 object-cover"
+            />
+            <div className="min-w-0">
+              <div className="text-[17px] font-black leading-tight truncate text-[#131722] dark:text-white">
+                {headerTitle}
+              </div>
+              <div className="text-[10px] font-extrabold tracking-wider text-[#9A7418] dark:text-[#D4AF37] flex items-center gap-1.5 mt-0.5 truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] shadow-[0_0_8px_#10B981] shrink-0" />
+                <span className="truncate">{headerSubtitle}</span>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {!adFree && (
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {!adFree && tab !== 'portfolio' && (
               <button
                 type="button"
-                onClick={() => setPaywallOpen(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D4AF37]/18 border border-[#D4AF37]/45 text-[10.5px] font-black text-[#7A580A] dark:text-[#F3D26B]"
+                onClick={handleOpenPaywall}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/45 text-[10.5px] font-black text-[#85611A] dark:text-[#F5D57A]"
               >
                 <Crown className="w-3 h-3" />
-                <span>{isAr ? 'بدون إعلانات' : 'Ad-Free'}</span>
+                <span>{isAr ? 'بلس' : 'Plus'}</span>
               </button>
             )}
-            <span className="text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
-              {countryObj.flag} {isAr ? countryObj.nameAr : countryObj.nameEn}
-            </span>
+
+            {tab === 'portfolio' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPortfolioAddTrigger((n) => n + 1);
+                  void triggerHaptic('light');
+                }}
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#F6DC8B] via-[#D4AF37] to-[#A57A14] text-[#0B0802] text-xs font-black shadow-[0_4px_14px_rgba(212,175,55,0.28)]"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.6]" />
+                <span>{isAr ? 'إضافة ذهب' : 'Add Gold'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (tab !== 'prices') switchTab('prices');
+                  setCountryPickerOpen((v) => !v);
+                  void triggerHaptic('light');
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-[#10131A] border border-[#E5DEC9] dark:border-[#D4AF37]/35 text-xs font-extrabold text-[#131722] dark:text-[#F5F5F7] shadow-sm"
+              >
+                <img
+                  src={`/assets/flags/${countryObj.iso2}.svg`}
+                  alt={countryObj.iso2}
+                  className="w-4 h-3 rounded-[2px] object-cover"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = 'none';
+                  }}
+                />
+                <span>{isAr ? countryObj.nameAr : countryObj.nameEn}</span>
+                <span className="text-[10px] text-[#9A7418] dark:text-[#D4AF37]">▾</span>
+              </button>
+            )}
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-4xl mx-auto px-4 pt-4 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-8">
+        <main className="flex-1 w-full max-w-4xl mx-auto px-3.5 pt-3 pb-[calc(82px+env(safe-area-inset-bottom))] md:pb-8">
           {tab === 'prices' && (
             <PricesScreen
               lang={lang}
@@ -460,8 +573,11 @@ function IosShell() {
               history={history}
               loading={loading}
               offline={offline}
+              pickerOpen={countryPickerOpen}
+              onTogglePicker={() => setCountryPickerOpen((v) => !v)}
               onRefresh={() => refreshMarket(countrySlug)}
               onSelectCountry={handleSelectCountry}
+              onNavigateTab={switchTab}
             />
           )}
           {tab === 'calculators' && (
@@ -470,6 +586,7 @@ function IosShell() {
               countrySlug={countrySlug}
               egypt={egypt}
               countryGold={countryGold}
+              initialMode={calcInitialMode}
             />
           )}
           {tab === 'portfolio' && (
@@ -481,9 +598,11 @@ function IosShell() {
               items={portfolioItems}
               locked={faceIdEnabled && portfolioLocked}
               biometryType={biometryType}
+              externalAddTrigger={portfolioAddTrigger}
               onUnlock={handleUnlockPortfolio}
               onLock={() => setPortfolioLocked(true)}
               onSaveItems={handleSavePortfolio}
+              onNavigateSettings={() => switchTab('settings')}
             />
           )}
           {tab === 'alerts' && (
@@ -506,7 +625,7 @@ function IosShell() {
               deviceId={deviceId}
               user={user}
               adFree={adFree}
-              onOpenPaywall={() => setPaywallOpen(true)}
+              onOpenPaywall={handleOpenPaywall}
               onChangeLang={handleChangeLang}
               onChangeTheme={handleChangeTheme}
               onChangeCountry={handleSelectCountry}
@@ -522,9 +641,9 @@ function IosShell() {
           onClose={() => setPaywallOpen(false)}
         />
 
-        {/* iPhone Bottom Tab Bar */}
-        <nav className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 dark:bg-[#11151C]/95 backdrop-blur-xl border-t border-[#E5E7EB] dark:border-white/10 pb-[env(safe-area-inset-bottom)]">
-          <div className="grid grid-cols-5 h-16">
+        {/* Concept 1 Obsidian OLED Bottom Navigation Bar */}
+        <nav className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 dark:bg-[#0A0C11]/95 backdrop-blur-xl border-t border-black/8 dark:border-[#D4AF37]/20 pb-[env(safe-area-inset-bottom)]">
+          <div className="grid grid-cols-5 h-[62px]">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = tab === item.id;
@@ -532,16 +651,14 @@ function IosShell() {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    setTab(item.id);
-                    void iosNotifyTabSwitch();
-                    void triggerHaptic('light');
-                  }}
-                  className={`flex flex-col items-center justify-center gap-1 text-[10px] font-extrabold ${
-                    active ? 'text-[#B5891E] dark:text-[#F3D26B]' : 'text-[#64748B] dark:text-[#94A3B8]'
+                  onClick={() => switchTab(item.id)}
+                  className={`flex flex-col items-center justify-center gap-1 text-[10.5px] font-extrabold transition-colors ${
+                    active
+                      ? 'text-[#9A7418] dark:text-[#F4D57A]'
+                      : 'text-[#64748B] dark:text-[#7C8494]'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className={`w-5 h-5 ${active ? 'stroke-[2.4]' : 'stroke-[1.9]'}`} />
                   <span>{isAr ? item.ar : item.en}</span>
                 </button>
               );

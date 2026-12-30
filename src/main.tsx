@@ -6,6 +6,7 @@ import { installGithubPreviewBridge } from './services/githubPreviewBridge';
 import { applyNativeLanguagePreferenceBeforeRender } from './services/appLanguageBoot';
 import { clientDiagnosticsService } from './services/clientDiagnosticsService';
 import App from './App.tsx';
+import { AndroidNativeShellHost } from './mobile/AndroidNativeShellHost';
 import './index.css';
 
 // Install anonymous crash/resource diagnostic listeners early
@@ -23,9 +24,11 @@ try {
   if (!rootEl) {
     throw new Error('Root mount container #root not found');
   }
+  const useUnifiedAndroidDarkShell =
+    Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
   createRoot(rootEl).render(
     <StrictMode>
-      <App />
+      {useUnifiedAndroidDarkShell ? <AndroidNativeShellHost /> : <App />}
     </StrictMode>,
   );
 } catch (err) {

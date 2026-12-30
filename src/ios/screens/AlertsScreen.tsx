@@ -148,10 +148,10 @@ export const AlertsScreen: React.FC<AlertsScreenProps> = ({
   return (
     <div className="space-y-4 pb-6">
       {!deviceId && (
-        <div className="rounded-3xl p-4 bg-gradient-to-br from-[#12161E] to-[#1E2430] text-white border border-[#D4AF37]/40 space-y-3">
+        <div className="rounded-[22px] p-4 bg-[#10131B] text-white border border-[#D4AF37]/38 space-y-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#D4AF37]/20 flex items-center justify-center shrink-0">
-              <BellRing className="w-5 h-5 text-[#F3D26B]" />
+            <div className="w-10 h-10 rounded-2xl bg-[#D4AF37]/18 border border-[#D4AF37]/35 flex items-center justify-center shrink-0">
+              <BellRing className="w-5 h-5 text-[#F4D57A]" />
             </div>
             <div className="space-y-1">
               <div className="text-sm font-black">{isAr ? 'فعّل تنبيهات الأسعار الفورية' : 'Enable Instant Price Alerts'}</div>
@@ -166,7 +166,7 @@ export const AlertsScreen: React.FC<AlertsScreenProps> = ({
             type="button"
             disabled={enabling}
             onClick={() => void handleEnablePush()}
-            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#C89B2B] via-[#F2D16B] to-[#C89B2B] text-[#110D03] text-xs font-black"
+            className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#F6DC8B] via-[#D4AF37] to-[#A57A14] text-[#0B0802] text-xs font-black"
           >
             {enabling ? (isAr ? 'جاري التفعيل...' : 'Enabling...') : isAr ? 'السماح بالإشعارات' : 'Allow Notifications'}
           </button>
@@ -189,7 +189,7 @@ export const AlertsScreen: React.FC<AlertsScreenProps> = ({
       </button>
 
       {creating && (
-        <form onSubmit={handleCreate} className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-3">
+        <form onSubmit={handleCreate} className="rounded-[22px] p-4 bg-white dark:bg-[#10131B] border border-[#E5DEC9] dark:border-[#D4AF37]/28 space-y-3">
           <div className="grid grid-cols-2 gap-2.5">
             <label className="space-y-1 text-[11px] font-bold">
               <span className="text-[#64748B] dark:text-[#94A3B8]">{isAr ? 'الدولة' : 'Country'}</span>
@@ -352,7 +352,7 @@ export const AlertsScreen: React.FC<AlertsScreenProps> = ({
                 : `${a.targetKey} ${a.condition} ${a.targetValue.toLocaleString('en-US')}`;
 
             return (
-              <div key={a.id} className="rounded-2xl p-3.5 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 flex items-center justify-between gap-2">
+              <div key={a.id} className="rounded-2xl p-3.5 bg-white dark:bg-[#10131B] border border-[#E5DEC9] dark:border-[#D4AF37]/22 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-xs font-extrabold truncate">{c.flag} {title}</div>
                   <div className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8]">

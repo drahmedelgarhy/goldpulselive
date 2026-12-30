@@ -11,7 +11,12 @@ import {
   iosSignOut,
   iosSignUpEmail,
 } from '../firebaseIos';
-import { nativeAppleSignIn, nativeGoogleSignIn, openExternalUrl } from '../native/bridges';
+import {
+  getExternalMobileShellAdapter,
+  nativeAppleSignIn,
+  nativeGoogleSignIn,
+  openExternalUrl,
+} from '../native/bridges';
 import { IosNativeAdSlot } from '../components/IosNativeAdSlot';
 import type { IosAuthUser, IosLang, IosTheme, KaratKey } from '../types';
 
@@ -182,9 +187,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   };
 
   return (
-    <div className="space-y-4 pb-8">
+    <div className="space-y-3.5 pb-8">
       {/* GoldPulse Plus Ad-Free Membership Card */}
-      <div className="rounded-3xl p-4 bg-gradient-to-br from-[#12161E] via-[#1B202B] to-[#0B0E11] text-white border border-[#D4AF37]/45 shadow-lg space-y-3">
+      <div className="rounded-[22px] p-4 bg-[#10131B] text-white border border-[#D4AF37]/42 shadow-[0_10px_24px_rgba(0,0,0,0.4)] space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#F1CF66] via-[#D4AF37] to-[#9A6B0E] flex items-center justify-center text-[#110D03] shrink-0">
@@ -224,7 +229,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       </div>
 
       {/* Preferences */}
-      <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-3.5">
+      <div className="rounded-[22px] p-4 bg-white dark:bg-[#10131B] border border-[#E5DEC9] dark:border-[#D4AF37]/24 space-y-3.5">
         <div className="text-xs font-black text-[#64748B] dark:text-[#94A3B8]">
           {isAr ? 'التفضيلات والويدجت' : 'Preferences & Widget'}
         </div>
@@ -297,7 +302,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       </div>
 
       {/* Optional Account */}
-      <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-3">
+      <div className="rounded-[22px] p-4 bg-white dark:bg-[#10131B] border border-[#E5DEC9] dark:border-[#D4AF37]/24 space-y-3">
         <div className="flex items-center gap-2 text-xs font-black text-[#64748B] dark:text-[#94A3B8]">
           <User className="w-3.5 h-3.5" />
           <span>{isAr ? 'الحساب (اختياري لمزامنة التنبيهات)' : 'Account (Optional for Alert Sync)'}</span>
@@ -370,14 +375,16 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
         ) : (
           <div className="space-y-2.5">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void handleApple()}
-              className="w-full py-2.5 rounded-xl bg-black text-white text-xs font-extrabold"
-            >
-              {isAr ? 'متابعة باستخدام Apple' : 'Continue with Apple'}
-            </button>
+            {!getExternalMobileShellAdapter()?.hideAppleSignIn && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleApple()}
+                className="w-full py-2.5 rounded-xl bg-black border border-white/15 text-white text-xs font-extrabold"
+              >
+                {isAr ? 'متابعة باستخدام Apple' : 'Continue with Apple'}
+              </button>
+            )}
             <button
               type="button"
               disabled={busy}
@@ -427,7 +434,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       </div>
 
       {/* Widget tip */}
-      <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-1.5">
+      <div className="rounded-[22px] p-4 bg-white dark:bg-[#10131B] border border-[#E5DEC9] dark:border-[#D4AF37]/24 space-y-1.5">
         <div className="text-xs font-black">{isAr ? 'إضافة الويدجت للشاشة الرئيسية' : 'Add Home Screen Widget'}</div>
         <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8] leading-relaxed">
           {isAr
@@ -439,7 +446,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <IosNativeAdSlot slotKey="ios:settings:1" variant="compact" priority={10} />
 
       {/* Legal links */}
-      <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-2.5 text-xs font-bold">
+      <div className="rounded-[22px] p-4 bg-white dark:bg-[#10131B] border border-[#E5DEC9] dark:border-[#D4AF37]/24 space-y-2.5 text-xs font-bold">
         {([
           { url: 'https://goldpulselive.com/privacy', ar: 'سياسة الخصوصية', en: 'Privacy Policy' },
           { url: 'https://goldpulselive.com/terms', ar: 'الشروط والأحكام', en: 'Terms of Service' },

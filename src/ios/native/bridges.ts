@@ -91,6 +91,27 @@ const GPAdMob = registerPlugin<GPAdMobPlugin>('GPAdMob');
 export const IOS_MONTHLY_PRODUCT_ID = 'com.goldpulselive.pro.monthly';
 export const IOS_YEARLY_PRODUCT_ID = 'com.goldpulselive.pro.yearly';
 
+export interface ExternalMobileShellAdapter {
+  renderNativeAdSlot?: (slotKey: string, variant: 'compact' | 'full', priority: number) => unknown;
+  onTabSwitch?: (tabId: string) => void;
+  onOpenPaywallOverride?: () => boolean;
+  hideAppleSignIn?: boolean;
+}
+
+let externalShellAdapter: ExternalMobileShellAdapter | null = null;
+
+export function registerExternalMobileShellAdapter(adapter: ExternalMobileShellAdapter | null): void {
+  externalShellAdapter = adapter;
+}
+
+export function getExternalMobileShellAdapter(): ExternalMobileShellAdapter | null {
+  return externalShellAdapter;
+}
+
+export function setExternalAdFreeState(adFree: boolean): void {
+  setIosAdFreeInternal(adFree);
+}
+
 export function isNativeIos(): boolean {
   try {
     return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
@@ -303,7 +324,10 @@ export async function iosNotifyOnboardingComplete(): Promise<void> {
   }
 }
 
-export async function iosNotifyTabSwitch(): Promise<void> {
+export async function iosNotifyTabSwitch(tabId = 'tab'): Promise<void> {
+  if (externalShellAdapter?.onTabSwitch) {
+    externalShellAdapter.onTabSwitch(tabId);
+  }
   if (!isNativeIos() || adFreeCached) return;
   try {
     await GPAdMob.notifyTabChanged();
