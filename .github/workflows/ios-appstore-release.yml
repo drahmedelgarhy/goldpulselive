@@ -42,7 +42,15 @@ on:
       runner_os:
         description: 'GitHub hosted macOS runner image'
         required: false
-        default: 'macos-26'
+        default: 'macos-26-intel'
+      run_smoke:
+        description: 'Run iPhone & iPad simulator smoke tests before archiving IPA'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
   push:
     tags:
       - 'ios-v*'
@@ -133,6 +141,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print" ios/App/App/Info.plist | head -n 80 || true
 
       - name: Build Simulator Release (with GP_SMOKE_TEST=1)
+        if: ${{ github.event.inputs.run_smoke != 'false' }}
         run: |
           set -euo pipefail
           cd ios/App
@@ -147,6 +156,7 @@ jobs:
             build
 
       - name: Run iPhone & iPad Simulator Smoke Tests
+        if: ${{ github.event.inputs.run_smoke != 'false' }}
         timeout-minutes: 25
         run: |
           set -uo pipefail
@@ -362,7 +372,7 @@ jobs:
           exit "$OVERALL_FAIL"
 
       - name: Upload Simulator Smoke Screenshots
-        if: always()
+        if: ${{ always() && github.event.inputs.run_smoke != 'false' }}
         uses: actions/upload-artifact@v4
         with:
           name: ios-smoke-screenshots
