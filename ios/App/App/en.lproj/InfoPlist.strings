@@ -1,3 +1,5 @@
-/* English Localized Display Name for Apple App Store */
+/* English Localized Strings for Apple App Store */
 "CFBundleDisplayName" = "Gold Pulse Live";
 "CFBundleName" = "Gold Pulse Live";
+"NSFaceIDUsageDescription" = "To securely unlock your private Gold Portfolio using Face ID.";
+"NSUserTrackingUsageDescription" = "Gold Pulse Live uses this identifier to deliver more relevant ads and keep real-time gold price tracking free.";

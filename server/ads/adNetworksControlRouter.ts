@@ -168,21 +168,21 @@ function scrubSafeDiagnosticText(raw: unknown, maxLen = 120): string | null {
 export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig {
   const nowIso = new Date().toISOString();
   return {
-    version: 1,
+    version: 2,
     networks: {
       admob: {
         enabled: true,
-        appId: 'ca-app-pub-6585513721433011~7012547085',
+        appId: 'ca-app-pub-6585513721433011~3864588659',
         role: 'primary_mediation_orchestrator',
       },
       meta: {
-        enabled: true,
+        enabled: false,
         appId: '1630463071663285',
         adapterClass: 'com.google.ads.mediation.facebook.FacebookMediationAdapter',
         role: 'bidding_partner',
       },
       unity: {
-        enabled: true,
+        enabled: false,
         gameId: '800486893',
         adapterClass: 'com.google.ads.mediation.unity.UnityMediationAdapter',
         placements: {
@@ -194,26 +194,26 @@ export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig 
       },
     },
     formats: {
-      banner: true,
+      banner: false,
       native: true,
       interstitial: true,
-      rewarded: true,
-      rewardedInterstitial: true,
+      rewarded: false,
+      rewardedInterstitial: false,
       appOpen: true,
     },
     placements: {
-      homeBanner: true,
+      homeBanner: false,
       articleInlineNative: true,
-      communityFeedNative: true,
-      goldDirectionRewarded: true,
+      communityFeedNative: false,
+      goldDirectionRewarded: false,
       naturalTransitionInterstitial: true,
       coldWarmAppOpen: true,
     },
     frequencyCaps: {
-      interstitialCooldownSec: 180,
-      interstitialMaxPerSession: 6,
-      appOpenCooldownSec: 240,
-      rewardedGraceSec: 90,
+      interstitialCooldownSec: 60,
+      interstitialMaxPerSession: 10,
+      appOpenCooldownSec: 60,
+      rewardedGraceSec: 45,
     },
     premiumAdSuppressionEnabled: true,
     updatedAt: nowIso,

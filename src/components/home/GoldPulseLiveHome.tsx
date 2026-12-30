@@ -31,6 +31,8 @@ import { SmartOpportunityAlertsBar } from './SmartOpportunityAlertsBar';
 import { SmartShopAndBudgetAdvisor } from './SmartShopAndBudgetAdvisor';
 import { PriceAlertModal } from '../prices/PriceAlertModal';
 import { CountryFlag } from '../common/CountryFlag';
+import { InContentNativeAd } from '../ads/InContentNativeAd';
+import { OfficialMobileAppsBanner } from '../common/OfficialMobileAppsBanner';
 import {
   EgyptFairGapCompactWidget,
   MarketSparklineSvg,
@@ -727,6 +729,18 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
         />
       </div>
 
+      {/* Official iOS App Store & Google Play Download Banner (Web visitors only) */}
+      <OfficialMobileAppsBanner onOpenAppPage={() => onNavigatePath('/app')} />
+
+      {/* Native Ad 1 on Home Page (Compact Native Advanced right below Country Karats Board) */}
+      <InContentNativeAd
+        slotKey="home:native:1"
+        placement="after-hero"
+        variant="compact-native"
+        nativeVariant="native_banner"
+        priority={10}
+      />
+
       {/* =====================================================================
           ROW 3: TRADINGVIEW COMMAND WORKSPACE (8-COL SUPERCHART + 4-COL INTELLIGENCE)
           - Main (8 cols): Interactive Candlesticks/Area Superchart
@@ -861,6 +875,15 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
           onOpenCustomAlert={() => setAlertModalOpen(true)}
         />
       </div>
+
+      {/* Native Ad 2 on Home Page (Full Native Advanced Card below Chart & Alerts) */}
+      <InContentNativeAd
+        slotKey="home:native:2"
+        placement="content-slot-2"
+        variant="native-card"
+        nativeVariant="native"
+        priority={9}
+      />
 
       {/* =====================================================================
           ROW 4: LIVE PERSONAL GOLD PORTFOLIO + BUDGET ADVISOR
@@ -1095,6 +1118,15 @@ export const GoldPulseLiveHome: React.FC<GoldPulseLiveHomeProps> = ({
           );
         })}
       </section>
+
+      {/* Native Ad 3 on Home Page (Full Native Advanced Card before News & Daily Briefing) */}
+      <InContentNativeAd
+        slotKey="home:native:3"
+        placement="before-footer"
+        variant="native-card"
+        nativeVariant="native"
+        priority={8}
+      />
 
       {/* =====================================================================
           ROW 7: LATEST GOLD NEWS & MARKET REPORTS

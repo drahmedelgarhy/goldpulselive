@@ -1,17 +1,26 @@
 # نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)
 
-> Real-time gold and silver prices in Egypt, Saudi Arabia, UAE, and 60+ global markets, live technical analysis, AI chart analyst, gold calculators, and interactive community — https://goldpulselive.com
+> Real-time per-second gold (XAU/USD), silver (XAG/USD), forex, and Bitcoin (BTC) prices across Egypt, Saudi Arabia, UAE, and 60+ global markets — featuring Egypt's live Sagha market quotes (24K, 21K, 18K, Gold Pound), Implied Sagha Dollar (دولار الصاغة), Official vs. Local Price Gap (الفجوة السعرية), bullion bar tables, making-fee & Zakat calculators, and quantitative multi-timeframe technical analysis — https://goldpulselive.com
 
-## Primary Markets
-- Egypt Gold Prices (24K, 21K, 18K, Gold Pound): https://goldpulselive.com/gold-prices/egypt
-- Saudi Arabia Gold Prices (24K, 22K, 21K, 18K): https://goldpulselive.com/gold-prices/saudi-arabia
-- UAE Gold Prices (24K, 22K, 21K, 18K): https://goldpulselive.com/gold-prices/uae
-- Global Gold Prices: https://goldpulselive.com/gold-prices
-- Gold Bullion & Bars: https://goldpulselive.com/bullion
+## Primary Gold & Bullion Markets
+- Egypt Gold Prices Today (Sagha vs. Official, 24K, 21K, 18K, Gold Pound & Sagha Dollar Gap): https://goldpulselive.com/gold-prices/egypt
+- Egypt 21K Gold Price Today (سعر الذهب عيار 21 في مصر): https://goldpulselive.com/gold-prices/egypt/21k
+- Egypt 24K Gold Price Today (سعر الذهب عيار 24 والسبائك في مصر): https://goldpulselive.com/gold-prices/egypt/24k
+- Egypt 18K Gold Price Today (سعر الذهب عيار 18 في مصر): https://goldpulselive.com/gold-prices/egypt/18k
+- Saudi Arabia Gold Prices (24K, 22K, 21K, 18K in SAR): https://goldpulselive.com/gold-prices/saudi-arabia
+- UAE Gold Prices (24K, 22K, 21K, 18K in AED): https://goldpulselive.com/gold-prices/uae
+- Global Gold Prices (60+ Countries): https://goldpulselive.com/gold-prices
+- Gold Bullion Bars & Coins (1g to 1kg): https://goldpulselive.com/bullion
 
-## Analysis & Community
-- Live Technical Analysis: https://goldpulselive.com/technical-analysis
-- AI Chart Analyst: https://goldpulselive.com/chart-analyst
-- GoldPulse Live Community: https://goldpulselive.com/community
-- Calculators & Gold Tools: https://goldpulselive.com/tools
-- Gold Market News: https://goldpulselive.com/news
+## Multi-Asset Markets, Calculators & Methodology
+- Silver Prices Live (XAG/USD & Local Grams): https://goldpulselive.com/silver-prices
+- Forex & USD/EGP Exchange Rates: https://goldpulselive.com/forex
+- Cryptocurrencies & Bitcoin (BTC/USD): https://goldpulselive.com/cryptocurrencies
+- Gold Making-Fee, Bullion & Zakat Calculators: https://goldpulselive.com/tools
+- Live Quantitative Technical Analysis: https://goldpulselive.com/technical-analysis
+- Gold Market News & Reports: https://goldpulselive.com/news
+- Transparent Pricing Methodology & Sagha Gap Formula: https://goldpulselive.com/methodology
+
+## Official Mobile Apps
+- Apple App Store (iPhone & iPad — ID 6845749095, Bundle ID com.goldpulselive.live): https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095
+- Google Play (Android — Package ID com.goldpulselive.live): https://play.google.com/store/apps/details?id=com.goldpulselive.live

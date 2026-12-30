@@ -176,12 +176,13 @@ export const TOKEN_PACKAGE_TO_PLAY_SKU: Record<string, string> = {
 };
 
 export type PlaySubscriptionPlanId =
+  | 'GoldPulse Plus'
   | 'GoldPulse Live Premium'
   | 'Gold Membership'
   | 'Royal Membership'
   | 'Ad-Free';
 
-export const PRIMARY_PREMIUM_SKU = 'goldprice_premium_monthly' as const;
+export const PRIMARY_PREMIUM_SKU = 'gpl_pro_adfree' as const;
 export const PRIMARY_PREMIUM_BASE_PLAN = 'monthly' as const;
 
 export const PLAN_TO_PLAY_SUBSCRIPTION: Record<
@@ -192,10 +193,15 @@ export const PLAN_TO_PLAY_SUBSCRIPTION: Record<
     yearlyBasePlanId: string;
   }
 > = {
+  'GoldPulse Plus': {
+    productId: PRIMARY_PREMIUM_SKU,
+    monthlyBasePlanId: 'monthly',
+    yearlyBasePlanId: 'yearly',
+  },
   'GoldPulse Live Premium': {
     productId: PRIMARY_PREMIUM_SKU,
-    monthlyBasePlanId: PRIMARY_PREMIUM_BASE_PLAN,
-    yearlyBasePlanId: PRIMARY_PREMIUM_BASE_PLAN,
+    monthlyBasePlanId: 'monthly',
+    yearlyBasePlanId: 'yearly',
   },
   'Gold Membership': {
     productId: 'gp_sub_gold_membership',
@@ -208,9 +214,9 @@ export const PLAN_TO_PLAY_SUBSCRIPTION: Record<
     yearlyBasePlanId: 'royal-yearly',
   },
   'Ad-Free': {
-    productId: 'gp_sub_adfree',
-    monthlyBasePlanId: 'adfree-monthly',
-    yearlyBasePlanId: 'adfree-yearly',
+    productId: PRIMARY_PREMIUM_SKU,
+    monthlyBasePlanId: 'monthly',
+    yearlyBasePlanId: 'yearly',
   },
 };
 
@@ -1440,7 +1446,7 @@ class GooglePlayBillingService {
     messageAr?: string;
     messageEn?: string;
   }> {
-    const fallbackUrl = 'https://play.google.com/store/account/subscriptions?package=com.goldpulselive.app';
+    const fallbackUrl = 'https://play.google.com/store/account/subscriptions?package=com.goldpulselive.live';
     try {
       const res = await fetch(resolveApiUrl('/api/billing/google-play/manage-subscription'), {
         headers: this.buildHeaders(true),
@@ -1464,6 +1470,9 @@ class GooglePlayBillingService {
     item: PaymentItem
   ): PlaySubscriptionPlanId {
     const raw = `${item.planId || ''} ${item.id || ''} ${item.nameEn || ''} ${item.nameAr || ''}`.toLowerCase();
+    if (raw.includes('plus') || raw.includes('بلس') || raw.includes('gpl_pro')) {
+      return 'GoldPulse Plus';
+    }
     if (raw.includes('premium') || raw.includes('goldprice_premium')) {
       return 'GoldPulse Live Premium';
     }

@@ -1696,18 +1696,22 @@ export const authService = {
     void import('./portfolioService')
       .then((m) => m.portfolioService?.clearAccountLocalCache?.(prevUserId))
       .catch(() => {});
-    void import('./googlePlayBillingService')
-      .then((m) => m.googlePlayBillingService?.clearCachedEntitlementsOnLogout?.())
-      .catch(() => {});
+    if (import.meta.env.VITE_STORE_CHANNEL !== 'appstore') {
+      void import('./googlePlayBillingService')
+        .then((m) => m.googlePlayBillingService?.clearCachedEntitlementsOnLogout?.())
+        .catch(() => {});
+    }
     void import('./watchlistService')
       .then((m) => m.watchlistService?.clearAccountLocalCacheOnLogout?.())
       .catch(() => {});
     void import('./priceAlertsService')
       .then((m) => m.priceAlertsService?.clearLocalCacheOnLogout?.())
       .catch(() => {});
-    void import('./chartAnalystService')
-      .then((m) => m.chartAnalystService?.clearLocalAccountCache?.())
-      .catch(() => {});
+    if (import.meta.env.VITE_STORE_CHANNEL !== 'appstore') {
+      void import('./chartAnalystService')
+        .then((m) => m.chartAnalystService?.clearLocalAccountCache?.())
+        .catch(() => {});
+    }
 
     firebaseAuthService.signOutFirebase().catch(() => {});
     try {

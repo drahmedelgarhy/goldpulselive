@@ -1,20 +1,37 @@
 # نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)
 
 > Official domain: https://goldpulselive.com
-> Coverage: Live gold & silver pricing in Egypt (EGP), Saudi Arabia (SAR), UAE (AED), and worldwide markets; live technical analysis; AI multi-stage chart analysis; gold making-fee, selling, bullion & Zakat calculators; verified community discussions.
+> Primary Arabic brand: نبض الذهب مباشر
+> English brand: GoldPulse Live
+> Core Authority: Real-time gold (XAU/USD) and silver (XAG/USD) pricing across Egypt (EGP), Saudi Arabia (SAR), UAE (AED), Kuwait (KWD), Qatar (QAR), Bahrain (BHD), Oman (OMR), Jordan (JOD), Iraq (IQD), Morocco (MAD), and 60+ global markets; Egypt Local Sagha vs. Official Bank Reference pricing with real-time Implied Sagha Dollar (دولار الصاغة) and Price Gap (الفجوة السعرية); bullion bar & gold pound calculators (1g, 2.5g, 5g, 10g, 20g, 31.1g ounce, 50g, 100g, 1kg); Sharia-compliant Gold Zakat calculator (85g 24K threshold at 2.5%); making-fee (المصنعية والدمغة) calculator; quantitative technical indicators (RSI, EMA, MACD, Pivot levels).
 
-## Core URLs
-- Home: https://goldpulselive.com/
-- Egypt Gold Prices: https://goldpulselive.com/gold-prices/egypt
-- Saudi Arabia Gold Prices: https://goldpulselive.com/gold-prices/saudi-arabia
-- UAE Gold Prices: https://goldpulselive.com/gold-prices/uae
-- Global Prices Hub: https://goldpulselive.com/prices
+## Methodology & Data Integrity (منهجية التسعير الشفافة)
+- **Global Theoretical Parity Formula**: `Gram_Price = (Spot_XAU_USD / 31.1034768) * Official_FX_Rate * (Karat / 24)`
+- **Egypt Local Sagha & Sagha Dollar Formula**:
+  - `Implied_Sagha_USD_EGP = (Local_24K_Sell_EGP * 31.1034768) / Spot_XAU_USD`
+  - `Price_Gap_21K_EGP = Local_Sagha_21K_Sell_EGP - Official_Global_21K_EGP`
+  - `Price_Gap_Percent = (Price_Gap_21K_EGP / Official_Global_21K_EGP) * 100`
+- **Raw Bullion Separation**: Published gram prices represent raw gold excluding retail workmanship (المصنعية), hallmarking stamp (الدمغة), and VAT unless calculated inside `/tools`.
+- Full Methodology Reference: https://goldpulselive.com/methodology
+
+## Core Canonical URLs
+- Home (Live Spot, Egypt Sagha, Gulf & Charts): https://goldpulselive.com/
+- English Home: https://goldpulselive.com/en
+- Egypt Gold Prices & Sagha Dollar Gap: https://goldpulselive.com/gold-prices/egypt
+- Saudi Arabia Gold Prices (SAR): https://goldpulselive.com/gold-prices/saudi-arabia
+- UAE Gold Prices (AED): https://goldpulselive.com/gold-prices/uae
 - Multi-Country Gold Comparison: https://goldpulselive.com/gold-prices/compare
 - Gold Historical Archive: https://goldpulselive.com/gold-prices/history
-- Silver Prices: https://goldpulselive.com/silver-prices
-- Live Technical Analysis: https://goldpulselive.com/technical-analysis
-- AI Chart Analyst: https://goldpulselive.com/chart-analyst
-- GoldPulse Live Community: https://goldpulselive.com/community
-- Gold Calculators & Tools: https://goldpulselive.com/tools
-- Market News: https://goldpulselive.com/news
-- Knowledge Encyclopedia: https://goldpulselive.com/library
+- Bullion Bars & Gold Pound Weights: https://goldpulselive.com/bullion
+- Silver Spot & Local Prices: https://goldpulselive.com/silver-prices
+- Forex & USD/EGP Live Rates: https://goldpulselive.com/prices/usd-egp
+- Cryptocurrencies & Bitcoin Live: https://goldpulselive.com/cryptocurrencies
+- Live Quantitative Technical Analysis: https://goldpulselive.com/technical-analysis
+- Gold Calculators (Making Fee, Weight, Zakat): https://goldpulselive.com/tools
+- Gold Market News & Analysis: https://goldpulselive.com/news
+- Financial Knowledge Encyclopedia: https://goldpulselive.com/library
+- Editorial Policy & Fact-Checking: https://goldpulselive.com/editorial-policy
+
+## Official Mobile Applications
+- Apple App Store (iPhone & iPad — App ID `6845749095`, Bundle ID `com.goldpulselive.live`): https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095
+- Android on Google Play (`com.goldpulselive.live`): https://play.google.com/store/apps/details?id=com.goldpulselive.live

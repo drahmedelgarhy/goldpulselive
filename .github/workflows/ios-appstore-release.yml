@@ -22,7 +22,7 @@ on:
       include_widget:
         description: 'Embed GoldPulseWidgets WidgetKit extension & App Group/APNs/SIWA entitlements'
         required: true
-        default: 'false'
+        default: 'true'
         type: choice
         options:
           - 'false'
@@ -38,7 +38,7 @@ on:
       build_number:
         description: 'CFBundleVersion build number'
         required: false
-        default: '3'
+        default: '4'
   push:
     tags:
       - 'ios-v*'
@@ -80,7 +80,7 @@ jobs:
           set -euo pipefail
           python3 - << 'PYEOF'
           import os, re, sys
-          pat = re.compile(r'community|مجتمع|wallet|usdt|paypal|instapay|vodafone|affiliate|checkout|subscription|google play|play\.google|android|admob|adsbygoogle|gtag|chart-analyst|buy-tokens', re.I)
+          pat = re.compile(r'community|مجتمع|usdt|paypal|instapay|vodafone|affiliate|checkout|google play|play\.google|android|adsbygoogle|chart-analyst|buy-tokens', re.I)
           hits = []
           for root, _, files in os.walk('dist'):
               for fn in files:
@@ -116,7 +116,8 @@ jobs:
           INCLUDE_CAPABILITIES: ${{ github.event.inputs.include_widget == 'true' && '1' || '0' }}
           USE_AUTO_SIGNING: ${{ github.event.inputs.signing_style != 'manual' && '1' || '0' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || '3WY9H6TDR5' }}
-          BUILD_NUM: ${{ github.event.inputs.build_number || '3' }}
+          BUILD_NUM: ${{ github.event.inputs.build_number || '4' }}
+          MARKETING_VERSION: '1.0.1'
         run: |
           set -euo pipefail
           npx cap sync ios
@@ -373,7 +374,7 @@ jobs:
           APPLE_DIST_P12_PASSWORD: ${{ secrets.APPLE_DIST_P12_PASSWORD }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || '3WY9H6TDR5' }}
-          BUILD_NUM: ${{ github.event.inputs.build_number || '3' }}
+          BUILD_NUM: ${{ github.event.inputs.build_number || '4' }}
         run: |
           set -euo pipefail
           mkdir -p ~/.appstoreconnect/private_keys
@@ -541,6 +542,7 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             CURRENT_PROJECT_VERSION="$BUILD_NUM" \
+            MARKETING_VERSION="1.0.1" \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             -archivePath "$RUNNER_TEMP/GoldPulseLive.xcarchive" \
             archive

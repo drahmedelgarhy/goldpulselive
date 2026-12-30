@@ -256,6 +256,31 @@ const DEFAULT_DOWNLOAD_ITEMS: DownloadItem[] = [
 
   // 2. Mobile Apps
   {
+    id: 'dl_ios_app',
+    titleAr: 'تطبيق نبض الذهب مباشر الرسمي للآيفون والآيباد',
+    titleEn: 'Gold Pulse Live Official iOS App on App Store',
+    category: 'mobile',
+    icon: 'Smartphone',
+    badgeTextAr: 'App Store',
+    badgeTextEn: 'App Store',
+    descriptionAr: 'التطبيق الرسمي لمنصة نبض الذهب مباشر على متجر Apple App Store لأجهزة iPhone و iPad مع ودجت الشاشة الرئيسية لأسعار الذهب في مصر والسعودية والإمارات و63 دولة، دولار الصاغة والفجوة السعرية، محفظة الذهب المحمية بـ Face ID، وتنبيهات الأسعار الفورية.',
+    descriptionEn: 'Official Gold Pulse Live iOS app on the Apple App Store for iPhone & iPad featuring live Home Screen Widgets, Egypt Sagha gap, 63+ country gold prices, Face ID Gold Portfolio, 17 calculators, and instant push price alerts.',
+    downloadUrl: 'https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095',
+    isEnabled: true,
+    version: 'v1.0.0',
+    fileSize: '38.1 MB',
+    lastUpdated: '2026-12-30',
+    downloadsCount: 0,
+    order: 1,
+    featured: true,
+    systemRequirementsAr: ['iOS 15.0 أو أحدث', 'يتوافق مع جميع أجهزة iPhone و iPad'],
+    systemRequirementsEn: ['iOS 15.0 or later', 'Compatible with iPhone and iPad'],
+    installationStepsAr: ['اضغط على زر متجر Apple App Store للانتقال المباشر إلى صفحة تطبيق نبض الذهب مباشر الرسمية ثم اضغط تنزيل (Get) واعتمد بالـ Face ID.'],
+    installationStepsEn: ['Tap the Apple App Store badge to open Gold Pulse Live on the App Store and tap Get with Face ID.'],
+    changelogAr: ['v1.0.0: الإطلاق الرسمي على App Store — أسعار الذهب بالثانية، ودجت الآيفون، محفظة Face ID، والتنبيهات اللحظية.'],
+    changelogEn: ['v1.0.0: Official App Store launch — per-second gold prices, Home Screen Widgets, Face ID Portfolio, and instant alerts.']
+  },
+  {
     id: 'dl_android_app',
     titleAr: 'تطبيق نبض الذهب مباشر الرسمي لأجهزة أندرويد',
     titleEn: 'GoldPulse Live Official Android App on Google Play',
@@ -263,45 +288,22 @@ const DEFAULT_DOWNLOAD_ITEMS: DownloadItem[] = [
     icon: 'Smartphone',
     badgeTextAr: 'Google Play',
     badgeTextEn: 'Google Play',
-    descriptionAr: 'التطبيق الرسمي لمنصة نبض الذهب مباشر على Google Play لمتابعة أسعار الذهب والفضة لحظة بلحظة في مصر و63 دولة، عيارات الذهب والسبائك، حاسبة المصنعية والزكاة، متاجر الصاغة المعتمدة، تحليل الشارت بالذكاء الاصطناعي، وإشارات التداول.',
-    descriptionEn: 'Official GoldPulse Live Android app on Google Play for real-time gold & silver prices in Egypt and 63 countries, bullion, making-fee & Zakat calculators, verified gold stores, AI chart analysis, and trading signals.',
-    downloadUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
+    descriptionAr: 'التطبيق الرسمي لمنصة نبض الذهب مباشر على Google Play لمتابعة أسعار الذهب والفضة لحظة بلحظة في مصر و63 دولة، دولار الصاغة والفجوة السعرية، عيارات الذهب والسبائك، حاسبة المصنعية والزكاة، المحفظة الذهبية، والتنبيهات الفورية.',
+    descriptionEn: 'Official GoldPulse Live Android app on Google Play for real-time gold & silver prices in Egypt and 63 countries, Sagha gap, bullion, making-fee & Zakat calculators, Gold Portfolio, and instant alerts.',
+    downloadUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
     isEnabled: true,
-    version: 'v1.1.0',
-    fileSize: 'Google Play',
-    lastUpdated: '2026-11-24',
+    version: 'v1.0.1',
+    fileSize: '28.9 MB',
+    lastUpdated: '2026-12-30',
     downloadsCount: 0,
-    order: 1,
+    order: 2,
     featured: true,
-    systemRequirementsAr: ['Android 8.0 (Oreo) أو أحدث', 'خدمات Google Play مفعلة'],
-    systemRequirementsEn: ['Android 8.0 or higher', 'Google Play Services enabled'],
-    installationStepsAr: ['اضغط على زر متجر Google Play للانتقال المباشر إلى صفحة التطبيق الرسمية (com.goldpulselive.app) ثم اضغط تثبيت (Install).'],
-    installationStepsEn: ['Click the Google Play Store badge to open com.goldpulselive.app and tap Install.'],
-    changelogAr: ['v1.1.0: الهوية الكاملة لمنصة نبض الذهب مباشر، متاجر الصاغة المعتمدة، الشارتات الحية، التنبيهات اللحظية.'],
-    changelogEn: ['v1.1.0: Full GoldPulse Live brand identity, verified Al-Sagha stores, live charts, instant alerts.']
-  },
-  {
-    id: 'dl_ios_app',
-    titleAr: 'تطبيق GoldPulse لأجهزة الآيفون',
-    titleEn: 'GoldPulse on App Store',
-    category: 'mobile',
-    icon: 'Smartphone',
-    badgeTextAr: 'App Store',
-    badgeTextEn: 'App Store',
-    descriptionAr: 'تطبيق iOS المعتمد رسمياً على متجر Apple App Store لجميع أجهزة iPhone و iPad.',
-    descriptionEn: 'Official iOS application available on the Apple App Store for iPhone & iPad.',
-    downloadUrl: 'https://apps.apple.com/app/goldpulse-live/id123456789',
-    isEnabled: true,
-    version: 'v1.0.0',
-    fileSize: '38.5 MB',
-    lastUpdated: '2026-08-01',
-    downloadsCount: 42900,
-    order: 4,
-    featured: true,
-    systemRequirementsAr: ['iOS 15.0 أو أحدث', 'يتوافق مع iPhone و iPad'],
-    systemRequirementsEn: ['iOS 15.0 or later', 'Compatible with iPhone and iPad'],
-    installationStepsAr: ['افتح رابط متجر أبل واضغط على Get ثم استكمل بالـ Face ID.'],
-    installationStepsEn: ['Open App Store link and tap Get with Face ID verification.']
+    systemRequirementsAr: ['Android 7.0 أو أحدث', 'خدمات Google Play مفعلة'],
+    systemRequirementsEn: ['Android 7.0 or higher', 'Google Play Services enabled'],
+    installationStepsAr: ['اضغط على زر متجر Google Play للانتقال المباشر إلى صفحة التطبيق الرسمية (com.goldpulselive.live) ثم اضغط تثبيت (Install).'],
+    installationStepsEn: ['Click the Google Play Store badge to open com.goldpulselive.live and tap Install.'],
+    changelogAr: ['v1.0.1: تحسينات الأداء وسرعة تحديث أسعار الذهب بالثانية ودولار الصاغة واستقرار الإشعارات.'],
+    changelogEn: ['v1.0.1: Performance improvements, faster real-time gold & Sagha price updates, and stability enhancements.']
   },
 
   // 3. Browser Extensions
@@ -644,12 +646,13 @@ function sanitizeDownloadItemsList(list: DownloadItem[]): DownloadItem[] {
   const defaultById = new Map(DEFAULT_DOWNLOAD_ITEMS.map((item) => [item.id, item]));
   const hasRealHostAsset = (u: string) => {
     if (!u) return false;
-    if (u.startsWith('https://play.google.com/store/apps/details?id=com.goldpulselive.app')) return true;
+    if (u.startsWith('https://play.google.com/store/apps/details?id=com.goldpulselive.live')) return true;
+    if (u.includes('apps.apple.com') && u.includes('id6845749095')) return true;
     return false;
   };
 
   return list.map((raw) => {
-    const cleanBrand = (txt?: string) => (txt ? txt.replace(/GoldPulse/g, 'GoldPulse Live') : txt);
+    const cleanBrand = (txt?: string) => (txt ? txt.replace(/GoldPulse(?!\s*Live)/g, 'GoldPulse Live') : txt);
     if (raw.id === 'dl_android_app') {
       const def = defaultById.get('dl_android_app')!;
       return {
@@ -658,7 +661,30 @@ function sanitizeDownloadItemsList(list: DownloadItem[]): DownloadItem[] {
         titleEn: def.titleEn,
         descriptionAr: def.descriptionAr,
         descriptionEn: def.descriptionEn,
-        downloadUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
+        downloadUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
+        isEnabled: true,
+        version: def.version,
+        fileSize: def.fileSize,
+        lastUpdated: def.lastUpdated,
+        downloadsCount: 0,
+        order: 2,
+        featured: true,
+        installationStepsAr: def.installationStepsAr,
+        installationStepsEn: def.installationStepsEn,
+        changelogAr: def.changelogAr,
+        changelogEn: def.changelogEn,
+      };
+    }
+
+    if (raw.id === 'dl_ios_app') {
+      const def = defaultById.get('dl_ios_app')!;
+      return {
+        ...raw,
+        titleAr: def.titleAr,
+        titleEn: def.titleEn,
+        descriptionAr: def.descriptionAr,
+        descriptionEn: def.descriptionEn,
+        downloadUrl: 'https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095',
         isEnabled: true,
         version: def.version,
         fileSize: def.fileSize,
@@ -666,6 +692,8 @@ function sanitizeDownloadItemsList(list: DownloadItem[]): DownloadItem[] {
         downloadsCount: 0,
         order: 1,
         featured: true,
+        systemRequirementsAr: def.systemRequirementsAr,
+        systemRequirementsEn: def.systemRequirementsEn,
         installationStepsAr: def.installationStepsAr,
         installationStepsEn: def.installationStepsEn,
         changelogAr: def.changelogAr,

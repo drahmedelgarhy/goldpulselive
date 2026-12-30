@@ -265,20 +265,20 @@ export const GoldPriceLogo: React.FC<GoldPriceLogoProps> = ({
       onClick={onClick}
       aria-label={alt}
     >
-      <div className="relative w-10 h-10 sm:w-12 sm:h-12 shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-105">
+      <div className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
         <picture className="w-full h-full block">
           <source srcSet={OFFICIAL_EMBLEM_WEBP} type="image/webp" />
           <img
             src={OFFICIAL_EMBLEM_PNG}
             alt={alt}
             decoding="async"
-            className="w-full h-full object-contain drop-shadow-[0_4px_12px_rgba(20,16,8,0.22)]"
+            className="w-full h-full object-contain drop-shadow-[0_2px_8px_rgba(20,16,8,0.22)]"
           />
         </picture>
         {showPulse && (
           <span className="absolute -top-0.5 -right-0.5 flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-80" />
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 border-[1.5px] border-white" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#089981] opacity-80" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#089981] border-[1.5px] border-white dark:border-[#131722]" />
           </span>
         )}
       </div>
@@ -287,27 +287,27 @@ export const GoldPriceLogo: React.FC<GoldPriceLogoProps> = ({
         {isAr ? (
           <div className="flex items-center gap-1.5">
             <span
-              className={`text-base sm:text-[19px] font-black tracking-tight ${
-                isLight ? 'text-[#18181B]' : 'text-[#FFFDF7]'
+              className={`text-[15px] sm:text-[17px] font-black tracking-tight ${
+                isLight ? 'text-[#131722]' : 'text-[#F1F4F9]'
               }`}
             >
               نبض <span className="gpl-gold3d-text">الذهب</span>
             </span>
-            <span className="gpl-gold3d-pill hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-extrabold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#089981]/12 border border-[#089981]/30 text-[9.5px] font-extrabold text-[#089981] dark:text-[#26A69A]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#089981] animate-pulse" />
               مباشر
             </span>
           </div>
         ) : (
           <div className="flex items-center gap-1.5">
             <span
-              className={`text-sm sm:text-lg font-black tracking-tight ${
-                isLight ? 'text-[#18181B]' : 'text-[#FFFDF7]'
+              className={`text-sm sm:text-base font-black tracking-tight ${
+                isLight ? 'text-[#131722]' : 'text-[#F1F4F9]'
               }`}
             >
               GOLD<span className="gpl-gold3d-text">PULSE</span>
             </span>
-            <span className="gpl-gold3d-pill hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-black tracking-wider">
+            <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#089981]/12 border border-[#089981]/30 text-[9px] font-black tracking-wider text-[#089981] dark:text-[#26A69A]">
               LIVE
             </span>
           </div>

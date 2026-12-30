@@ -19,7 +19,8 @@ import {
 } from 'lucide-react';
 import { useAppConfig } from '../../providers/AppConfigProvider';
 import { GoldPriceLogo } from '../brand/GoldPriceLogo';
-import { GooglePlayBadge } from '../common/StoreBadges';
+import { AppStoreBadge, GooglePlayBadge } from '../common/StoreBadges';
+import { APP_CONFIG } from '../../config/appConfig';
 import { getAppLandingFaqs } from '../../data/appLandingFaqs';
 import { buildLocalizedPath } from '../../utils/localeUrl';
 import {
@@ -31,7 +32,8 @@ import {
 import { ga4Service } from '../../services/ga4Service';
 import { aiVisibilityAnalytics } from '../../services/aiVisibilityAnalyticsService';
 
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.goldpulselive.app';
+const PLAY_STORE_URL = APP_CONFIG.GOOGLE_PLAY_URL;
+const APP_STORE_URL = APP_CONFIG.APPLE_APP_STORE_URL;
 
 interface AppMarketingLandingPageProps {
   onNavigatePath: (path: string) => void;
@@ -60,6 +62,11 @@ export const AppMarketingLandingPage: React.FC<AppMarketingLandingPageProps> = (
   const handleGooglePlayClick = () => {
     ga4Service.trackGooglePlayClick('app_landing_hero', isAr ? '/app' : '/en/app');
     aiVisibilityAnalytics.trackStoreClick('google_play', PLAY_STORE_URL, 'app_landing_hero');
+  };
+
+  const handleAppStoreClick = () => {
+    ga4Service.trackEvent('app_store_click', { placement: 'app_landing_hero', path: isAr ? '/app' : '/en/app' });
+    aiVisibilityAnalytics.trackStoreClick('app_store', APP_STORE_URL, 'app_landing_hero');
   };
 
   const handleInstallPwaClick = async () => {
@@ -204,7 +211,7 @@ export const AppMarketingLandingPage: React.FC<AppMarketingLandingPageProps> = (
           <div className="lg:col-span-7 space-y-5">
             <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#111115] border border-[#C9A24B]/35 text-xs font-black text-[#DFBE6F]">
               <ShieldCheck className="w-4 h-4" />
-              <span>{isAr ? 'التطبيق الرسمي • Google Play & PWA' : 'Official App • Google Play & Desktop PWA'}</span>
+              <span>{isAr ? 'التطبيق الرسمي • App Store & Google Play' : 'Official App • App Store & Google Play'}</span>
             </div>
 
             <div className="flex items-center gap-3">
@@ -219,12 +226,24 @@ export const AppMarketingLandingPage: React.FC<AppMarketingLandingPageProps> = (
 
             <p className="text-sm sm:text-base text-[#C8CBD2] leading-relaxed">
               {isAr
-                ? 'منصتك المتكاملة في مصر والعالم العربي والأسواق العالمية لمتابعة أسعار الذهب عيار 24 و21 و18، مؤشر الذهب، أسعار الفوركس وأزواج العملات، البيتكوين، وحاسبات المصنعية والزكاة مع تنبيهات فورية على Android وWindows.'
-                : 'Your unified market hub for Egypt, MENA, and global markets — tracking live 24K/21K/18K gold, the Gold Index, major Forex pairs, cryptocurrencies, AI chart analysis, and 15 smart calculators across Android and Windows.'}
+                ? 'منصتك المتكاملة في مصر والعالم العربي والأسواق العالمية لمتابعة أسعار الذهب عيار 24 و21 و18، دولار الصاغة والفجوة السعرية، أسعار الفوركس والبيتكوين، وحاسبات المصنعية والزكاة مع ودجت الشاشة الرئيسية ومحفظة Face ID وتنبيهات فورية على iPhone وiPad وAndroid وWindows.'
+                : 'Your unified market hub for Egypt, MENA, and global markets — tracking live 24K/21K/18K gold, Egypt Sagha Gap, Forex pairs, Bitcoin, Home Screen Widgets, Face ID Gold Portfolio, and 17 smart calculators across iPhone, iPad, Android, and Windows.'}
             </p>
 
-            {/* Two Primary CTAs */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
+            {/* Primary Store CTAs */}
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3.5 pt-2">
+              <a
+                href={APP_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleAppStoreClick}
+                className="goldprice-btn-gold px-6 py-3.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2.5 shadow-xl transition"
+              >
+                <Smartphone className="w-5 h-5 text-[#050506]" />
+                <span>{isAr ? 'تحميل للآيفون من App Store' : 'Download on the App Store'}</span>
+                <ExternalLink className="w-4 h-4 text-[#050506]/80" />
+              </a>
+
               <a
                 href={PLAY_STORE_URL}
                 target="_blank"
@@ -233,14 +252,14 @@ export const AppMarketingLandingPage: React.FC<AppMarketingLandingPageProps> = (
                 className="goldprice-btn-gold px-6 py-3.5 rounded-2xl font-black text-sm flex items-center justify-center gap-2.5 shadow-xl transition"
               >
                 <Smartphone className="w-5 h-5 text-[#050506]" />
-                <span>{isAr ? 'تحميل التطبيق من Google Play' : 'Get on Google Play'}</span>
+                <span>{isAr ? 'تحميل للأندرويد من Google Play' : 'Get on Google Play'}</span>
                 <ExternalLink className="w-4 h-4 text-[#050506]/80" />
               </a>
 
               <button
                 type="button"
                 onClick={() => void handleInstallPwaClick()}
-                className="goldprice-btn-dark px-6 py-3.5 rounded-2xl font-black text-sm border border-[#C9A24B]/50 flex items-center justify-center gap-2.5 cursor-pointer hover:border-[#DFBE6F] transition"
+                className="goldprice-btn-dark px-5 py-3.5 rounded-2xl font-black text-sm border border-[#C9A24B]/50 flex items-center justify-center gap-2.5 cursor-pointer hover:border-[#DFBE6F] transition"
               >
                 <Download className="w-5 h-5 text-[#DFBE6F]" />
                 <span>
@@ -249,8 +268,8 @@ export const AppMarketingLandingPage: React.FC<AppMarketingLandingPageProps> = (
                       ? 'مثبّت على جهازك بالفعل'
                       : 'Installed on Device'
                     : isAr
-                    ? 'تثبيت GoldPulse Live على جهازك'
-                    : 'Install GoldPulse Live on Your Device'}
+                    ? 'تثبيت نسخة الكمبيوتر (PWA)'
+                    : 'Install Desktop Web App'}
                 </span>
               </button>
             </div>
@@ -278,13 +297,17 @@ export const AppMarketingLandingPage: React.FC<AppMarketingLandingPageProps> = (
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <AppStoreBadge
+                href={APP_STORE_URL}
+                onClick={handleAppStoreClick}
+              />
               <GooglePlayBadge
                 href={PLAY_STORE_URL}
                 onClick={handleGooglePlayClick}
               />
               <span className="text-xs text-[#8A8F99] font-mono">
-                Package ID: <strong className="text-[#D4D7DE]">com.goldpulselive.app</strong>
+                Bundle / Package ID: <strong className="text-[#D4D7DE]">com.goldpulselive.live</strong>
               </span>
             </div>
           </div>
@@ -335,16 +358,16 @@ export const AppMarketingLandingPage: React.FC<AppMarketingLandingPageProps> = (
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-[#0A0A0D] border border-white/10 p-3 flex items-start gap-2.5">
-                  <Globe className="w-4 h-4 text-[#D4D7DE] shrink-0 mt-0.5" />
+                <div className="rounded-xl bg-[#0A0A0D] border border-[#C9A24B]/35 p-3 flex items-start gap-2.5">
+                  <Smartphone className="w-4 h-4 text-[#DFBE6F] shrink-0 mt-0.5" />
                   <div>
                     <div className="font-black text-[#F5F6F8]">
-                      {isAr ? 'iPhone & iPad (Safari Web App)' : 'iPhone & iPad (Safari Add to Home Screen)'}
+                      {isAr ? 'iPhone & iPad (Apple App Store الرسمي)' : 'iPhone & iPad (Official Apple App Store)'}
                     </div>
                     <p className="text-[#8A8F99] mt-0.5">
                       {isAr
-                        ? 'من متصفح Safari اضغط المشاركة ← إضافة إلى الشاشة الرئيسية.'
-                        : 'In Safari, tap Share and select Add to Home Screen.'}
+                        ? 'متاح رسمياً على متجر أبل مع ودجت الشاشة الرئيسية الحية، محفظة الذهب بـ Face ID، وإشعارات الأسعار الفورية.'
+                        : 'Officially live on the Apple App Store with Home Screen Widgets, Face ID Gold Portfolio, and instant push price alerts.'}
                     </p>
                   </div>
                 </div>

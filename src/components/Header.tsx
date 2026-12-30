@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
   Search,
   Bell,
@@ -21,8 +22,13 @@ import {
   ArrowLeftRight,
   CheckCheck,
   TrendingUp,
+  Smartphone,
+  Crown,
 } from 'lucide-react';
 import { Language, ThemeMode } from '../types';
+import { APP_CONFIG } from '../config/appConfig';
+import { AppStoreBadge, GooglePlayBadge } from './common/StoreBadges';
+import { aiVisibilityAnalytics } from '../services/aiVisibilityAnalyticsService';
 import { buildLocalizedPath, switchLocaleUrl } from '../utils/localeUrl';
 import { authService } from '../services/authService';
 import { systemNotificationService, AppNotification } from '../services/systemNotificationService';
@@ -65,7 +71,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({
   const isAr = language === 'ar';
 
   const [sessionUser, setSessionUser] = useState(() => authService.getCurrentUser());
-  const [openMenu, setOpenMenu] = useState<'none' | 'gold' | 'more' | 'user' | 'notifs'>('none');
+  const [openMenu, setOpenMenu] = useState<'none' | 'gold' | 'more' | 'app' | 'user' | 'notifs'>('none');
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const headerRef = useRef<HTMLDivElement>(null);
 
@@ -398,6 +404,79 @@ export const Header: React.FC<HeaderProps> = React.memo(({
 
         {/* Utilities + TradingView Gold Primary CTA */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('gp:open-adfree-modal'))}
+            aria-label={isAr ? 'إزالة الإعلانات نهائياً - نبض الذهب بلس' : 'Remove Ads - GoldPulse Plus'}
+            className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border border-[#D4AF37]/55 bg-gradient-to-l from-[#FFF8E1] to-[#FFFDF5] dark:from-[#262012] dark:to-[#1E222D] hover:border-[#D4AF37] text-[11px] sm:text-xs font-extrabold text-[#7A580A] dark:text-[#F1CF66] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-all shadow-xs"
+          >
+            <Crown className="w-3.5 h-3.5 shrink-0 text-[#B5891E] dark:text-[#F1CF66]" />
+            <span className="hidden sm:inline">{isAr ? 'بدون إعلانات' : 'Ad-Free'}</span>
+            <span className="sm:hidden">{isAr ? 'بلس' : 'Plus'}</span>
+          </button>
+
+          {!Capacitor.isNativePlatform() && (
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setOpenMenu(openMenu === 'app' ? 'none' : 'app')}
+                aria-label={isAr ? 'تحميل تطبيق نبض الذهب مباشر' : 'Download GoldPulse Live App'}
+                className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border border-[#D4AF37]/45 bg-[#FFFDF5] dark:bg-[#1E222D] hover:bg-[#FBF2D5] dark:hover:bg-[#252A37] text-[11px] sm:text-xs font-extrabold text-[#7A580A] dark:text-[#F1CF66] inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+              >
+                <Smartphone className="w-3.5 h-3.5 shrink-0 text-[#089981]" />
+                <span>{isAr ? 'التطبيق' : 'Get App'}</span>
+              </button>
+
+              {openMenu === 'app' && (
+                <div
+                  className={`fixed inset-x-3 top-[4.5rem] sm:absolute sm:inset-x-auto sm:top-full sm:mt-3 ${
+                    isAr ? 'sm:left-0' : 'sm:right-0'
+                  } sm:w-[290px] rounded-3xl p-3.5 z-50 space-y-2.5 ${dropdownSurface}`}
+                >
+                  <div className="pb-2 border-b border-black/5 dark:border-white/10">
+                    <div className="text-xs font-black text-[#131722] dark:text-[#F8FAFC]">
+                      {isAr ? 'حمّل تطبيق نبض الذهب مباشر الرسمي' : 'Download Official GoldPulse Live App'}
+                    </div>
+                    <div className="text-[11px] text-[#66635C] dark:text-[#94A3B8] mt-0.5">
+                      {isAr
+                        ? 'متاح الآن مجاناً للآيفون والآيباد والأندرويد'
+                        : 'Free on Apple App Store & Google Play'}
+                    </div>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <AppStoreBadge
+                      href={APP_CONFIG.APPLE_APP_STORE_URL}
+                      onClick={() => {
+                        setOpenMenu('none');
+                        aiVisibilityAnalytics.trackStoreClick('app_store', APP_CONFIG.APPLE_APP_STORE_URL, 'header_app_menu');
+                      }}
+                      className="w-full justify-center !py-2.5"
+                    />
+                    <GooglePlayBadge
+                      href={APP_CONFIG.GOOGLE_PLAY_URL}
+                      onClick={() => {
+                        setOpenMenu('none');
+                        aiVisibilityAnalytics.trackStoreClick('google_play', APP_CONFIG.GOOGLE_PLAY_URL, 'header_app_menu');
+                      }}
+                      className="w-full justify-center !py-2.5"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpenMenu('none');
+                      window.history.pushState(null, '', buildLocalizedPath('/app', language));
+                      window.dispatchEvent(new PopStateEvent('popstate'));
+                    }}
+                    className="w-full text-center pt-1 text-[11.5px] font-extrabold text-[#9A6B0E] dark:text-[#F1CF66] hover:underline bg-transparent border-0 cursor-pointer"
+                  >
+                    {isAr ? 'عرض مميزات التطبيق والودجت ←' : 'View App Features & Widgets →'}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={onOpenSearch}

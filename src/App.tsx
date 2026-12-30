@@ -146,6 +146,7 @@ const VirtualGoldPortfolio = lazyNamed(() => import('./components/tools/VirtualG
 const GoldMarketCalendarPage = lazyNamed(() => import('./components/markets/GoldMarketCalendarPage'), 'GoldMarketCalendarPage');
 const SitemapModal = lazyNamed(() => import('./components/prices/SitemapModal'), 'SitemapModal');
 const CheckoutModal = lazyNamed(() => import('./components/payments/CheckoutModal'), 'CheckoutModal');
+const AdFreeMembershipModal = lazyNamed(() => import('./components/premium/AdFreeMembershipModal'), 'AdFreeMembershipModal');
 const CryptoLandingPage = lazyNamed(() => import('./components/prices/CryptoLandingPage'), 'CryptoLandingPage');
 const CryptocurrenciesHubPage = lazyNamed(() => import('./components/crypto/CryptocurrenciesHubPage'), 'CryptocurrenciesHubPage');
 const CryptoCoinDetailPage = lazyNamed(() => import('./components/crypto/CryptoCoinDetailPage'), 'CryptoCoinDetailPage');
@@ -1036,6 +1037,7 @@ function AppInner() {
   const [authMode, setAuthMode] = useState<'none' | 'login' | 'register' | 'forgot'>('none');
   const [selectedAssetSymbol, setSelectedAssetSymbol] = useState<string | null>(null);
   const [checkoutItem, setCheckoutItem] = useState<PaymentItem | null>(null);
+  const [isAdFreeModalOpen, setIsAdFreeModalOpen] = useState<boolean>(false);
   const [pendingSubscribeItem, setPendingSubscribeItem] = useState<PaymentItem | null>(null);
   const [pendingChartFile, setPendingChartFile] = useState<File | null>(null);
   const [otaBanner, setOtaBanner] = useState<OtaUpdateBannerInfo | null>(null);
@@ -1053,6 +1055,12 @@ function AppInner() {
       setPendingSubscribeItem(item);
       setAuthMode('register');
     }
+  }, []);
+
+  useEffect(() => {
+    const onOpenAdFree = () => setIsAdFreeModalOpen(true);
+    window.addEventListener('gp:open-adfree-modal', onOpenAdFree);
+    return () => window.removeEventListener('gp:open-adfree-modal', onOpenAdFree);
   }, []);
 
   const handleOpenSaghaCheckout = useCallback((item: PaymentItem, onPaid?: () => void) => {
@@ -2657,10 +2665,17 @@ function AppInner() {
           </div>
         )}
 
-        {/* Before Footer Ad */}
-        {allowShellAds && (
+        {/* Before Footer Native Ad (completes 3 Native Ads across 2-slot inner pages) */}
+        {allowShellAds && route.type !== 'home' && route.type !== 'news' && (
           <div className="px-3 sm:px-6 lg:px-8 my-4">
-            <div className="max-w-7xl mx-auto">
+            <div className="max-w-7xl mx-auto space-y-3">
+              <InContentNativeAd
+                slotKey={`shell:native:3:${route.type}`}
+                placement="before-footer"
+                variant="native-card"
+                nativeVariant="native"
+                priority={6}
+              />
               <AdSlot placement="before-footer" />
             </div>
           </div>
@@ -2711,6 +2726,17 @@ function AppInner() {
                 }
               }}
             />
+          )}
+
+          {isAdFreeModalOpen && (
+            <React.Suspense fallback={null}>
+              <AdFreeMembershipModal
+                isOpen={isAdFreeModalOpen}
+                onClose={() => setIsAdFreeModalOpen(false)}
+                onOpenWebCheckout={handleSubscribePlan}
+                onOpenAuth={(mode) => setAuthMode(mode)}
+              />
+            </React.Suspense>
           )}
 
           {checkoutItem && (

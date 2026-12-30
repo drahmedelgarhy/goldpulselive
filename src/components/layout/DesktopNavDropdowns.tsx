@@ -244,14 +244,6 @@ export const DesktopNavDropdowns: React.FC<DesktopNavDropdownsProps> = ({
           tab: 'calendar',
           icon: <Calendar className="w-4 h-4 text-[#D4D7DE]" />,
         },
-        {
-          labelAr: 'برنامج التسويق بالعمولة',
-          labelEn: 'Affiliate Partner Reports',
-          descAr: 'تقارير الإحالات والعمولات للمسوقين',
-          descEn: 'Partner referrals & commission tracking',
-          tab: 'affiliate',
-          icon: <Award className="w-4 h-4 text-[#D4D7DE]" />,
-        },
       ],
     },
     {

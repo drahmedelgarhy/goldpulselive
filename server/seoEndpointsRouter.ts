@@ -11,6 +11,39 @@ import { ALL_KNOWLEDGE_ARTICLES } from '../src/data/articles';
 import { GOLD_SEO_TOPIC_LIST } from '../src/data/arabicGoldTopicsData';
 import { NEWS_SUBCATEGORIES } from '../src/data/newsCategories';
 import { getPlatformConfig } from './masterAdmin/cmsAndConfigStore';
+import { getIndexNowKey } from './indexNowService';
+
+export interface SeoEgyptSaghaSnapshot {
+  mode: string;
+  modeLabelAr: string;
+  modeLabelEn: string;
+  sourceLabelAr: string;
+  sourceLabelEn: string;
+  isLiveLocal: boolean;
+  k24Sell: number;
+  k24Buy: number;
+  k22Sell: number;
+  k22Buy: number;
+  k21Sell: number;
+  k21Buy: number;
+  k18Sell: number;
+  k18Buy: number;
+  k14Sell: number;
+  k14Buy: number;
+  goldPoundSell: number;
+  goldPoundBuy: number;
+  officialK24: number;
+  officialK21: number;
+  officialK18: number;
+  officialGoldPound: number;
+  bankUsdEgp: number;
+  saghaUsdEgp: number | null;
+  saghaDollarDeltaEgp: number | null;
+  gap21Egp: number | null;
+  gap24Egp: number | null;
+  gapPercent: number | null;
+  updatedAt: string;
+}
 
 export interface SeoLiveMarketSnapshot {
   xauUsd: number;
@@ -18,6 +51,7 @@ export interface SeoLiveMarketSnapshot {
   fxRates: Record<string, number>;
   updatedAt: string;
   source: string;
+  egyptSagha?: SeoEgyptSaghaSnapshot | null;
 }
 
 const SUPPORTED_KARAT_SLUGS = ['24k', '22k', '21k', '18k', '14k'] as const;
@@ -360,6 +394,18 @@ export function createSeoEndpointsRouter(
     return res.status(200).send(`${cleaned}\n`);
   });
 
+  // IndexNow Ownership Verification Key Endpoint (/<INDEXNOW_KEY>.txt)
+  router.get(/^\/([a-zA-Z0-9-]{16,128})\.txt$/, (req: Request, res: Response, next) => {
+    const candidate = String(req.params[0] || '').trim();
+    const activeKey = getIndexNowKey();
+    if (candidate && candidate === activeKey) {
+      res.set('Content-Type', 'text/plain; charset=utf-8');
+      res.set('Cache-Control', 'public, max-age=3600');
+      return res.status(200).send(activeKey);
+    }
+    return next();
+  });
+
   const getEligibleRecentNewsArticles = () => {
     const nowMs = Date.now();
     return readCmsArticlesFromDisk()
@@ -430,6 +476,33 @@ export function createSeoEndpointsRouter(
       );
     }
 
+    const eg = snap.egyptSagha;
+    const egyptSaghaSection: string[] = [];
+    if (eg && eg.k21Sell > 0) {
+      const effSaghaUsd = eg.saghaUsdEgp && eg.saghaUsdEgp > 0 ? eg.saghaUsdEgp : eg.bankUsdEgp;
+      const gap21 = eg.gap21Egp ?? Math.round(eg.k21Sell - eg.officialK21);
+      const gapPct =
+        eg.gapPercent !== null && eg.gapPercent !== undefined
+          ? eg.gapPercent
+          : eg.officialK21 > 0
+            ? Number((((eg.k21Sell - eg.officialK21) / eg.officialK21) * 100).toFixed(2))
+            : 0;
+      const gapSign = gap21 > 0 ? '+' : '';
+      egyptSaghaSection.push(
+        '',
+        '### Live Egypt Local Sagha & Price Gap Telemetry (سعر الصاغة المصرية ودولار الصاغة والفجوة السعرية)',
+        `- **Pricing Mode**: ${eg.modeLabelEn} (${eg.modeLabelAr}) — Source: ${eg.sourceLabelEn} (${eg.sourceLabelAr})`,
+        `- **Egypt Sagha 21K (عيار 21 في الصاغة)**: Sell ${Math.round(eg.k21Sell).toLocaleString('en-US')} EGP/g | Buy ${Math.round(eg.k21Buy).toLocaleString('en-US')} EGP/g`,
+        `- **Egypt Sagha 24K (عيار 24 في الصاغة)**: Sell ${Math.round(eg.k24Sell).toLocaleString('en-US')} EGP/g | Buy ${Math.round(eg.k24Buy).toLocaleString('en-US')} EGP/g`,
+        `- **Egypt Sagha 18K (عيار 18 في الصاغة)**: Sell ${Math.round(eg.k18Sell).toLocaleString('en-US')} EGP/g | Buy ${Math.round(eg.k18Buy).toLocaleString('en-US')} EGP/g`,
+        `- **Egypt Gold Pound 8g 21K (الجنيه الذهب في مصر)**: Sell ${Math.round(eg.goldPoundSell).toLocaleString('en-US')} EGP | Buy ${Math.round(eg.goldPoundBuy).toLocaleString('en-US')} EGP`,
+        `- **Official Global Parity in Egypt (السعر الرسمي العالمي في مصر)**: 24K = ${Math.round(eg.officialK24).toLocaleString('en-US')} EGP/g | 21K = ${Math.round(eg.officialK21).toLocaleString('en-US')} EGP/g | Bank USD/EGP = ${eg.bankUsdEgp.toFixed(2)} EGP`,
+        `- **Implied Sagha Dollar (دولار الصاغة المحسوب)**: ${effSaghaUsd > 0 ? `${effSaghaUsd.toFixed(2)} EGP/USD` : 'Aligned with Official Bank USD/EGP'}`,
+        `- **Egypt 21K Price Gap (الفجوة السعرية لعيار 21)**: ${gapSign}${gap21} EGP/g (${gapSign}${gapPct.toFixed(2)}% vs. Official Global Parity)`,
+        `- **Canonical Egypt Live Reference**: ${baseUrl}/gold-prices/egypt`
+      );
+    }
+
     return [
       '',
       '## Live Verified Market Snapshot (نبض الذهب مباشر | GoldPulse Live)',
@@ -441,7 +514,9 @@ export function createSeoEndpointsRouter(
         ? [`- **Spot Silver (XAG/USD)**: $${snap.xagUsd.toFixed(2)} per troy ounce | 999 Silver = $${(snap.xagUsd / troyOz).toFixed(3)}/g`]
         : []),
       `- **Exact Bullion Pricing Formula**: Local_Gram_Price = (Spot_XAU_USD / 31.1034768) * Live_FX_Rate * (Karat / 24) (Raw bullion parity excluding retail jeweler making fees / VAT).`,
+      ...egyptSaghaSection,
       '',
+      '### Multi-Country Live Gold Parity Snapshot',
       ...(detailed
         ? [
             '| Country | Currency | 24K/g | 22K/g | 21K/g | 18K/g | 14K/g | Gold Pound (8g 21K) | Canonical URL |',
@@ -458,7 +533,7 @@ export function createSeoEndpointsRouter(
     res.set('Cache-Control', 'public, max-age=300');
     const staticBody = readPublic(
       'llms.txt',
-      `# نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)\n\n> Live gold and silver prices across Egypt, Saudi Arabia, UAE, and global markets, live technical analysis, AI chart analyst, and live technical analysis. ${baseUrl}\n`
+      `# نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)\n\n> Real-time gold (XAU/USD), silver (XAG/USD), forex, and Bitcoin prices across Egypt (Sagha & Official Parity + Sagha Dollar Gap), Saudi Arabia, UAE, and 60+ global markets, bullion tables, calculators, and quantitative technical analysis — ${baseUrl}\n`
     );
     res.send(`${staticBody.trimEnd()}\n${buildLiveLlmoAppendix(false)}`);
   });
@@ -468,7 +543,7 @@ export function createSeoEndpointsRouter(
     res.set('Cache-Control', 'public, max-age=300');
     const staticBody = readPublic(
       'llms-full.txt',
-      `# نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)\n\n> Live gold and silver prices across Egypt, Saudi Arabia, UAE, and global markets, live technical analysis, AI chart analyst, and live technical analysis. ${baseUrl}\n`
+      `# نبض الذهب مباشر - سعر الذهب لحظة بلحظة في مصر و السعودية و الامارات (GoldPulse Live)\n\n> Real-time gold (XAU/USD), silver (XAG/USD), forex, and Bitcoin prices across Egypt (Sagha & Official Parity + Sagha Dollar Gap), Saudi Arabia, UAE, and 60+ global markets, bullion tables, calculators, and quantitative technical analysis — ${baseUrl}\n`
     );
     res.send(`${staticBody.trimEnd()}\n${buildLiveLlmoAppendix(true)}`);
   });
@@ -1311,6 +1386,48 @@ function defaultRobots(baseUrl: string, includeNewsSitemap = false): string {
     'User-agent: Google-adstxt',
     'Allow: /ads.txt',
     'Allow: /app-ads.txt',
+    '',
+    'User-agent: OAI-SearchBot',
+    'Allow: /',
+    'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
+    'Disallow: /admin',
+    'Disallow: /api/',
+    '',
+    'User-agent: ChatGPT-User',
+    'Allow: /',
+    'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
+    'Disallow: /admin',
+    'Disallow: /api/',
+    '',
+    'User-agent: GPTBot',
+    'Allow: /',
+    'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
+    'Disallow: /admin',
+    'Disallow: /api/',
+    '',
+    'User-agent: PerplexityBot',
+    'Allow: /',
+    'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
+    'Disallow: /admin',
+    'Disallow: /api/',
+    '',
+    'User-agent: ClaudeBot',
+    'Allow: /',
+    'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
+    'Disallow: /admin',
+    'Disallow: /api/',
+    '',
+    'User-agent: Google-Extended',
+    'Allow: /',
+    'Allow: /llms.txt',
+    'Allow: /llms-full.txt',
+    'Disallow: /admin',
+    'Disallow: /api/',
     '',
     'User-agent: *',
     'Allow: /',

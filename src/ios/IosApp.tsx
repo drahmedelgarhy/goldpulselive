@@ -1,7 +1,7 @@
 import React, { Component, useCallback, useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import { Bell, Briefcase, Calculator, Coins, RefreshCw, Settings } from 'lucide-react';
+import { Bell, Briefcase, Calculator, Coins, Crown, RefreshCw, Settings } from 'lucide-react';
 import {
   fetchBtcSpot,
   fetchCountryGold,
@@ -11,11 +11,20 @@ import {
   reportIosDiagnostic,
 } from './api';
 import { getIosCountry } from './countries';
-import { subscribeIosAuth } from './firebaseIos';
+import { getIosIdToken, subscribeIosAuth } from './firebaseIos';
+import { IosAdFreePaywallModal } from './components/IosAdFreePaywallModal';
 import {
   authenticateBiometric,
   checkBiometry,
+  getIosAdFreeCached,
+  iosLogScreen,
+  iosNotifyOnboardingComplete,
+  iosNotifyTabSwitch,
+  iosSetAnalyticsUser,
   isNativeIos,
+  refreshIosEntitlements,
+  setIosAdEnvironment,
+  subscribeIosAdFree,
   syncWidgetPrices,
   syncWidgetSelection,
   triggerHaptic,
@@ -111,8 +120,12 @@ function IosShell() {
   const [portfolioItems, setPortfolioItems] = useState<LocalPortfolioItem[]>(() => iosStore.getPortfolio());
   const [biometryType, setBiometryType] = useState<'faceID' | 'touchID' | 'none'>('none');
   const [portfolioLocked, setPortfolioLocked] = useState<boolean>(() => iosStore.isFaceIdEnabled());
+  const [adFree, setAdFree] = useState<boolean>(() => getIosAdFreeCached());
+  const [paywallOpen, setPaywallOpen] = useState<boolean>(false);
 
   const isAr = lang === 'ar';
+
+  useEffect(() => subscribeIosAdFree(setAdFree), []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -121,6 +134,7 @@ function IosShell() {
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
     root.dataset.theme = theme;
+    setIosAdEnvironment(theme, isAr);
   }, [lang, theme, isAr]);
 
   useEffect(() => {
@@ -129,7 +143,27 @@ function IosShell() {
     void StatusBar.setStyle({ style: useLightText ? Style.Dark : Style.Light }).catch(() => {});
   }, [onboarded, theme]);
 
-  useEffect(() => subscribeIosAuth(setUser), []);
+  useEffect(() => {
+    return subscribeIosAuth((u) => {
+      setUser(u);
+      void iosSetAnalyticsUser(u?.uid || null);
+      void (async () => {
+        const tok = u ? await getIosIdToken().catch(() => undefined) : undefined;
+        await refreshIosEntitlements(tok);
+      })();
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!onboarded) return;
+    void iosNotifyOnboardingComplete();
+    void refreshIosEntitlements();
+  }, [onboarded]);
+
+  useEffect(() => {
+    if (!onboarded) return;
+    void iosLogScreen(`ios_${tab}_${countrySlug}`, 'IosShell');
+  }, [onboarded, tab, countrySlug]);
 
   useEffect(() => {
     void checkBiometry().then(setBiometryType);
@@ -355,6 +389,7 @@ function IosShell() {
                   type="button"
                   onClick={() => {
                     setTab(item.id);
+                    void iosNotifyTabSwitch();
                     void triggerHaptic('light');
                   }}
                   className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-extrabold transition ${
@@ -371,8 +406,20 @@ function IosShell() {
           </nav>
         </div>
 
-        <div className="px-2 text-[10px] text-[#64748B] dark:text-[#94A3B8]">
-          goldpulselive.com · v1.0
+        <div className="space-y-2">
+          {!adFree && (
+            <button
+              type="button"
+              onClick={() => setPaywallOpen(true)}
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-[#C89B2B] via-[#F2D16B] to-[#C89B2B] text-[#110D03] text-xs font-black shadow-sm"
+            >
+              <Crown className="w-3.5 h-3.5" />
+              <span>{isAr ? 'إزالة الإعلانات' : 'Remove Ads'}</span>
+            </button>
+          )}
+          <div className="px-2 text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+            goldpulselive.com · v1.0.1
+          </div>
         </div>
       </aside>
 
@@ -383,9 +430,21 @@ function IosShell() {
             <img src="/brand/goldpulselive-emblem.svg" alt="GoldPulse Live" className="w-7 h-7 rounded-lg bg-black p-0.5" />
             <span className="text-sm font-black">{isAr ? 'نبض الذهب مباشر' : 'GoldPulse Live'}</span>
           </div>
-          <span className="text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
-            {countryObj.flag} {isAr ? countryObj.nameAr : countryObj.nameEn}
-          </span>
+          <div className="flex items-center gap-2">
+            {!adFree && (
+              <button
+                type="button"
+                onClick={() => setPaywallOpen(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#D4AF37]/18 border border-[#D4AF37]/45 text-[10.5px] font-black text-[#7A580A] dark:text-[#F3D26B]"
+              >
+                <Crown className="w-3 h-3" />
+                <span>{isAr ? 'بدون إعلانات' : 'Ad-Free'}</span>
+              </button>
+            )}
+            <span className="text-[11px] font-bold text-[#64748B] dark:text-[#94A3B8]">
+              {countryObj.flag} {isAr ? countryObj.nameAr : countryObj.nameEn}
+            </span>
+          </div>
         </header>
 
         <main className="flex-1 w-full max-w-4xl mx-auto px-4 pt-4 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-8">
@@ -446,6 +505,8 @@ function IosShell() {
               faceIdEnabled={faceIdEnabled}
               deviceId={deviceId}
               user={user}
+              adFree={adFree}
+              onOpenPaywall={() => setPaywallOpen(true)}
               onChangeLang={handleChangeLang}
               onChangeTheme={handleChangeTheme}
               onChangeCountry={handleSelectCountry}
@@ -454,6 +515,12 @@ function IosShell() {
             />
           )}
         </main>
+
+        <IosAdFreePaywallModal
+          isOpen={paywallOpen}
+          lang={lang}
+          onClose={() => setPaywallOpen(false)}
+        />
 
         {/* iPhone Bottom Tab Bar */}
         <nav className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 dark:bg-[#11151C]/95 backdrop-blur-xl border-t border-[#E5E7EB] dark:border-white/10 pb-[env(safe-area-inset-bottom)]">
@@ -467,6 +534,7 @@ function IosShell() {
                   type="button"
                   onClick={() => {
                     setTab(item.id);
+                    void iosNotifyTabSwitch();
                     void triggerHaptic('light');
                   }}
                   className={`flex flex-col items-center justify-center gap-1 text-[10px] font-extrabold ${

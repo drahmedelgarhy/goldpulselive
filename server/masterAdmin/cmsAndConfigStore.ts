@@ -2986,8 +2986,8 @@ function createDefaultPlatformConfig(): PlatformConfigStore {
       macVersion: '1.0.0',
       androidUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
       androidEnabled: true,
-      androidVersion: '1.0.0',
-      iosUrl: 'https://apps.apple.com/app/id6845749095',
+      androidVersion: '1.0.1',
+      iosUrl: 'https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095',
       iosEnabled: true,
       iosVersion: '1.0.0',
     },
@@ -3288,7 +3288,7 @@ export function getPublicRuntimeConfig() {
     ? ''
     : String(rawDownloads.macUrl).trim();
   const normalizedIosUrl = isLegacyOrPlaceholder(String(rawDownloads.iosUrl || '').trim())
-    ? 'https://apps.apple.com/app/id6845749095'
+    ? 'https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095'
     : String(rawDownloads.iosUrl).trim();
 
   return {
@@ -3306,7 +3306,7 @@ export function getPublicRuntimeConfig() {
       macUrl: normalizedMacUrl,
       macEnabled: Boolean(normalizedMacUrl) && rawDownloads.macEnabled === true,
       iosUrl: normalizedIosUrl,
-      iosEnabled: Boolean(normalizedIosUrl) && rawDownloads.iosEnabled === true,
+      iosEnabled: rawDownloads.iosEnabled !== false && Boolean(normalizedIosUrl),
     },
     banners: (cfg.banners || []).filter((b) => b.active),
     adSlots: (cfg.adSlots || []).filter((s) => s.enabled),

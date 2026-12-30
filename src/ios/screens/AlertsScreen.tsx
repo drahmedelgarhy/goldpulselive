@@ -12,6 +12,7 @@ import { getIosIdToken } from '../firebaseIos';
 import { requestIosPushToken, triggerHaptic } from '../native/bridges';
 import { iosStore } from '../store';
 import type { CountryGoldSnapshot, EgyptLocalSnapshot, IosLang, ServerPriceAlert } from '../types';
+import { IosNativeAdSlot } from '../components/IosNativeAdSlot';
 
 interface AlertsScreenProps {
   lang: IosLang;
@@ -390,6 +391,9 @@ export const AlertsScreen: React.FC<AlertsScreenProps> = ({
           })
         )}
       </div>
+
+      <IosNativeAdSlot slotKey="ios:alerts:1" variant="compact" priority={10} />
+      <IosNativeAdSlot slotKey="ios:alerts:2" variant="full" priority={9} />
     </div>
   );
 };

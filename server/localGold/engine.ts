@@ -119,6 +119,10 @@ export class LocalGoldPricingEngine {
     this.cachedSnapshot = null;
   }
 
+  public getCachedSnapshotSync(): LocalGoldSnapshot | null {
+    return this.cachedSnapshot?.snapshot || null;
+  }
+
   public getConfig(): LocalGoldEngineConfig {
     return this.storage.getConfig();
   }

@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Newspaper, 
-  ArrowLeft, 
-  Clock, 
-  Zap, 
+import {
+  Newspaper,
+  ArrowLeft,
+  Clock,
   ShieldAlert,
-  ChevronLeft
+  ChevronLeft,
 } from 'lucide-react';
 import { newsService } from '../../services/newsService';
 import { NewsItem } from '../../types';
@@ -28,7 +27,7 @@ export const HomepageNewsSection: React.FC<HomepageNewsSectionProps> = ({
     const fetchNews = () => {
       const items = newsService.getNews({
         status: 'published',
-        category: selectedSubcategory === 'all' ? undefined : selectedSubcategory
+        category: selectedSubcategory === 'all' ? undefined : selectedSubcategory,
       });
       setPublishedNews(items);
     };
@@ -38,57 +37,57 @@ export const HomepageNewsSection: React.FC<HomepageNewsSectionProps> = ({
     return () => unsubscribe();
   }, [selectedSubcategory]);
 
-  // Urgent News items for ticker banner
   const urgentNewsList = publishedNews.filter((n) => n.isUrgent);
 
   return (
-    <section className="goldprice-panel p-6 sm:p-8 space-y-6 dir-rtl font-sans transition-colors">
-      
+    <section className="tv-card p-4 sm:p-6 space-y-5 dir-rtl font-sans transition-colors">
       {/* Section Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-white/10">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[#E0E3EB] dark:border-[#2A2E39]">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="px-3 py-1 rounded-full text-xs font-black bg-[#111115] text-[#D4D7DE] border border-[#C9A24B]/35 flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-[#D4D7DE]" />
-              <span>تحديث عاجل Live</span>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="tv-badge-up px-2.5 py-0.5 rounded text-[10.5px] font-bold">
+              غرفة الأخبار المباشرة
             </span>
-            <span className="text-xs text-[#8A8F99] font-medium">| تغطية اقتصادية شاملة 24/7</span>
+            <span className="text-[11px] text-[#787B86] font-medium">
+              تقارير اقتصادية وتحليلات يومية للذهب والعملات
+            </span>
           </div>
-          
-          <h2 className="text-2xl sm:text-3xl font-black text-[#F5F6F8] flex items-center gap-2.5">
-            <Newspaper className="w-7 h-7 text-[#D4D7DE]" />
-            <span>الأخبار والتحليلات العاجلة</span>
+
+          <h2 className="text-lg sm:text-xl font-extrabold text-[#131722] dark:text-[#F1F4F9] flex items-center gap-2">
+            <Newspaper className="w-5 h-5 text-[#64748B] dark:text-[#94A3B8]" />
+            <span>أحدث الأخبار الاقتصادية وتقارير سوق الذهب</span>
           </h2>
-          <p className="text-xs sm:text-sm text-[#B0B5BF] mt-1 max-w-2xl font-normal">
-            تابع تحركات أسعار الذهب الفورية، قرارات البنوك المركزية، وتقارير الأسواق العالمية لحظة بلحظة.
+          <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 max-w-2xl">
+            متابعة تحريرية لأسعار الذهب في مصر والخليج، قرارات الفيدرالي الأمريكي، التضخم، الفضة، ودولار الصاغة.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={onNavigateToNewsHub}
-          className="px-5 py-3 rounded-2xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-xs transition-all cursor-pointer shadow-lg flex items-center justify-center gap-2 shrink-0 group self-start md:self-auto"
+          className="tv-btn-gold px-4 py-2.5 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shrink-0 self-start md:self-auto"
         >
-          <span>عرض جميع الأخبار والأقسام</span>
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
+          <span>عرض جميع التقارير ({publishedNews.length})</span>
+          <ArrowLeft className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      {/* Urgent Breaking News Ticker if available */}
+      {/* Urgent Breaking News Strip */}
       {urgentNewsList.length > 0 && (
-        <div className="p-3.5 rounded-2xl bg-[#111115] border border-[#C9A24B]/40 flex items-center gap-3 overflow-hidden shadow-inner">
-          <span className="px-2.5 py-1 rounded-xl bg-[#C9A24B] text-[#050506] text-[10px] font-black uppercase shrink-0 flex items-center gap-1">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            <span>خبر عاجل</span>
+        <div className="p-3 rounded-lg tv-cell flex items-center gap-3 overflow-hidden">
+          <span className="px-2 py-0.5 rounded bg-[#F23645]/12 text-[#F23645] border border-[#F23645]/30 text-[10px] font-extrabold shrink-0 flex items-center gap-1">
+            <ShieldAlert className="w-3 h-3" />
+            <span>متابعة حية</span>
           </span>
-          <div className="overflow-x-auto whitespace-nowrap text-xs font-bold text-[#F5F6F8] flex items-center gap-6 no-scrollbar">
-            {urgentNewsList.map((item) => (
+          <div className="overflow-x-auto whitespace-nowrap text-xs font-bold text-[#131722] dark:text-[#F1F4F9] flex items-center gap-5 no-scrollbar">
+            {urgentNewsList.slice(0, 5).map((item) => (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => onNavigateToArticle(item.slugAr)}
-                className="hover:underline flex items-center gap-2 shrink-0 cursor-pointer"
+                className="hover:underline flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <span>• {item.titleAr}</span>
-                <span className="text-[10px] text-[#B0B5BF] dir-ltr font-mono">({item.timeAgo || 'الآن'})</span>
               </button>
             ))}
           </div>
@@ -96,16 +95,17 @@ export const HomepageNewsSection: React.FC<HomepageNewsSectionProps> = ({
       )}
 
       {/* Subcategories Filter Chips Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar scroll-smooth dir-rtl">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar scroll-smooth dir-rtl">
         <button
+          type="button"
           onClick={() => setSelectedSubcategory('all')}
-          className={`px-4 py-2.5 rounded-2xl text-xs font-black transition-all shrink-0 cursor-pointer border whitespace-nowrap ${
+          className={`px-3 py-1.5 rounded-lg text-[11.5px] font-bold transition-colors shrink-0 cursor-pointer whitespace-nowrap ${
             selectedSubcategory === 'all'
-              ? 'bg-[#C9A24B] text-[#050506] border-[#C9A24B] shadow-md'
-              : 'bg-[#111115] text-[#D4D7DE] border-white/10 hover:border-[#C9A24B]/45'
+              ? 'tv-btn-gold'
+              : 'tv-cell text-[#434651] dark:text-[#CBD5E1] hover:border-[#94A3B8]'
           }`}
         >
-          الكل ({publishedNews.length})
+          الكل
         </button>
 
         {NEWS_SUBCATEGORIES.map((cat) => {
@@ -113,21 +113,15 @@ export const HomepageNewsSection: React.FC<HomepageNewsSectionProps> = ({
           return (
             <button
               key={cat.id}
+              type="button"
               onClick={() => setSelectedSubcategory(cat.slug)}
-              className={`px-4 py-2.5 rounded-2xl text-xs font-extrabold transition-all shrink-0 cursor-pointer border flex items-center gap-1.5 whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-lg text-[11.5px] font-bold transition-colors shrink-0 cursor-pointer whitespace-nowrap ${
                 isActive
-                  ? 'bg-[#C9A24B] text-[#050506] border-[#C9A24B] shadow-md'
-                  : 'bg-[#111115] text-[#D4D7DE] border-white/10 hover:border-[#C9A24B]/45'
+                  ? 'tv-btn-gold'
+                  : 'tv-cell text-[#434651] dark:text-[#CBD5E1] hover:border-[#94A3B8]'
               }`}
             >
-              <span className="whitespace-nowrap">{cat.nameAr}</span>
-              {cat.badgeAr && (
-                <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-black whitespace-nowrap ${
-                  isActive ? 'bg-[#050506] text-[#F5F6F8]' : 'bg-[#17171D] text-[#B0B5BF]'
-                }`}>
-                  {cat.badgeAr}
-                </span>
-              )}
+              {cat.nameAr}
             </button>
           );
         })}
@@ -135,117 +129,109 @@ export const HomepageNewsSection: React.FC<HomepageNewsSectionProps> = ({
 
       {/* Main News Cards Grid */}
       {publishedNews.length === 0 ? (
-        <div className="p-12 text-center text-[#8A8F99] bg-[#111115] rounded-3xl border border-white/10 space-y-2">
-          <Newspaper className="w-12 h-12 mx-auto text-[#D4D7DE] mb-2" />
-          <h3 className="text-base font-black text-[#F5F6F8]">لا توجد أخبار حالياً</h3>
-          <p className="text-xs text-[#8A8F99]">وسيتم عرض الأخبار بمجرد نشرها من لوحة الإدارة.</p>
+        <div className="p-8 text-center text-[#787B86] tv-cell space-y-1.5">
+          <Newspaper className="w-8 h-8 mx-auto text-[#94A3B8]" />
+          <h3 className="text-sm font-bold text-[#131722] dark:text-[#F1F4F9]">لا توجد تقارير في هذا القسم حالياً</h3>
+          <p className="text-xs">اختر «الكل» لاستعراض أحدث تقارير وتحليلات سوق الذهب.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {publishedNews.slice(0, 6).map((item) => {
             const subcat = getSubcategoryBySlug(item.category);
 
             return (
-              <div
+              <article
                 key={item.id}
                 onClick={() => onNavigateToArticle(item.slugAr)}
-                className="bg-[#111115] rounded-3xl border border-white/10 overflow-hidden shadow-sm hover:shadow-xl hover:border-[#C9A24B]/50 transition-all duration-300 flex flex-col justify-between group cursor-pointer"
+                className="tv-cell overflow-hidden hover:border-[#94A3B8] dark:hover:border-[#4A5266] transition-all duration-200 flex flex-col justify-between group cursor-pointer"
               >
                 <div>
-                  {/* Image Container (exact 1200x630 editorial framing) */}
-                  <div className="relative aspect-[1200/630] w-full overflow-hidden bg-[#07080C]">
+                  <div className="relative aspect-[1200/630] w-full overflow-hidden bg-[#0D1017]">
                     <EditorialCoverImage
                       src={item.imageUrl}
                       alt={item.titleAr}
                       category={item.category}
                       slug={item.slugAr}
                       loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
-                    
-                    {/* Category Overlay Tag */}
-                    <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                      <span className="px-3 py-1 rounded-xl text-[10px] font-black bg-[#0A0A0D]/90 backdrop-blur-md text-[#F5F6F8] border border-[#C9A24B]/45 shadow-lg">
+
+                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                      <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-[#0D1017]/85 backdrop-blur-sm text-[#F1F4F9] border border-white/15">
                         {subcat ? subcat.nameAr : item.categoryLabelAr || item.category}
                       </span>
                     </div>
 
-                    {/* Urgent Tag */}
                     {item.isUrgent && (
-                      <div className="absolute top-3 left-3 bg-[#C9A24B] text-[#050506] px-2.5 py-0.5 rounded-xl text-[9px] font-black shadow-lg uppercase">
-                        عاجل
+                      <div className="absolute top-2.5 left-2.5 bg-[#089981] text-white px-2 py-0.5 rounded-md text-[9.5px] font-bold">
+                        تغطية حية
                       </div>
                     )}
                   </div>
 
-                  {/* Card Content */}
-                  <div className="p-5 space-y-2.5">
-                    
-                    {/* Meta date & Author */}
-                    <div className="flex items-center justify-between text-[11px] text-[#8A8F99] font-medium">
+                  <div className="p-4 space-y-2">
+                    <div className="flex items-center justify-between text-[10.5px] text-[#787B86] font-medium">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#D4D7DE]" />
+                        <Clock className="w-3 h-3" />
                         <span>
-                          {item.timeAgo ||
-                            (item.createdAt && !Number.isNaN(Date.parse(String(item.createdAt)))
-                              ? new Date(item.createdAt).toLocaleDateString('ar-EG-u-nu-latn')
-                              : 'اليوم')}
+                          {item.publishedAt && !Number.isNaN(Date.parse(String(item.publishedAt)))
+                            ? new Date(item.publishedAt).toLocaleDateString('ar-EG-u-nu-latn', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })
+                            : item.timeAgo || 'اليوم'}
                         </span>
                       </span>
-                      <span>الكاتب: <strong className="text-[#F5F6F8]">{item.author}</strong></span>
+                      <span className="truncate max-w-[55%]">{item.author}</span>
                     </div>
 
-                    {/* Title */}
-                    <h3 className="text-sm sm:text-base font-black text-[#F5F6F8] group-hover:text-[#D4D7DE] transition-colors line-clamp-2 leading-snug">
+                    <h3 className="text-xs sm:text-sm font-extrabold text-[#131722] dark:text-[#F8FAFC] group-hover:text-[#089981] dark:group-hover:text-[#26A69A] transition-colors line-clamp-2 leading-snug">
                       {item.titleAr}
                     </h3>
 
-                    {/* Summary */}
-                    <p className="text-xs text-[#B0B5BF] line-clamp-2 leading-relaxed font-normal">
+                    <p className="text-[11.5px] text-[#434651] dark:text-[#B2B5BE] line-clamp-2 leading-relaxed">
                       {item.summaryAr}
                     </p>
-
                   </div>
                 </div>
 
-                {/* Card Footer Button */}
-                <div className="p-5 pt-0">
-                  <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-black text-[#D4D7DE] group-hover:text-[#F5F6F8] group-hover:translate-x-[-2px] transition-all">
-                    <span>اقرأ الخبر كاملاً</span>
-                    <ChevronLeft className="w-4 h-4" />
+                <div className="px-4 pb-3.5 pt-0">
+                  <div className="pt-2.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] flex items-center justify-between text-[11.5px] font-bold text-[#334155] dark:text-[#CBD5E1] group-hover:text-[#131722] dark:group-hover:text-white transition-colors">
+                    <span>اقرأ التقرير كاملاً</span>
+                    <ChevronLeft className="w-3.5 h-3.5" />
                   </div>
                 </div>
-
-              </div>
+              </article>
             );
           })}
         </div>
       )}
 
-      {/* Bottom CTA Bar */}
-      <div className="p-5 rounded-2xl bg-[#111115] border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-[#17171D] border border-white/15 text-[#D4D7DE]">
-            <Newspaper className="w-5 h-5" />
+      {/* Bottom Editorial Hub Bar */}
+      <div className="p-3.5 rounded-lg tv-cell flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 rounded-lg bg-[#F1F5F9] dark:bg-[#1E222D] border border-[#E2E8F0] dark:border-[#2A2E39] text-[#334155] dark:text-[#CBD5E1] shrink-0">
+            <Newspaper className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-xs sm:text-sm font-black text-[#F5F6F8]">
-              هل تبحث عن تحليلات مخصصة لزوج XAUUSD أو البنوك المركزية؟
+            <h4 className="text-xs sm:text-[13px] font-bold text-[#131722] dark:text-[#F1F4F9]">
+              تصفّح أرشيف التقارير الاقتصادية وتحليلات الفيدرالي وسوق الصاغة
             </h4>
-            <p className="text-[11px] text-[#8A8F99]">
-              يمكنك زيارة قسم الأخبار الرئيسي للاطلاع على كافة الفئات وتصفية المقالات بالكلمات المفتاحية.
+            <p className="text-[11px] text-[#787B86]">
+              أكثر من 24 تقريراً تحريرياً مصنفاً حسب مصر والخليج والبنوك المركزية والفضة والتعدين.
             </p>
           </div>
         </div>
 
         <button
+          type="button"
           onClick={onNavigateToNewsHub}
-          className="px-4 py-2.5 rounded-xl bg-[#17171D] hover:bg-[#1E1E26] border border-white/15 text-[#F5F6F8] font-bold text-xs transition cursor-pointer shrink-0"
+          className="px-3.5 py-2 rounded-lg tv-btn-gold text-xs font-bold transition-colors cursor-pointer shrink-0"
         >
-          الانتقال لمركز الأخبار
+          دخول غرفة الأخبار
         </button>
       </div>
-
     </section>
   );
 };

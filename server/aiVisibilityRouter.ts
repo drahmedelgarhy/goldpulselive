@@ -333,10 +333,11 @@ export function createAiVisibilityRouter(opts: { requireAdmin: RequestHandler })
         .map(([date, stats]) => ({ date, ...stats })),
       recentEvents: store.recentEvents.slice(0, 40),
       integrations: {
-        ga4CustomEvents: ['ai_referral_visit', 'organic_search_visit', 'google_play_click'],
-        officialPlayUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.app',
+        ga4CustomEvents: ['ai_referral_visit', 'organic_search_visit', 'google_play_click', 'app_store_click'],
+        officialAppStoreUrl: 'https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095',
+        officialPlayUrl: 'https://play.google.com/store/apps/details?id=com.goldpulselive.live',
         utmPlayUrlTemplate:
-          'https://play.google.com/store/apps/details?id=com.goldpulselive.app&referrer=utm_source%3Dgoldpulselive.com%26utm_medium%3Dwebsite',
+          'https://play.google.com/store/apps/details?id=com.goldpulselive.live&referrer=utm_source%3Dgoldpulselive.com%26utm_medium%3Dwebsite',
         discoveryEndpoints: ['/robots.txt', '/llms.txt', '/llms-full.txt', '/sitemap.xml'],
       },
     });

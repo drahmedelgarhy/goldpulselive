@@ -71,6 +71,7 @@ export function getFirebaseAuth(): Auth | null {
  * without affecting Firebase Authentication in any way.
  */
 export async function initFirebaseAnalyticsSafe(): Promise<boolean> {
+  if (import.meta.env.VITE_STORE_CHANNEL === 'appstore') return false;
   if (analyticsInitialized) return true;
   if (typeof window === 'undefined' || !firebaseConfig.measurementId || !isRealGa4MeasurementId(firebaseConfig.measurementId)) {
     return false;

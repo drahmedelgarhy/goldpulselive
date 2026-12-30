@@ -1,7 +1,11 @@
 import React from 'react';
+import { Capacitor } from '@capacitor/core';
 import { GoldPriceLogo } from './brand/GoldPriceLogo';
 import { useAppConfig } from '../providers/AppConfigProvider';
 import { buildLocalizedPath } from '../utils/localeUrl';
+import { APP_CONFIG } from '../config/appConfig';
+import { AppStoreBadge, GooglePlayBadge } from './common/StoreBadges';
+import { aiVisibilityAnalytics } from '../services/aiVisibilityAnalyticsService';
 import { ShieldCheck, Globe, Bitcoin, Activity, Coins } from 'lucide-react';
 
 interface FooterProps {
@@ -112,6 +116,29 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
                 {isAr ? 'بيانات حية موثوقة' : 'Live Verified Data'}
               </span>
             </div>
+            {!Capacitor.isNativePlatform() && (
+              <div className="pt-2 space-y-2">
+                <div className="text-[11.5px] font-extrabold text-[#131722] dark:text-[#F8FAFC]">
+                  {isAr ? 'حمّل التطبيق الرسمي للهواتف:' : 'Download Official Mobile Apps:'}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <AppStoreBadge
+                    href={APP_CONFIG.APPLE_APP_STORE_URL}
+                    onClick={() =>
+                      aiVisibilityAnalytics.trackStoreClick('app_store', APP_CONFIG.APPLE_APP_STORE_URL, 'footer_badge')
+                    }
+                    className="!px-3 !py-1.5 !rounded-lg"
+                  />
+                  <GooglePlayBadge
+                    href={APP_CONFIG.GOOGLE_PLAY_URL}
+                    onClick={() =>
+                      aiVisibilityAnalytics.trackStoreClick('google_play', APP_CONFIG.GOOGLE_PLAY_URL, 'footer_badge')
+                    }
+                    className="!px-3 !py-1.5 !rounded-lg"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Column 2: Live Gold Markets */}
@@ -121,11 +148,12 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
               <span>{isAr ? 'أسعار الذهب المباشرة' : 'Live Gold Markets'}</span>
             </h3>
             <ul className="space-y-2.5 list-none p-0 m-0">
-              {renderLink('/gold-prices/egypt', '🇪🇬 أسعار الذهب اليوم في مصر', '🇪🇬 Gold Prices in Egypt')}
+              {renderLink('/gold-prices/egypt', '🇪🇬 أسعار الذهب اليوم في مصر (الصاغة والرسمي)', '🇪🇬 Gold Prices in Egypt (Sagha & Official)')}
+              {renderLink('/gold-prices/egypt/21k', '🇪🇬 سعر الذهب عيار 21 اليوم في مصر', '🇪🇬 Egypt 21K Gold Price Today')}
               {renderLink('/gold-prices/saudi-arabia', '🇸🇦 أسعار الذهب اليوم في السعودية', '🇸🇦 Gold Prices in Saudi Arabia')}
               {renderLink('/gold-prices/uae', '🇦🇪 أسعار الذهب اليوم في الإمارات', '🇦🇪 Gold Prices in UAE')}
               {renderLink('/prices', 'أسعار الذهب عالمياً والفضة', 'Global Gold & Silver Hub')}
-              {renderLink('/bullion', 'أسعار السبائك الذهبية', 'Gold Bullion & Bars')}
+              {renderLink('/bullion', 'أسعار السبائك الذهبية (1 جم – 1 كجم)', 'Gold Bullion & Bars (1g – 1kg)')}
               {renderLink('/gold-prices/compare', 'مقارنة أسعار الذهب بين الدول', 'Multi-Country Comparison')}
               {renderLink('/gold-prices/history', 'أرشيف وتاريخ أسعار الذهب', 'Historical Gold Archive')}
             </ul>
@@ -135,14 +163,18 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
           <div className="space-y-3.5">
             <h3 className="flex items-center gap-2 text-sm font-extrabold">
               <Bitcoin className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8]" />
-              <span>{isAr ? 'البيتكوين والمحفظة والأدوات' : 'Bitcoin, Portfolio & Tools'}</span>
+              <span>{isAr ? 'البيتكوين والأدوات والأخبار' : 'Markets, Tools & News'}</span>
             </h3>
             <ul className="space-y-2.5 list-none p-0 m-0">
+              {!Capacitor.isNativePlatform() &&
+                renderLink('/app', '📱 تحميل تطبيق الآيفون والأندرويد', '📱 Download iOS & Android App')}
               {renderLink('/crypto', 'أسعار وتحرك البيتكوين والكريبتو', 'Live Bitcoin & Crypto Prices')}
               {renderLink('/forex', 'أسعار الفوركس والدولار المباشرة', 'Live Forex & USD Rates')}
               {renderLink('/portfolio', 'محفظة الذهب الحية (متابعة مقتنياتك)', 'Live Gold Portfolio')}
               {renderLink('/technical-analysis', 'التحليل الفني المباشر للذهب', 'Live Technical Analysis')}
               {renderLink('/tools', 'حاسبات الذهب والمصنعية والزكاة', 'Gold & Zakat Calculators')}
+              {renderLink('/news', 'أخبار وتقارير سوق الذهب اليوم', 'Gold Market News & Reports')}
+              {renderLink('/articles', 'مكتبة المقالات والأدلة المالية', 'Financial Knowledge Guides')}
             </ul>
           </div>
 
@@ -150,10 +182,12 @@ export const Footer: React.FC<FooterProps> = React.memo(({ onTabChange, onOpenSi
           <div className="space-y-3.5">
             <h3 className="flex items-center gap-2 text-sm font-extrabold">
               <Activity className="w-4 h-4 text-[#64748B] dark:text-[#94A3B8]" />
-              <span>{isAr ? 'الصفحات القانونية وحذف الحساب' : 'Legal & Account Privacy'}</span>
+              <span>{isAr ? 'المنهجية والسياسات وحذف الحساب' : 'Methodology, Legal & Privacy'}</span>
             </h3>
             <ul className="space-y-2.5 list-none p-0 m-0">
               {renderLink('/about', 'من نحن — عن نبض الذهب مباشر', 'About GoldPulse Live')}
+              {renderLink('/methodology', 'منهجية التسعير ودولار الصاغة ومصادر البيانات', 'Pricing Methodology & Sagha Dollar')}
+              {renderLink('/editorial-policy', 'الميثاق التحريري ومعايير النشر المالي', 'Editorial Policy & Standards')}
               {renderLink('/privacy', 'سياسة الخصوصية', 'Privacy Policy')}
               {renderLink('/terms', 'الشروط والأحكام', 'Terms of Service')}
               {renderLink('/cookies', 'سياسة ملفات الارتباط (الكوكيز)', 'Cookie Policy')}

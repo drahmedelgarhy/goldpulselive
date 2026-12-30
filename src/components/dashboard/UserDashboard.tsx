@@ -30,26 +30,20 @@ import {
   BarChart3,
   Lock,
 } from 'lucide-react';
-import { UserProfile, SubscriptionDetail, AffiliateMetrics } from '../../types/dashboard';
+import { UserProfile } from '../../types/dashboard';
 import { authService } from '../../services/authService';
-import { subscriptionService } from '../../services/subscriptionService';
-import { affiliateService } from '../../services/affiliateService';
 import { systemNotificationService } from '../../services/systemNotificationService';
 import { useLanguage } from '../../providers/AppConfigProvider';
 import { LanguageSelector } from '../LanguageSelector';
 import { ThemeSwitcher } from '../common/ThemeSwitcher';
-import { BuyTokensTab } from './BuyTokensTab';
 import { OverviewTab } from './OverviewTab';
 import { ProfileTab } from './ProfileTab';
-import { SubscriptionTab } from './SubscriptionTab';
-import { AffiliateTab } from './AffiliateTab';
 import { SupportTab } from './SupportTab';
 import { SettingsTab } from './SettingsTab';
 import { PwaInstallTab } from './PwaInstallTab';
 import { NotificationsTab } from './NotificationsTab';
 import { NewsTab } from './NewsTab';
 import { ToolsTab } from './ToolsTab';
-import { WalletTransactionsTab } from './WalletTransactionsTab';
 import { VirtualGoldPortfolio } from '../tools/VirtualGoldPortfolio';
 import { PersonalWatchlistView } from '../tools/PersonalWatchlistView';
 import { GoldMarketCalendarPage } from '../markets/GoldMarketCalendarPage';
@@ -79,10 +73,6 @@ const VALID_DASHBOARD_TABS = new Set([
   'calendar',
   'news',
   'tools',
-  'wallet',
-  'buy-tokens',
-  'subscription',
-  'affiliate',
   'profile',
   'notifications',
   'support',
@@ -112,8 +102,6 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const [isLoadingTab, setIsLoadingTab] = useState(false);
 
   const [user, setUser] = useState<UserProfile | null>(() => authService.getCurrentUser());
-  const [subscription, setSubscription] = useState<SubscriptionDetail | null>(null);
-  const [affiliate, setAffiliate] = useState<AffiliateMetrics | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState<number>(0);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -151,16 +139,6 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
     const syncAuthAndData = () => {
       const u = authService.getCurrentUser();
       setUser(u);
-      if (u) {
-        setSubscription(subscriptionService.getUserSubscription(u.id));
-        setAffiliate(affiliateService.getMetrics(u.id, u.referralCode));
-        void subscriptionService.fetchLiveSubscriptionFromServer(u.id).then((liveSub) => {
-          if (liveSub) setSubscription(liveSub);
-        });
-      } else {
-        setSubscription(null);
-        setAffiliate(null);
-      }
     };
 
     syncAuthAndData();
@@ -189,7 +167,8 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const isAdmin = Boolean(user && authService.isAdminUser(user));
+  const isAppStoreBuild = import.meta.env.VITE_STORE_CHANNEL === 'appstore';
+  const isAdmin = Boolean(!isAppStoreBuild && user && authService.isAdminUser(user));
 
   const handleOpenAdminPanel = () => {
     if (!isAdmin) return;
@@ -287,34 +266,6 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         keywords: 'حاسبة اللوت إدارة المخاطر عيارات الذهب calculators',
       },
       {
-        id: 'wallet',
-        label: isAr ? 'المحفظة والمعاملات' : 'Wallet & Transactions',
-        icon: Wallet,
-        section: isAr ? 'المالية والاشتراكات' : 'Billing & Plans',
-        keywords: 'محفظة فواتير معاملات سجل التوكنز wallet invoices',
-      },
-      {
-        id: 'buy-tokens',
-        label: isAr ? 'شحن رصيد التوكنز' : 'Buy Tokens',
-        icon: Coins,
-        section: isAr ? 'المالية والاشتراكات' : 'Billing & Plans',
-        keywords: 'شراء توكنز رصيد تحليل فني tokens',
-      },
-      {
-        id: 'subscription',
-        label: isAr ? 'باقة العضوية والترقية' : 'Premium & Membership',
-        icon: Award,
-        section: isAr ? 'المالية والاشتراكات' : 'Billing & Plans',
-        keywords: 'اشتراك عضوية باقة ترقية تجديد فاتورة premium subscription',
-      },
-      {
-        id: 'affiliate',
-        label: isAr ? 'التسويق بالعمولة' : 'Affiliate Program',
-        icon: TrendingUp,
-        section: isAr ? 'المالية والاشتراكات' : 'Billing & Plans',
-        keywords: 'إحالة أرباح عمولات سحب affiliate',
-      },
-      {
         id: 'profile',
         label: isAr ? 'الملف الشخصي' : 'Profile',
         icon: User,
@@ -343,13 +294,17 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
         section: isAr ? 'الحساب والدعم' : 'Account & Support',
         keywords: 'كلمة المرور أمان توثيق لغة منطقة زمنية settings',
       },
-      {
-        id: 'pwa',
-        label: isAr ? 'تثبيت تطبيق نبض الذهب مباشر' : 'Install GoldPulse Live App',
-        icon: Smartphone,
-        section: isAr ? 'الحساب والدعم' : 'Account & Support',
-        keywords: 'تطبيق موبايل تثبيت أندرويد أيفون install app',
-      },
+      ...(import.meta.env.VITE_STORE_CHANNEL !== 'appstore'
+        ? [
+            {
+              id: 'pwa',
+              label: isAr ? 'تثبيت تطبيق نبض الذهب مباشر' : 'Install GoldPulse Live App',
+              icon: Smartphone,
+              section: isAr ? 'الحساب والدعم' : 'Account & Support',
+              keywords: 'تطبيق موبايل تثبيت أندرويد أيفون install app',
+            },
+          ]
+        : []),
     ],
     [unreadNotifications, isAr]
   );
@@ -395,8 +350,8 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             </h2>
             <p className="text-xs text-[#8A8F99] leading-relaxed">
               {isAr
-                ? 'هذه المنطقة مخصصة لأعضاء منصة نبض الذهب مباشر. سجل الدخول بحسابك أو باستخدام Google للوصول إلى محفظتك واشتراكاتك والتحليلات المباشرة.'
-                : 'This area is reserved for GoldPulse Live members. Sign in with your account or Google to access your portfolio, Premium membership, and live analysis.'}
+                ? 'هذه المنطقة مخصصة لأعضاء منصة نبض الذهب مباشر. سجل الدخول بحسابك للوصول إلى محفظتك الذهبية الحية وقائمة المراقبة وتنبيهات الأسعار.'
+                : 'This area is reserved for GoldPulse Live members. Sign in with your account to access your live gold portfolio, watchlist, and price alerts.'}
             </p>
           </div>
           <div className="space-y-3 pt-2">
@@ -429,43 +384,15 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
   const renderContent = () => {
     switch (activeTab) {
       case 'overview':
-        return (
-          <OverviewTab
-            user={user}
-            subscription={subscription || subscriptionService.getUserSubscription(user.id)}
-            affiliate={affiliate || affiliateService.getMetrics(user.id, user.referralCode)}
-            onNavigateTab={handleSwitchTab}
-          />
-        );
+        return <OverviewTab user={user} onNavigateTab={handleSwitchTab} />;
       case 'profile':
         return <ProfileTab user={user} onUserUpdated={(u) => setUser(u)} />;
-      case 'buy-tokens':
-        return (
-          <BuyTokensTab
-            user={user}
-            onNavigateTab={handleSwitchTab}
-            onOpenAuth={onOpenAuth}
-            onSubscribePlan={onSubscribePlan}
-          />
-        );
-      case 'wallet':
-        return <WalletTransactionsTab user={user} onNavigateTab={handleSwitchTab} />;
-      case 'subscription':
-        return (
-          <SubscriptionTab
-            user={user}
-            subscription={subscription || subscriptionService.getUserSubscription(user.id)}
-            onSubscriptionUpdated={(sub) => setSubscription(sub)}
-          />
-        );
       case 'portfolio':
         return <VirtualGoldPortfolio onNavigateTab={handleSwitchTab} />;
       case 'watchlist':
         return <PersonalWatchlistView onNavigateTab={handleSwitchTab} />;
       case 'calendar':
         return <GoldMarketCalendarPage onNavigateTab={handleSwitchTab} />;
-      case 'affiliate':
-        return <AffiliateTab user={user} affiliate={affiliate || undefined} />;
       case 'notifications':
         return <NotificationsTab user={user} onNavigateTab={handleSwitchTab} />;
       case 'support':
@@ -477,16 +404,13 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
       case 'settings':
         return <SettingsTab user={user} />;
       case 'pwa':
-        return <PwaInstallTab />;
-      default:
-        return (
-          <OverviewTab
-            user={user}
-            subscription={subscription || subscriptionService.getUserSubscription(user.id)}
-            affiliate={affiliate || affiliateService.getMetrics(user.id, user.referralCode)}
-            onNavigateTab={handleSwitchTab}
-          />
+        return import.meta.env.VITE_STORE_CHANNEL === 'appstore' ? (
+          <OverviewTab user={user} onNavigateTab={handleSwitchTab} />
+        ) : (
+          <PwaInstallTab />
         );
+      default:
+        return <OverviewTab user={user} onNavigateTab={handleSwitchTab} />;
     }
   };
 
@@ -723,23 +647,6 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
 
           {/* Sidebar Bottom Actions */}
           <div className="mt-8 space-y-3 pt-4 border-t border-white/15">
-            <div className="p-3.5 rounded-2xl bg-[#111115] border border-white/15 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-black text-[#F5F6F8]">
-                <span>برنامج الشركاء</span>
-                <TrendingUp className="w-3.5 h-3.5 text-[#D4D7DE]" />
-              </div>
-              <p className="text-[11px] text-[#8A8F99] leading-relaxed">
-                شارك رابطك عبر goldpulselive.com واربح عمولة مستمرة على اشتراكات الأعضاء.
-              </p>
-              <button
-                onClick={() => handleSwitchTab('affiliate')}
-                className="w-full py-2 rounded-lg bg-[#050506] hover:bg-[#17171D] text-[#D4D7DE] border border-white/15 text-[11px] font-bold transition flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <span>عرض رابط الإحالة</span>
-                <ArrowUpRight className="w-3 h-3" />
-              </button>
-            </div>
-
             <button
               onClick={onLogout}
               className="w-full py-3 rounded-xl bg-[#141418] hover:bg-[#17171D] text-[#B0B5BF] font-bold text-xs border border-white/20 transition flex items-center justify-center gap-2 cursor-pointer"
@@ -768,8 +675,8 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
             {[
               { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
               { id: 'portfolio', label: 'محفظة الذهب', icon: Briefcase },
-              { id: 'wallet', label: 'المعاملات', icon: Wallet },
-              { id: 'buy-tokens', label: 'التوكنز', icon: Coins },
+              { id: 'watchlist', label: 'المراقبة', icon: Eye },
+              { id: 'tools', label: 'الحاسبات', icon: Calculator },
             ].map((btn) => {
               const Icon = btn.icon;
               const isActive = activeTab === btn.id;
@@ -827,7 +734,11 @@ export const UserDashboard: React.FC<UserDashboardProps> = ({
                 autoFocus
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="ابحث عن قسم أو أداة (التوصيات، المحفظة، التوكنز، الدعم، المفكرة...)"
+                placeholder={
+                  isAr
+                    ? 'ابحث عن قسم أو أداة (المحفظة، قائمة المراقبة، الحاسبات، الدعم، المفكرة...)'
+                    : 'Search sections or tools (Portfolio, Watchlist, Calculators, Support...)'
+                }
                 className="flex-1 bg-transparent text-sm text-[#F5F6F8] placeholder-[#8A8F99] focus:outline-none"
               />
               <button

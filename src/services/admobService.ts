@@ -57,6 +57,7 @@ export interface GoldPriceAdMobDiagnostics {
   nativeMediationAdapter?: string;
   adLabelLanguage?: string;
   supportsSlotKeys?: boolean;
+  supportsMultiNativeSlots?: boolean;
   pluginApiVersion?: number;
   interstitialReady: boolean;
   interstitialStatus: string;
@@ -216,6 +217,23 @@ interface GoldPriceAdMobPluginInterface {
     pinnedBottom?: boolean;
   }): Promise<{ visible: boolean }>;
   hideBannerSlot(): Promise<{ hidden: boolean }>;
+  syncNativeSlots(options: {
+    adsAllowed: boolean;
+    isLightTheme: boolean;
+    language: 'ar' | 'en';
+    viewportWidthDp: number;
+    topClipDp: number;
+    bottomClipDp: number;
+    slots: Array<{
+      slotKey: string;
+      unitIndex: number;
+      variant: AdMobNativeVariant;
+      viewportLeftDp: number;
+      viewportTopDp: number;
+      widthDp: number;
+      heightDp: number;
+    }>;
+  }): Promise<{ activeCount: number }>;
   updateNativeSlot(options: {
     viewportLeftDp: number;
     viewportTopDp: number;
@@ -406,11 +424,11 @@ class AdMobService {
   private routeBaseAllowed = false;
   private remoteAdMobEnabled = true;
   private remoteFormatsEnabled: Record<string, boolean> = {
-    banner: true,
+    banner: false,
     native: true,
     interstitial: true,
-    rewarded: true,
-    rewardedInterstitial: true,
+    rewarded: false,
+    rewardedInterstitial: false,
     appOpen: true,
   };
   private effectiveInterstitialCooldownMs: number = ADMOB_PACING.NATIVE_SDK_INTERSTITIAL_COOLDOWN_MS;
@@ -424,6 +442,9 @@ class AdMobService {
   private currentRouteType = 'home';
   private activeRouteKey = '/';
   private supportsSlotKeys = false;
+  private supportsMultiNativeSlots = false;
+  private multiNativeStates = new Map<string, { status: 'idle' | 'loaded' | 'failed'; renderedHeightDp: number | null }>();
+  private lastMultiNativeSig = '';
   private isTestAdsRuntime = false;
   private adFreeEntitled = false;
   private hasDedicatedMrecUnit = false;
@@ -654,6 +675,11 @@ class AdMobService {
         this.lastInterstitialShownAtMs = Date.now();
       }).catch(() => undefined);
 
+      void GoldPriceAdMob.addListener('interstitialAdShown', () => {
+        this.lastInterstitialShownAtMs = Date.now();
+        this.interstitialCountSession += 1;
+      }).catch(() => undefined);
+
       void GoldPriceAdMob.addListener('rewardedAdShown', () => {
         this.lastInterstitialShownAtMs = Date.now();
       }).catch(() => undefined);
@@ -696,17 +722,19 @@ class AdMobService {
 
       void GoldPriceAdMob.addListener('nativeAdLoaded', (ev: any) => {
         this.slotFillStatusByKind.native = 'loaded';
+        const h = Number(ev?.renderedHeightDp);
+        const validHeight = Number.isFinite(h) && h >= 80 && h <= 520 ? Math.round(h) : null;
         if (ev?.slotKey) {
           const loadKey = String(ev.slotKey);
           this.failedSlotKeys.delete(loadKey);
           this.failedSlotBackoffUntilByKey.delete(loadKey);
+          this.multiNativeStates.set(loadKey, { status: 'loaded', renderedHeightDp: validHeight });
         }
         if (this.activeWinnerSlotKeyByKind.native) {
           this.failedSlotBackoffUntilByKey.delete(this.activeWinnerSlotKeyByKind.native);
         }
-        const h = Number(ev?.renderedHeightDp);
-        if (Number.isFinite(h) && h >= 80 && h <= 520) {
-          this.slotRenderedHeightByKind.native = Math.round(h);
+        if (validHeight) {
+          this.slotRenderedHeightByKind.native = validHeight;
         }
         this.syncDynamicSlotSizing();
         this.notify();
@@ -720,6 +748,7 @@ class AdMobService {
           const loadKey = String(ev.slotKey);
           this.failedSlotKeys.add(loadKey);
           this.failedSlotBackoffUntilByKey.set(loadKey, expireAt);
+          this.multiNativeStates.set(loadKey, { status: 'failed', renderedHeightDp: null });
         }
         if (this.activeWinnerSlotKeyByKind.native) {
           this.failedSlotKeys.add(this.activeWinnerSlotKeyByKind.native);
@@ -846,6 +875,7 @@ class AdMobService {
         }, 4500);
       }
       this.supportsSlotKeys = Boolean(res?.supportsSlotKeys);
+      this.supportsMultiNativeSlots = Boolean((res as any)?.supportsMultiNativeSlots || (res?.pluginApiVersion && res.pluginApiVersion >= 3));
       this.isTestAdsRuntime = Boolean(res?.isTestAds);
       this.hasDedicatedMrecUnit = Boolean(res?.hasDedicatedMediumRectangleUnit);
       this.hasDedicatedNativeBannerUnit = Boolean(res?.hasDedicatedNativeBannerUnit);
@@ -878,6 +908,20 @@ class AdMobService {
     renderedHeightDp: number | null;
   } {
     const now = Date.now();
+    if (kind === 'native' && this.supportsMultiNativeSlots && slotKey) {
+      const multiKey = `${this.getCurrentRouteKey()}|${slotKey}`;
+      const backoff = this.failedSlotBackoffUntilByKey.get(multiKey) || 0;
+      if (backoff > now) {
+        return { status: 'failed', renderedHeightDp: null };
+      }
+      if (backoff > 0 && backoff <= now) {
+        this.failedSlotBackoffUntilByKey.delete(multiKey);
+        this.failedSlotKeys.delete(multiKey);
+        this.multiNativeStates.delete(multiKey);
+      }
+      const st = this.multiNativeStates.get(multiKey);
+      return st ? { ...st } : { status: 'idle', renderedHeightDp: null };
+    }
     if (slotKey) {
       const slotBackoffUntil = this.failedSlotBackoffUntilByKey.get(slotKey) || 0;
       if (slotBackoffUntil > now) {
@@ -950,9 +994,13 @@ class AdMobService {
       }
     } else if (slot.kind === 'native') {
       const compactActive =
-        slot.variant === 'native_banner' && this.hasDedicatedNativeBannerUnit && !this.isTestAdsRuntime;
-      const measured = this.slotRenderedHeightByKind.native;
-      const defaultH = compactActive ? 94 : 238;
+        slot.variant === 'native_banner' && (this.supportsMultiNativeSlots || (this.hasDedicatedNativeBannerUnit && !this.isTestAdsRuntime));
+      const multiKey = `${slot.routeKey}|${slot.slotKey}`;
+      const multiMeasured = this.supportsMultiNativeSlots
+        ? this.multiNativeStates.get(multiKey)?.renderedHeightDp ?? null
+        : null;
+      const measured = this.supportsMultiNativeSlots ? multiMeasured : this.slotRenderedHeightByKind.native;
+      const defaultH = compactActive ? 144 : 248;
       const targetHeight = `${measured && measured >= 80 ? measured : defaultH}px`;
       if (slot.element.style.height !== targetHeight) {
         slot.element.style.height = targetHeight;
@@ -1011,6 +1059,7 @@ class AdMobService {
     const onRouteChange = () => {
       this.activeRouteKey = this.getCurrentRouteKey();
       this.lastSentByKind = { banner: null, native: null };
+      this.lastMultiNativeSig = '';
       const preservePinnedBanner = shouldPreservePinnedBannerFillOnRouteChange(
         this.activeLoadKeyByKind.banner,
         this.slotFillStatusByKind.banner
@@ -1225,6 +1274,82 @@ class AdMobService {
       this.currentAllowed && this.remoteAdMobEnabled && this.remoteFormatsEnabled.native !== false;
     const bannerAllowedNow =
       this.currentAllowed && this.remoteAdMobEnabled && this.remoteFormatsEnabled.banner !== false;
+
+    // Multi-slot Native Advanced mode (2 to 3 simultaneous Native Ad cards per page)
+    if (this.supportsMultiNativeSlots) {
+      if (this.lastSentByKind.banner !== 'hidden') {
+        this.lastSentByKind.banner = 'hidden';
+        void this.hideBanner();
+      }
+      if (!nativeAllowedNow || !this.isOnline) {
+        if (this.lastMultiNativeSig !== 'hidden') {
+          this.lastMultiNativeSig = 'hidden';
+          void GoldPriceAdMob.syncNativeSlots({
+            adsAllowed: false,
+            isLightTheme: this.currentIsLight,
+            language: this.currentLanguage,
+            viewportWidthDp: Math.round(viewportWidth),
+            topClipDp,
+            bottomClipDp,
+            slots: [],
+          }).catch(() => undefined);
+        }
+        return;
+      }
+
+      const eligibleNativeSlots = candidates
+        .filter((c) => {
+          if (c.kind !== 'native' || c.routeKey !== this.activeRouteKey) return false;
+          const minH = c.variant === 'native_banner' ? 90 : 170;
+          if (c.rect.width < 180 || c.rect.height < minH) return false;
+          const multiKey = `${this.activeRouteKey}|${c.slotKey}`;
+          const backoff = this.failedSlotBackoffUntilByKey.get(multiKey) || 0;
+          return backoff <= nowMs;
+        })
+        .sort((a, b) => a.rect.top + scrollY - (b.rect.top + scrollY));
+
+      const uniqueTopThree: RegisteredSlotCandidate[] = [];
+      const seenKeys = new Set<string>();
+      for (const cand of eligibleNativeSlots) {
+        if (seenKeys.has(cand.slotKey)) continue;
+        seenKeys.add(cand.slotKey);
+        uniqueTopThree.push(cand);
+        if (uniqueTopThree.length >= 3) break;
+      }
+
+      const payloadSlots = uniqueTopThree.map((s, idx) => {
+        const nVariant: AdMobNativeVariant = s.variant === 'native_banner' ? 'native_banner' : 'native';
+        return {
+          slotKey: `${this.activeRouteKey}|${s.slotKey}`,
+          unitIndex: idx,
+          variant: nVariant,
+          viewportLeftDp: Math.round(s.rect.left),
+          viewportTopDp: Math.round(s.rect.top),
+          widthDp: Math.round(s.rect.width),
+          heightDp: Math.round(s.rect.height),
+        };
+      });
+
+      const sig = `${this.activeRouteKey}|${this.currentIsLight ? 'L' : 'D'}|${this.currentLanguage}|${Math.round(
+        viewportWidth
+      )}|${topClipDp}|${bottomClipDp}|${Math.round(scrollY)}|${payloadSlots
+        .map((p) => `${p.slotKey}:${p.viewportLeftDp}:${p.viewportTopDp}:${p.widthDp}:${p.heightDp}`)
+        .join(';')}`;
+
+      if (this.lastMultiNativeSig !== sig) {
+        this.lastMultiNativeSig = sig;
+        void GoldPriceAdMob.syncNativeSlots({
+          adsAllowed: true,
+          isLightTheme: this.currentIsLight,
+          language: this.currentLanguage,
+          viewportWidthDp: Math.round(viewportWidth),
+          topClipDp,
+          bottomClipDp,
+          slots: payloadSlots,
+        }).catch(() => undefined);
+      }
+      return;
+    }
 
     // Select Native first (higher priority in-flow card), then Banner with vertical separation guard
     const nativeWinner = selectActiveAdSlot(candidates, {

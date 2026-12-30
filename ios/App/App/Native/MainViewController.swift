@@ -15,6 +15,11 @@ class MainViewController: CAPBridgeViewController {
             bridge?.registerPluginInstance(GPWidgetBridge())
         }
         bridge?.registerPluginInstance(GPBiometric())
+        bridge?.registerPluginInstance(GPAnalyticsPlugin())
+        if #available(iOS 15.0, *) {
+            bridge?.registerPluginInstance(GPStoreKitPlugin())
+        }
+        bridge?.registerPluginInstance(GPAdMobPlugin())
     }
 
     private func writeSmokeFile(_ text: String) {
@@ -36,7 +41,7 @@ class MainViewController: CAPBridgeViewController {
     }
 
     private func runSmokeClickAttempt(attempt: Int, maxAttempts: Int) {
-        let delay: TimeInterval = attempt == 1 ? 3.0 : 3.0
+        let delay: TimeInterval = 3.0
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self = self else { return }
             guard let webView = self.webView else {

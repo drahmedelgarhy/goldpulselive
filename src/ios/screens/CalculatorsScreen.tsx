@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Calculator, Coins, Scale } from 'lucide-react';
 import { getIosCountry } from '../countries';
 import type { CountryGoldSnapshot, EgyptLocalSnapshot, IosLang, KaratKey } from '../types';
+import { IosNativeAdSlot } from '../components/IosNativeAdSlot';
 
 interface CalculatorsScreenProps {
   lang: IosLang;
@@ -212,6 +213,9 @@ export const CalculatorsScreen: React.FC<CalculatorsScreenProps> = ({
           </div>
         </div>
       )}
+
+      <IosNativeAdSlot slotKey="ios:calc:1" variant="compact" priority={10} />
+      <IosNativeAdSlot slotKey="ios:calc:2" variant="full" priority={9} />
     </div>
   );
 };

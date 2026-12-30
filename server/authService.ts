@@ -35,11 +35,14 @@ function getOrCreateServerSecret(): string {
     }
     const newSecret = crypto.randomBytes(32).toString('hex');
     const dir = path.dirname(SECRET_KEY_PATH);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(SECRET_KEY_PATH, newSecret, 'utf-8');
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(SECRET_KEY_PATH, newSecret, { encoding: 'utf-8', mode: 0o600 });
     return newSecret;
   } catch (e) {
-    return 'goldpulse_fallback_secure_hmac_secret_2026';
+    console.error(
+      '🚨 [SECURITY CRITICAL]: JWT_SECRET env missing and .server_secret unwritable — generating ephemeral CSPRNG secret for this process.'
+    );
+    return crypto.randomBytes(32).toString('hex');
   }
 }
 const SERVER_SECRET = getOrCreateServerSecret();
@@ -140,16 +143,16 @@ function loadUsersFromDisk(): Record<string, ServerUserRecord> {
 
 function saveUsersToDisk(users: Record<string, ServerUserRecord>): void {
   const dir = path.dirname(USERS_DB_PATH);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const serialized = JSON.stringify(users, null, 2);
   const tempPath = `${USERS_DB_PATH}.tmp_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
   try {
-    fs.writeFileSync(tempPath, serialized, 'utf-8');
+    fs.writeFileSync(tempPath, serialized, { encoding: 'utf-8', mode: 0o600 });
     try {
       fs.renameSync(tempPath, USERS_DB_PATH);
     } catch (renameErr: any) {
       // Windows EPERM/EBUSY fallback: direct write + remove temp file so edits are never silently lost
-      fs.writeFileSync(USERS_DB_PATH, serialized, 'utf-8');
+      fs.writeFileSync(USERS_DB_PATH, serialized, { encoding: 'utf-8', mode: 0o600 });
       try {
         if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
       } catch {}

@@ -1,4 +1,6 @@
 # GoldPulse Live (نبض الذهب مباشر) — robots.txt
+# Search Engines, AdSense/AdMob Verifiers & Generative AI Answer Engines Welcome
+
 User-agent: Mediapartners-Google
 Allow: /
 Allow: /ads.txt
@@ -18,6 +20,67 @@ User-agent: Google-adstxt
 Allow: /ads.txt
 Allow: /app-ads.txt
 
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /en/
+Allow: /gold-prices/
+Allow: /bullion
+Allow: /silver-prices
+Allow: /cryptocurrencies
+Allow: /forex
+Allow: /tools
+Allow: /technical-analysis
+Allow: /news
+Allow: /articles
+Allow: /methodology
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+Disallow: /community
+
+User-agent: ChatGPT-User
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+
+User-agent: GPTBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Google-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+
+User-agent: Applebot-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /admin
+Disallow: /api/
+
 User-agent: *
 Allow: /
 Allow: /en/
@@ -26,7 +89,10 @@ Allow: /brand/
 Allow: /uploads/
 Allow: /ads.txt
 Allow: /app-ads.txt
+Allow: /llms.txt
+Allow: /llms-full.txt
 Allow: /feed
+Allow: /methodology
 Allow: /api/markets/
 Allow: /api/market-history
 Allow: /api/cms/public/
@@ -48,6 +114,8 @@ Disallow: /buy-credits
 Disallow: /watchlist
 Disallow: /portfolio
 Disallow: /delete-account
+Disallow: /community
+Disallow: /en/community
 Disallow: /al-sagha
 Disallow: /en/al-sagha
 Disallow: /affiliate
@@ -60,5 +128,7 @@ Disallow: /preview/
 Disallow: /*?q=
 Disallow: /*?search=
 
+# AI & LLM Structured Knowledge Feeds: https://goldpulselive.com/llms.txt & https://goldpulselive.com/llms-full.txt
+Sitemap: https://goldpulselive.com/sitemap_index.xml
 Sitemap: https://goldpulselive.com/sitemap.xml
 Sitemap: https://goldpulselive.com/sitemap-news.xml

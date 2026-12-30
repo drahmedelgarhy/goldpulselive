@@ -211,6 +211,49 @@ authRouter.post('/register', (req: Request, res: Response) => {
   }
 });
 
+// Per-account failed password attempt tracker (defends against distributed IP-rotating credential stuffing)
+const ACCOUNT_LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
+const ACCOUNT_LOCKOUT_MAX_FAILURES = 8;
+const failedLoginByAccount = new Map<string, number[]>();
+
+function checkAccountBruteForceLockout(rawIdentifier: string): { locked: boolean; retryAfterSec: number } {
+  const key = String(rawIdentifier || '').trim().toLowerCase().slice(0, 160);
+  if (!key) return { locked: false, retryAfterSec: 0 };
+  const now = Date.now();
+  const recent = (failedLoginByAccount.get(key) || []).filter((ts) => ts > now - ACCOUNT_LOCKOUT_WINDOW_MS);
+  if (recent.length === 0) {
+    failedLoginByAccount.delete(key);
+    return { locked: false, retryAfterSec: 0 };
+  }
+  failedLoginByAccount.set(key, recent);
+  if (recent.length >= ACCOUNT_LOCKOUT_MAX_FAILURES) {
+    const retryAfterSec = Math.max(1, Math.ceil((recent[0] + ACCOUNT_LOCKOUT_WINDOW_MS - now) / 1000));
+    return { locked: true, retryAfterSec };
+  }
+  return { locked: false, retryAfterSec: 0 };
+}
+
+function recordAccountLoginFailure(rawIdentifier: string): void {
+  const key = String(rawIdentifier || '').trim().toLowerCase().slice(0, 160);
+  if (!key) return;
+  const now = Date.now();
+  const recent = (failedLoginByAccount.get(key) || []).filter((ts) => ts > now - ACCOUNT_LOCKOUT_WINDOW_MS);
+  recent.push(now);
+  failedLoginByAccount.set(key, recent);
+  if (failedLoginByAccount.size > 4000) {
+    for (const [k, list] of failedLoginByAccount.entries()) {
+      if (list.every((ts) => ts <= now - ACCOUNT_LOCKOUT_WINDOW_MS)) {
+        failedLoginByAccount.delete(k);
+      }
+    }
+  }
+}
+
+function clearAccountLoginFailures(rawIdentifier: string): void {
+  const key = String(rawIdentifier || '').trim().toLowerCase().slice(0, 160);
+  if (key) failedLoginByAccount.delete(key);
+}
+
 // POST /api/auth/login
 authRouter.post('/login', (req: Request, res: Response) => {
   const clientIp = getClientIpFromReq(req);
@@ -220,8 +263,29 @@ authRouter.post('/login', (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'الرجاء إدخال البريد الإلكتروني وكلمة المرور' });
     }
 
+    const lockout = checkAccountBruteForceLockout(String(emailOrUsername));
+    if (lockout.locked) {
+      res.setHeader('Retry-After', String(lockout.retryAfterSec));
+      logAuthDiagnostic({
+        event: 'rate_limited_429',
+        method: req.method,
+        path: '/api/auth/login',
+        statusCode: 429,
+        authSource: 'credentials',
+        ip: clientIp,
+        reason: `account_lockout:${ACCOUNT_LOCKOUT_MAX_FAILURES}_failures_in_15m`,
+      });
+      return res.status(429).json({
+        success: false,
+        code: 'ACCOUNT_TEMPORARILY_LOCKED',
+        error: 'تم إيقاف محاولات كلمة المرور مؤقتاً لحماية الحساب بعد عدة محاولات خاطئة. يرجى المحاولة بعد قليل.',
+        retryAfterSec: lockout.retryAfterSec,
+      });
+    }
+
     const result = serverAuthService.loginUser(emailOrUsername, password);
     if (!result.success) {
+      recordAccountLoginFailure(String(emailOrUsername));
       logAuthDiagnostic({
         event: 'login_attempt',
         method: req.method,
@@ -234,6 +298,7 @@ authRouter.post('/login', (req: Request, res: Response) => {
       return res.status(401).json(result);
     }
 
+    clearAccountLoginFailures(String(emailOrUsername));
     logAuthDiagnostic({
       event: 'login_attempt',
       method: req.method,
@@ -261,8 +326,29 @@ authRouter.post('/admin-login', (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'الرجاء إدخال بريد المسؤول وكلمة المرور' });
     }
 
+    const lockout = checkAccountBruteForceLockout(String(email));
+    if (lockout.locked) {
+      res.setHeader('Retry-After', String(lockout.retryAfterSec));
+      logAuthDiagnostic({
+        event: 'rate_limited_429',
+        method: req.method,
+        path: '/api/auth/admin-login',
+        statusCode: 429,
+        authSource: 'credentials',
+        ip: clientIp,
+        reason: `admin_account_lockout:${ACCOUNT_LOCKOUT_MAX_FAILURES}_failures_in_15m`,
+      });
+      return res.status(429).json({
+        success: false,
+        code: 'ACCOUNT_TEMPORARILY_LOCKED',
+        error: 'تم إيقاف محاولات الدخول مؤقتاً لحماية الحساب الإداري بعد عدة محاولات خاطئة. يرجى المحاولة بعد قليل.',
+        retryAfterSec: lockout.retryAfterSec,
+      });
+    }
+
     const result = serverAuthService.adminLogin(email, password);
     if (!result.success) {
+      recordAccountLoginFailure(String(email));
       logAuthDiagnostic({
         event: 'admin_login_attempt',
         method: req.method,
@@ -275,6 +361,7 @@ authRouter.post('/admin-login', (req: Request, res: Response) => {
       return res.status(401).json(result);
     }
 
+    clearAccountLoginFailures(String(email));
     logAuthDiagnostic({
       event: 'admin_login_attempt',
       method: req.method,

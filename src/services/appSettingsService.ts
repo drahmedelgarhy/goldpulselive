@@ -30,10 +30,10 @@ const STORAGE_KEY = 'goldpulse_app_links_settings';
 const DEFAULT_SETTINGS: AppLinksSettings = {
   androidUrl: APP_CONFIG.GOOGLE_PLAY_URL,
   androidEnabled: true,
-  androidVersion: 'v1.1.0',
+  androidVersion: 'v1.0.1',
   
-  iosUrl: '',
-  iosEnabled: false,
+  iosUrl: APP_CONFIG.APPLE_APP_STORE_URL,
+  iosEnabled: true,
   iosVersion: 'v1.0.0',
   
   windowsUrl: '',
@@ -47,7 +47,7 @@ const DEFAULT_SETTINGS: AppLinksSettings = {
   apkUrl: '',
   apkEnabled: false,
 
-  lastUpdated: '2026-11-24',
+  lastUpdated: '2026-12-30',
 };
 
 const isLegacyOrPlaceholderStoreUrl = (url: unknown): boolean => {
@@ -60,7 +60,9 @@ function sanitizeAppLinksSettings(raw: AppLinksSettings): AppLinksSettings {
   const androidUrl = isLegacyOrPlaceholderStoreUrl(raw.androidUrl)
     ? APP_CONFIG.GOOGLE_PLAY_URL
     : String(raw.androidUrl).trim();
-  const iosUrl = isLegacyOrPlaceholderStoreUrl(raw.iosUrl) ? '' : String(raw.iosUrl).trim();
+  const iosUrl = isLegacyOrPlaceholderStoreUrl(raw.iosUrl)
+    ? APP_CONFIG.APPLE_APP_STORE_URL
+    : String(raw.iosUrl).trim();
   const windowsUrl = isLegacyOrPlaceholderStoreUrl(raw.windowsUrl) ? '' : String(raw.windowsUrl).trim();
   const macUrl = isLegacyOrPlaceholderStoreUrl(raw.macUrl) ? '' : String(raw.macUrl).trim();
   const apkUrl = isLegacyOrPlaceholderStoreUrl(raw.apkUrl) ? '' : String(raw.apkUrl).trim();
@@ -70,7 +72,7 @@ function sanitizeAppLinksSettings(raw: AppLinksSettings): AppLinksSettings {
     androidUrl,
     androidEnabled: raw.androidEnabled !== false && Boolean(androidUrl),
     iosUrl,
-    iosEnabled: Boolean(iosUrl) && raw.iosEnabled === true,
+    iosEnabled: raw.iosEnabled !== false && Boolean(iosUrl),
     windowsUrl,
     windowsEnabled: Boolean(windowsUrl) && raw.windowsEnabled === true,
     macUrl,

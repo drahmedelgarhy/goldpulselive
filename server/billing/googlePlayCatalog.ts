@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-export const DEFAULT_GOOGLE_PLAY_PACKAGE_NAME = 'com.goldpulselive.app';
+export const DEFAULT_GOOGLE_PLAY_PACKAGE_NAME = 'com.goldpulselive.live';
 
 export function resolveGooglePlayPackageName(): string {
   const configured = process.env.GOOGLE_PLAY_PACKAGE_NAME?.trim();
@@ -35,9 +35,9 @@ export interface GooglePlaySubscriptionBasePlanSpec {
   billingPeriodLabelAr: 'شهري' | 'سنوي';
 }
 
-export const PRIMARY_PREMIUM_PRODUCT_ID = 'goldprice_premium_monthly' as const;
+export const PRIMARY_PREMIUM_PRODUCT_ID = 'gpl_pro_adfree' as const;
 export const PRIMARY_PREMIUM_BASE_PLAN_ID = 'monthly' as const;
-export const LEGACY_PREMIUM_BASE_PLAN_ALIASES = new Set<string>(['premium-monthly']);
+export const LEGACY_PREMIUM_BASE_PLAN_ALIASES = new Set<string>(['premium-monthly', 'adfree-monthly']);
 
 export const PREMIUM_COMMERCIAL_PRICING = {
   productId: PRIMARY_PREMIUM_PRODUCT_ID,
@@ -46,19 +46,22 @@ export const PREMIUM_COMMERCIAL_PRICING = {
   egypt: {
     countryCode: 'EG',
     currency: 'EGP' as const,
-    preVatPrice: 59.0,
+    preVatPrice: 87.7,
     vatRatePercent: 14,
-    vatAmount: 8.26,
-    totalCustomerPrice: 67.26,
+    vatAmount: 12.28,
+    totalCustomerPrice: 99.98,
     playConsolePriceMode: 'tax_inclusive' as const,
   },
   globalBase: {
     currency: 'USD' as const,
-    basePrice: 2.99,
+    basePrice: 1.99,
+    yearlyPrice: 16.72,
+    yearlyDiscountPercent: 30,
     note: 'Regional prices & local taxes applied per Google Play Console regional pricing rules.',
   },
   benefits: [
     'no_ads',
+    'all_future_features',
     'gold_direction_analysis',
     'technical_analysis',
     'ai_chart_analyst',
@@ -142,6 +145,45 @@ export const GOOGLE_PLAY_CONSUMABLE_PRODUCTS: Record<string, GooglePlayConsumabl
 };
 
 export const GOOGLE_PLAY_SUBSCRIPTION_PRODUCTS: Record<string, GooglePlaySubscriptionProductSpec> = {
+  gpl_pro_adfree: {
+    productId: 'gpl_pro_adfree',
+    productType: 'subs',
+    internalPlanId: 'GoldPulse Live Premium',
+    tier: 'PRO',
+    grantsVipSignals: true,
+    grantsAiAccess: true,
+    grantsNoAds: true,
+    grantsGoldDirection: true,
+    grantsTechnicalAnalysis: true,
+    bonusAiTokens: 0,
+    titleEn: 'GoldPulse Plus - Ad-Free',
+    titleAr: 'نبض الذهب بلس - بدون إعلانات',
+    descriptionEn:
+      'Remove all ads permanently and unlock all future features across GoldPulse Live ($1.99/mo or 30% off yearly).',
+    descriptionAr:
+      'إزالة جميع الإعلانات نهائياً وفتح جميع المميزات المستقبلية في نبض الذهب مباشر (1.99$ شهرياً أو خصم 30% سنوياً).',
+    basePlans: {
+      monthly: {
+        basePlanId: 'monthly',
+        billingPeriodIso: 'P1M',
+        durationDays: 30,
+        referencePrice: 1.99,
+        referenceCurrency: 'USD',
+        billingPeriodLabelEn: 'Monthly',
+        billingPeriodLabelAr: 'شهري',
+      },
+      yearly: {
+        basePlanId: 'yearly',
+        billingPeriodIso: 'P1Y',
+        durationDays: 365,
+        referencePrice: 16.72,
+        referenceCurrency: 'USD',
+        discountPercent: 30,
+        billingPeriodLabelEn: 'Yearly',
+        billingPeriodLabelAr: 'سنوي',
+      },
+    },
+  },
   goldprice_premium_monthly: {
     productId: 'goldprice_premium_monthly',
     productType: 'subs',

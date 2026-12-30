@@ -451,11 +451,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </button>
 
                     <button
-                      onClick={() => { setMobileMenuOpen(false); onTabChange('buy-tokens'); }}
+                      onClick={() => { setMobileMenuOpen(false); onTabChange('portfolio'); }}
                       className="p-2.5 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] text-xs font-black transition flex items-center gap-2 cursor-pointer shadow-sm"
                     >
                       <Coins className="w-4 h-4" />
-                      <span>{isAr ? 'شراء التوكنز' : 'Buy Tokens'}</span>
+                      <span>{isAr ? 'محفظة الذهب' : 'Gold Portfolio'}</span>
                     </button>
 
                     <button
@@ -490,8 +490,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                     </span>
                     <span className="text-[11px] text-[#8A8F99] block">
                       {isAr
-                        ? 'قم بتسجيل الدخول للاستفادة الكاملة من إشارات التداول والتحليل'
-                        : 'Sign in for full access to live trading signals & chart analysis'}
+                        ? 'قم بتسجيل الدخول لمتابعة محفظتك الذهبية وتنبيهات الأسعار المباشرة'
+                        : 'Sign in to sync your live gold portfolio and price alerts'}
                     </span>
                   </div>
 
@@ -512,14 +512,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <span>{isAr ? 'إنشاء حساب' : 'Create Account'}</span>
                     </button>
                   </div>
-
-                  <button
-                    onClick={() => { setMobileMenuOpen(false); onTabChange('buy-tokens'); }}
-                    className="w-full py-2.5 rounded-xl bg-[#C9A24B] hover:bg-[#DFBE6F] text-[#050506] font-black text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-                  >
-                    <Coins className="w-4 h-4" />
-                    <span>{isAr ? 'شراء التوكنز' : 'Buy Tokens'}</span>
-                  </button>
                 </div>
               )}
             </div>

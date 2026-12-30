@@ -1,19 +1,16 @@
-export const ADMOB_APP_ID = 'ca-app-pub-6585513721433011~7012547085';
+export const ADMOB_APP_ID = 'ca-app-pub-6585513721433011~3864588659';
 
 /**
- * Three-Network Mediation switches (Google AdMob + Meta Audience Network + Unity Ads).
- * All three networks are ENABLED by default and can also be remotely toggled via
- * the Centralized Admin Ad Control API (/api/ads/runtime-networks-config).
+ * Mediation switches (pure Google AdMob active for com.goldpulselive.live;
+ * optional Meta/Unity disabled unless explicitly enabled via env).
  */
-export const META_AUDIENCE_NETWORK_ENABLED = !(
+export const META_AUDIENCE_NETWORK_ENABLED =
   typeof import.meta !== 'undefined' &&
-  String((import.meta as any).env?.VITE_ENABLE_META_ADS || '').trim().toLowerCase() === 'false'
-);
+  String((import.meta as any).env?.VITE_ENABLE_META_ADS || '').trim().toLowerCase() === 'true';
 
-export const UNITY_MEDIATION_ENABLED = !(
+export const UNITY_MEDIATION_ENABLED =
   typeof import.meta !== 'undefined' &&
-  String((import.meta as any).env?.VITE_ENABLE_UNITY_ADS || '').trim().toLowerCase() === 'false'
-);
+  String((import.meta as any).env?.VITE_ENABLE_UNITY_ADS || '').trim().toLowerCase() === 'true';
 
 export const UNITY_GAME_ID = '800486893';
 export const UNITY_ADAPTER_CLASS = 'com.google.ads.mediation.unity.UnityMediationAdapter';
@@ -134,12 +131,14 @@ export function isValidAdMobUnitId(unitId?: string | null): boolean {
 }
 
 export const ADMOB_PRODUCTION_AD_UNITS = {
-  banner: 'ca-app-pub-6585513721433011/4256792741',
-  interstitial: 'ca-app-pub-6585513721433011/8196037759',
-  rewarded: 'ca-app-pub-6585513721433011/9820110619',
-  rewardedInterstitial: 'ca-app-pub-6585513721433011/1030420643',
-  appOpen: 'ca-app-pub-6585513721433011/9448449216',
-  native: 'ca-app-pub-6585513721433011/7621322680',
+  banner: '',
+  interstitial: 'ca-app-pub-6585513721433011/3301050679',
+  rewarded: '',
+  rewardedInterstitial: '',
+  appOpen: 'ca-app-pub-6585513721433011/7240295688',
+  native: 'ca-app-pub-6585513721433011/6717551502',
+  native2: 'ca-app-pub-6585513721433011/1465224828',
+  native3: 'ca-app-pub-6585513721433011/6525979814',
 } as const;
 
 /**
@@ -207,26 +206,26 @@ export const ADMOB_TEST_AD_UNITS = {
 } as const;
 
 export const ADMOB_PACING = {
-  /** Minimum 15s into session so cold app launch NEVER shows an interstitial. */
-  INTERSTITIAL_MIN_SESSION_AGE_MS: 15_000,
-  /** Requires natural navigation transitions (never every single click or launch). */
-  INTERSTITIAL_MIN_TRANSITIONS: 2,
-  /** Minimum 15s JS transition floor (native Android enforces 180s full-screen cooldown). */
-  INTERSTITIAL_COOLDOWN_MS: 15_000,
-  /** Authoritative Native Android SDK full-screen interstitial cooldown (synced with GoldPriceAdMobPlugin). */
-  NATIVE_SDK_INTERSTITIAL_COOLDOWN_MS: 180_000,
+  /** Preloaded Interstitial triggers after 35s of active user usage. */
+  INTERSTITIAL_MIN_SESSION_AGE_MS: 35_000,
+  /** Allow natural transitions after the 35s window. */
+  INTERSTITIAL_MIN_TRANSITIONS: 1,
+  /** Minimum JS transition floor. */
+  INTERSTITIAL_COOLDOWN_MS: 45_000,
+  /** Authoritative Native Android SDK full-screen interstitial cooldown. */
+  NATIVE_SDK_INTERSTITIAL_COOLDOWN_MS: 60_000,
   /** Authoritative Native Android SDK App Open cooldown. */
-  NATIVE_SDK_APP_OPEN_COOLDOWN_MS: 240_000,
+  NATIVE_SDK_APP_OPEN_COOLDOWN_MS: 60_000,
   /** Authoritative Native Android SDK post-rewarded grace period. */
-  NATIVE_SDK_REWARDED_GRACE_MS: 90_000,
-  /** Only preload an Interstitial when within 30s of cooldown expiration so cached ads are actually shown. */
-  INTERSTITIAL_PRELOAD_LEAD_WINDOW_MS: 30_000,
-  /** Tight near-viewport proximity threshold (px) so distant below-the-fold slots do not waste requests. */
-  IN_FLOW_MAX_VIEWPORT_DISTANCE_PX: 160,
-  /** Failure backoff window (ms) before retrying a failed Banner/Native slot on the same route. */
-  SLOT_FAILURE_BACKOFF_MS: 90_000,
+  NATIVE_SDK_REWARDED_GRACE_MS: 45_000,
+  /** Preload Interstitial immediately so cached ads are ready at 35s. */
+  INTERSTITIAL_PRELOAD_LEAD_WINDOW_MS: 60_000,
+  /** Generous viewport range for multi-slot Native cards on the current page. */
+  IN_FLOW_MAX_VIEWPORT_DISTANCE_PX: 2400,
+  /** Failure backoff window (ms) before retrying a failed Native slot on the same route. */
+  SLOT_FAILURE_BACKOFF_MS: 60_000,
   /** Respect AdMob frequency limits per session. */
-  INTERSTITIAL_MAX_PER_SESSION: 6,
+  INTERSTITIAL_MAX_PER_SESSION: 10,
   /** Never show an interstitial immediately after a Rewarded Video completes. */
   INTERSTITIAL_REWARDED_GRACE_MS: 45_000,
   /** Preserved existing token reward cycle for Chart Analyst tokens. */
@@ -236,9 +235,7 @@ export const ADMOB_PACING = {
 const RESTRICTED_ROUTE_TYPES = new Set([
   'admin',
   'dashboard',
-  'portfolio',
   'buy-tokens',
-  'watchlist',
   'auth-page',
   'app-landing',
   'news-preview',

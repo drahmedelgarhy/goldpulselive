@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, LogOut, Moon, Sun, Trash2, User } from 'lucide-react';
+import { Crown, ExternalLink, LogOut, Moon, ShieldCheck, Sun, Trash2, User } from 'lucide-react';
 import { IOS_COUNTRIES } from '../countries';
 import { deleteUserAccountServer, linkAlertsToUser } from '../api';
 import {
@@ -12,6 +12,7 @@ import {
   iosSignUpEmail,
 } from '../firebaseIos';
 import { nativeAppleSignIn, nativeGoogleSignIn, openExternalUrl } from '../native/bridges';
+import { IosNativeAdSlot } from '../components/IosNativeAdSlot';
 import type { IosAuthUser, IosLang, IosTheme, KaratKey } from '../types';
 
 interface SettingsScreenProps {
@@ -22,6 +23,8 @@ interface SettingsScreenProps {
   faceIdEnabled: boolean;
   deviceId: string | null;
   user: IosAuthUser | null;
+  adFree: boolean;
+  onOpenPaywall: () => void;
   onChangeLang: (l: IosLang) => void;
   onChangeTheme: (t: IosTheme) => void;
   onChangeCountry: (s: string) => void;
@@ -37,6 +40,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   faceIdEnabled,
   deviceId,
   user,
+  adFree,
+  onOpenPaywall,
   onChangeLang,
   onChangeTheme,
   onChangeCountry,
@@ -178,6 +183,46 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   return (
     <div className="space-y-4 pb-8">
+      {/* GoldPulse Plus Ad-Free Membership Card */}
+      <div className="rounded-3xl p-4 bg-gradient-to-br from-[#12161E] via-[#1B202B] to-[#0B0E11] text-white border border-[#D4AF37]/45 shadow-lg space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#F1CF66] via-[#D4AF37] to-[#9A6B0E] flex items-center justify-center text-[#110D03] shrink-0">
+              <Crown className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-sm font-black text-[#F3D26B]">
+                {isAr ? 'نبض الذهب بلس — بدون إعلانات' : 'GoldPulse Plus — Ad-Free'}
+              </div>
+              <div className="text-[11px] text-[#CBD5E1] mt-0.5">
+                {adFree
+                  ? isAr
+                    ? 'اشتراكك نشط حالياً — تم إزالة جميع الإعلانات'
+                    : 'Your Plus membership is active — 100% Ad-Free'
+                  : isAr
+                  ? 'إزالة الإعلانات نهائياً + كل المميزات المستقبلية ($1.99/شهرياً أو خصم 30% سنوياً)'
+                  : 'Remove all ads + unlock all future features ($1.99/mo or Save 30% yearly)'}
+              </div>
+            </div>
+          </div>
+          {adFree && <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />}
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenPaywall}
+          className="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#C89B2B] via-[#F2D16B] to-[#C89B2B] text-[#110D03] text-xs font-black"
+        >
+          {adFree
+            ? isAr
+              ? 'عرض تفاصيل الاشتراك أو استعادة المشتريات'
+              : 'View Membership / Restore Purchases'
+            : isAr
+            ? 'اشترك الآن ($1.99 شهرياً · خصم 30% سنوياً)'
+            : 'Upgrade Now ($1.99/mo · Save 30% Yearly)'}
+        </button>
+      </div>
+
       {/* Preferences */}
       <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-3.5">
         <div className="text-xs font-black text-[#64748B] dark:text-[#94A3B8]">
@@ -391,6 +436,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </p>
       </div>
 
+      <IosNativeAdSlot slotKey="ios:settings:1" variant="compact" priority={10} />
+
       {/* Legal links */}
       <div className="rounded-3xl p-4 bg-white dark:bg-[#151921] border border-[#E5E7EB] dark:border-white/10 space-y-2.5 text-xs font-bold">
         {([
@@ -409,6 +456,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </button>
         ))}
       </div>
+
+      <IosNativeAdSlot slotKey="ios:settings:2" variant="compact" priority={8} />
     </div>
   );
 };

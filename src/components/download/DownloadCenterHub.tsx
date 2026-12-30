@@ -62,7 +62,7 @@ export const DownloadCenterHub: React.FC<DownloadCenterHubProps> = ({ onNavigate
     }
     metaDesc.setAttribute(
       'content',
-      'حمّل تطبيق نبض الذهب مباشر الرسمي للأندرويد عبر Google Play (com.goldpulselive.app) لمتابعة أسعار الذهب والفضة في مصر و63 دولة لحظة بلحظة وحاسبات المصنعية والزكاة وتحليل الشارت.'
+      'حمّل تطبيق نبض الذهب مباشر الرسمي للآيفون عبر Apple App Store وللأندرويد عبر Google Play (com.goldpulselive.live) لمتابعة أسعار الذهب والفضة ودولار الصاغة في مصر و63 دولة لحظة بلحظة.'
     );
 
     // Avoid duplicate MobileApplication JSON-LD when SSR already injected #android-app in <head>
@@ -79,12 +79,15 @@ export const DownloadCenterHub: React.FC<DownloadCenterHubProps> = ({ onNavigate
         "@id": "https://goldpulselive.com/#android-app",
         "name": "GoldPulse Live — أسعار الذهب والفضة لحظة بلحظة",
         "description": "التطبيق الرسمي لمنصة نبض الذهب مباشر على Google Play لمتابعة أسعار الذهب والفضة والعملات لحظة بلحظة في مصر و63 دولة، السبائك وحاسبات المصنعية والزكاة، متاجر الصاغة المعتمدة، وتحليل الشارت.",
-        "operatingSystem": "Android",
+        "operatingSystem": "iOS, Android",
         "applicationCategory": "FinanceApplication",
         "url": "https://goldpulselive.com/downloads",
-        "installUrl": "https://play.google.com/store/apps/details?id=com.goldpulselive.app",
-        "downloadUrl": "https://play.google.com/store/apps/details?id=com.goldpulselive.app",
-        "sameAs": ["https://play.google.com/store/apps/details?id=com.goldpulselive.app"],
+        "installUrl": "https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095",
+        "downloadUrl": "https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095",
+        "sameAs": [
+          "https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095",
+          "https://play.google.com/store/apps/details?id=com.goldpulselive.live"
+        ],
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -589,7 +592,7 @@ export const DownloadCenterHub: React.FC<DownloadCenterHubProps> = ({ onNavigate
 
                           <div className="flex items-center justify-between text-[11px] text-[#8A8F99] font-mono">
                             <span>الإصدار: <strong className="text-[#F5F6F8]">{item.version}</strong></span>
-                            <span>{(item.downloadsCount || 0) > 0 ? <>التحميلات: <strong className="text-[#F5F6F8] gp-num">{item.downloadsCount.toLocaleString('en-US')}</strong></> : <>الحالة: <strong className="text-[#F5F6F8]">{item.isEnabled && item.downloadUrl ? 'متاح على Google Play' : 'قريباً'}</strong></>}</span>
+                            <span>{(item.downloadsCount || 0) > 0 ? <>التحميلات: <strong className="text-[#F5F6F8] gp-num">{item.downloadsCount.toLocaleString('en-US')}</strong></> : <>الحالة: <strong className="text-emerald-400">{item.isEnabled && item.downloadUrl ? (item.id === 'dl_ios_app' ? 'متاح على App Store' : 'متاح على Google Play') : 'قريباً'}</strong></>}</span>
                           </div>
                         </div>
                       </div>

@@ -346,9 +346,9 @@ export const translations: TranslationDictionary = {
   signals: { ar: 'التوصيات والإشارات', en: 'Trading Signals', fr: 'Signaux de Trading', de: 'Handelssignale', es: 'Señales de Trading', pt: 'Sinais de Trading', it: 'Segnali di Trading', tr: 'Ticaret Sinyalleri', ru: 'Торговые сигналы', zh: '交易信号', ja: '取引シグナル', ko: '트레이딩 시그널', hi: 'ट्रेडिंग संकेत', id: 'Sinyal Trading' },
   tools: { ar: 'أدوات وحاسبات', en: 'Tools & Calculators', fr: 'Outils et Calculateurs', de: 'Tools & Rechner', es: 'Herramientas y Calculadoras', pt: 'Ferramentas e Calculadoras', it: 'Strumenti e Calcolatori', tr: 'Araçlar ve Hesaplayıcılar', ru: 'Инструменты и калькуляторы', zh: '工具与计算器', ja: 'ツール＆計算機', ko: '도구 & 계산기', hi: 'उपकरण और कैलकुलेटर', id: 'Alat & Kalkulator' },
   explore: { ar: 'استكشف', en: 'Explore', fr: 'Explorer', de: 'Entdecken', es: 'Explorar', pt: 'Explorar', it: 'Esplora', tr: 'Keşfet', ru: 'Обзор', zh: '探索', ja: '探索', ko: '탐색', hi: 'एक्सप्लोर करें', id: 'Jelajahi' },
-  affiliate: { ar: 'التسويق بالعمولة', en: 'Affiliate Program', fr: 'Programme d\'affiliation', de: 'Partnerprogramm', es: 'Programa de Afiliados', pt: 'Programa de Afiliados', it: 'Programma di Affiliazione', tr: 'Ortaklık Programı', ru: 'Партнерская программа', zh: '联盟计划', ja: 'アフィリエイト', ko: '제휴 프로그램', hi: 'एफिलिएट प्रोग्राम', id: 'Program Afiliasi' },
-  chat: { ar: 'غرفة التداول', en: 'Chat Room', fr: 'Salon de discussion', de: 'Chatroom', es: 'Sala de Chat', pt: 'Sala de Chat', it: 'Stanza di Chat', tr: 'Sohbet Odası', ru: 'Трейдинг-чат', zh: '聊天室', ja: 'チャットルーム', ko: '채팅방', hi: 'चैट रूम', id: 'Ruang Obrolan' },
-  buyTokens: { ar: 'شراء توكنز (Buy Tokens)', en: 'Buy Tokens', fr: 'Acheter des Jetons', de: 'Tokens Kaufen', es: 'Comprar Tokens', pt: 'Comprar Tokens', it: 'Acquista Token', tr: 'Jeton Satın Al', ru: 'Купить токены', zh: '购买代币', ja: 'トークン購入', ko: '토큰 구매', hi: 'टोकन खरीदें', id: 'Beli Token' },
+  affiliate: { ar: 'حسابي', en: 'Account', fr: 'Compte', de: 'Konto', es: 'Cuenta', pt: 'Conta', it: 'Account', tr: 'Hesap', ru: 'Аккаунт', zh: '账户', ja: 'アカウント', ko: '계정', hi: 'खाता', id: 'Akun' },
+  chat: { ar: 'المجتمع', en: 'Community', fr: 'Communauté', de: 'Community', es: 'Comunidad', pt: 'Comunidade', it: 'Community', tr: 'Topluluk', ru: 'Сообщество', zh: '社区', ja: 'コミュニティ', ko: '커뮤니티', hi: 'समुदाय', id: 'Komunitas' },
+  buyTokens: { ar: 'محفظة الذهب', en: 'Gold Portfolio', fr: 'Portefeuille Or', de: 'Gold-Portfolio', es: 'Portafolio Oro', pt: 'Portfólio Ouro', it: 'Portafoglio Oro', tr: 'Altın Portföyü', ru: 'Портфель золота', zh: '黄金组合', ja: 'ゴールド管理', ko: '금 포트폴리오', hi: 'गोल्ड पोर्टफोलियो', id: 'Portofolio Emas' },
 
   // Hero Section
   heroSubtitle: {
@@ -633,7 +633,7 @@ export const translations: TranslationDictionary = {
   // Dashboard Tabs
   overviewTab: { ar: 'نظرة عامة', en: 'Overview' },
   membershipsTab: { ar: 'العضويات والاشتراكات', en: 'Memberships & Plans' },
-  buyTokensTab: { ar: 'شراء توكنز', en: 'Buy Tokens' },
+  buyTokensTab: { ar: 'محفظة الذهب', en: 'Gold Portfolio' },
   signalsTab: { ar: 'التوصيات والإشارات', en: 'Signals & Trades' },
   communityTab: { ar: 'المجتمع والمنشورات', en: 'Community' },
   notificationsTab: { ar: 'الإشعارات', en: 'Notifications' },

@@ -121,11 +121,11 @@ export const AdMobNativeSlot: React.FC<AdMobNativeSlotProps> = ({
         ref={containerRef}
         style={
           fillState.renderedHeightDp
-            ? { height: `${Math.max(fillState.renderedHeightDp, isCompactBanner ? 86 : 196)}px` }
+            ? { height: `${Math.max(fillState.renderedHeightDp, isCompactBanner ? 136 : 236)}px` }
             : undefined
         }
         className={`w-full rounded-[14px] overflow-hidden ${
-          isCompactBanner ? 'h-[94px]' : 'h-[238px]'
+          isCompactBanner ? 'h-[144px]' : 'h-[248px]'
         }`}
       />
     </aside>

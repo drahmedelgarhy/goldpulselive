@@ -9,6 +9,7 @@ interface ThemeSwitcherProps {
   align?: 'left' | 'right';
   className?: string;
   compactMobile?: boolean;
+  iconOnly?: boolean;
 }
 
 export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
@@ -16,6 +17,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
   align = 'left',
   className = '',
   compactMobile = false,
+  iconOnly = false,
 }) => {
   const { language } = useAppConfig();
   const { themePreference, resolvedTheme, setThemePreference } = useTheme();
@@ -77,7 +79,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
       shortEn: 'Dark',
       descAr: 'داكن احترافي مريح للإضاءة المنخفضة',
       descEn: 'Obsidian dark institutional view',
-      icon: <Moon className="w-3.5 h-3.5 text-[#C9A24B]" />,
+      icon: <Moon className="w-3.5 h-3.5 text-[#64748B] dark:text-[#CBD5E1]" />,
     },
     {
       id: 'light',
@@ -87,7 +89,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
       shortEn: 'Light',
       descAr: 'أبيض وكريمي هادئ مريح للقراءة',
       descEn: 'Crisp warm ivory surface',
-      icon: <Sun className="w-3.5 h-3.5 text-[#B38728]" />,
+      icon: <Sun className="w-3.5 h-3.5 text-[#475569] dark:text-[#CBD5E1]" />,
     },
     {
       id: 'auto',
@@ -97,7 +99,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
       shortEn: 'Auto',
       descAr: 'نهاري 07:00–17:59 · ليلي 18:00–06:59 بتوقيت القاهرة',
       descEn: 'Light 07:00–17:59 · Dark 18:00–06:59 Africa/Cairo',
-      icon: <Clock3 className="w-3.5 h-3.5 text-[#C9A24B]" />,
+      icon: <Clock3 className="w-3.5 h-3.5 text-[#64748B] dark:text-[#CBD5E1]" />,
     },
   ];
 
@@ -120,9 +122,9 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {resolvedTheme === 'light' ? (
-              <Sun className="w-4 h-4 text-[#B38728]" />
+              <Sun className="w-4 h-4 text-[#475569]" />
             ) : (
-              <Moon className="w-4 h-4 text-[#C9A24B]" />
+              <Moon className="w-4 h-4 text-[#CBD5E1]" />
             )}
             <div>
               <h4 className="text-xs sm:text-sm font-black text-[#F5F6F8]">
@@ -192,17 +194,19 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
         className={
           compactMobile
             ? 'gp-header-icon-btn'
-            : 'flex items-center justify-center gap-1 2xl:gap-1.5 w-8 h-8 xl:w-9 xl:h-9 2xl:w-auto 2xl:px-2.5 rounded-full bg-[#111115] hover:bg-[#17171D] border border-white/10 hover:border-[#C9A24B]/45 text-[#E5E7EC] transition-all cursor-pointer shrink-0'
+            : iconOnly
+              ? 'w-8 h-8 sm:w-9 sm:h-9 rounded-lg border border-[#E0E3EB] dark:border-[#2A2E39] bg-[#F8F9FD] dark:bg-[#1E222D] hover:bg-[#F0F3FA] dark:hover:bg-[#252A37] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0'
+              : 'flex items-center justify-center gap-1 2xl:gap-1.5 w-8 h-8 xl:w-9 xl:h-9 2xl:w-auto 2xl:px-2.5 rounded-lg bg-[#1E222D] hover:bg-[#252A37] border border-[#2A2E39] text-[#E5E7EC] transition-colors cursor-pointer shrink-0'
         }
       >
         {themePreference === 'auto' ? (
-          <Clock3 className="w-3.5 h-3.5 text-[#C9A24B] shrink-0" />
+          <Clock3 className="w-3.5 h-3.5 text-[#475569] dark:text-[#CBD5E1] shrink-0" />
         ) : resolvedTheme === 'light' ? (
-          <Sun className="w-3.5 h-3.5 text-[#B38728] shrink-0" />
+          <Sun className="w-3.5 h-3.5 text-[#334155] shrink-0" />
         ) : (
-          <Moon className="w-3.5 h-3.5 text-[#C9A24B] shrink-0" />
+          <Moon className="w-3.5 h-3.5 text-[#CBD5E1] shrink-0" />
         )}
-        {!compactMobile && (
+        {!compactMobile && !iconOnly && (
           <>
             <span className="text-[11px] font-bold hidden 2xl:inline whitespace-nowrap">
               {isAr ? activeOpt.shortAr : activeOpt.shortEn}
@@ -221,10 +225,10 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
           data-gp-overlay="true"
           className={
             compactMobile
-              ? 'fixed left-3 right-3 sm:left-auto sm:right-3 sm:w-64 top-[calc(var(--gp-safe-top,0px)+3.5rem)] rounded-2xl bg-[#0B0B0E] border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.65)] p-2 z-[70]'
+              ? 'fixed left-3 right-3 sm:left-auto sm:right-3 sm:w-64 top-[calc(var(--gp-safe-top,0px)+3.5rem)] rounded-xl bg-white dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] shadow-[0_16px_40px_rgba(0,0,0,0.22)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] p-2 z-[70]'
               : `absolute top-full ${
                   align === 'right' ? 'right-0' : 'left-0'
-                } mt-2 w-64 rounded-2xl bg-[#0B0B0E] border border-white/12 shadow-[0_20px_50px_rgba(0,0,0,0.45)] p-2 z-[70]`
+                } mt-2 w-64 rounded-xl bg-white dark:bg-[#131722] border border-[#E0E3EB] dark:border-[#2A2E39] shadow-[0_16px_40px_rgba(0,0,0,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.65)] p-2 z-[70]`
           }
         >
           <div className="px-3 py-2 border-b border-white/10 mb-1 flex items-center justify-between gap-2">
@@ -251,8 +255,8 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                   }}
                   className={`w-full flex items-start justify-between gap-2 px-3 py-2 rounded-xl text-start transition cursor-pointer ${
                     selected
-                      ? 'bg-[#17171D] text-[#F5F6F8] border border-[#C9A24B]/55'
-                      : 'text-[#C8CBD2] hover:bg-white/5 hover:text-[#F5F6F8] border border-transparent'
+                      ? 'bg-[#1E222D] text-[#F8FAFC] border border-[#525C73]'
+                      : 'text-[#94A3B8] hover:bg-white/5 hover:text-[#F8FAFC] border border-transparent'
                   }`}
                 >
                   <div className="flex items-start gap-2 min-w-0">
@@ -266,7 +270,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
                       </div>
                     </div>
                   </div>
-                  {selected && <Check className="w-3.5 h-3.5 text-[#C9A24B] shrink-0 mt-0.5" />}
+                  {selected && <Check className="w-3.5 h-3.5 text-[#CBD5E1] shrink-0 mt-0.5" />}
                 </button>
               );
             })}

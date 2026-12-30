@@ -1,4 +1,4 @@
-const CACHE_NAME = 'goldpulselive-static-shell-v1';
+const CACHE_NAME = 'goldpulselive-static-shell-v9';
 const NOTIFICATION_ICON = '/icon-192.png';
 const STATIC_ASSETS = [
   '/offline.html',

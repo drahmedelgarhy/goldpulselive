@@ -208,7 +208,15 @@ export const SeoInternalLinksMesh: React.FC<SeoInternalLinksMeshProps> = ({
             <Item path="/tools/currency-converter">
               {isAr ? 'محول العملات وأونصة الذهب' : 'Currency & Gold Ounce Converter'}
             </Item>
-            <Item path="/chart-analyst">{t('navChartAnalyst')}</Item>
+            <Item path="/gold-prices/egypt/21k">
+              {isAr ? '🇪🇬 سعر جرام الذهب عيار 21 اليوم في مصر' : '🇪🇬 Egypt 21K Gold Price Today'}
+            </Item>
+            <Item path="/gold-prices/egypt/24k">
+              {isAr ? '🇪🇬 سعر جرام الذهب عيار 24 والسبائك في مصر' : '🇪🇬 Egypt 24K Gold & Bullion Price'}
+            </Item>
+            <Item path="/gold-prices/egypt/18k">
+              {isAr ? '🇪🇬 سعر جرام الذهب عيار 18 اليوم في مصر' : '🇪🇬 Egypt 18K Gold Price Today'}
+            </Item>
             <Item path="/technical-analysis">
               {isAr ? 'التحليل الفني المباشر للذهب XAU/USD' : 'Live Technical Analysis Center'}
             </Item>

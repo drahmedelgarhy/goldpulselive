@@ -11,6 +11,7 @@ import type {
   MetalsSnapshot,
 } from '../types';
 import { shareTextNative, triggerHaptic } from '../native/bridges';
+import { IosNativeAdSlot } from '../components/IosNativeAdSlot';
 
 interface PricesScreenProps {
   lang: IosLang;
@@ -274,6 +275,9 @@ export const PricesScreen: React.FC<PricesScreenProps> = ({
         </div>
       </div>
 
+      {/* Native Ad 1 on Prices Screen */}
+      <IosNativeAdSlot slotKey="ios:prices:1" variant="compact" priority={10} />
+
       {/* Egypt Sagha / Official Switch & Gap Strip */}
       {isEgypt && egypt && (
         <div className="space-y-2.5">
@@ -369,11 +373,16 @@ export const PricesScreen: React.FC<PricesScreenProps> = ({
         </div>
       </div>
 
+      {/* Native Ad 2 & 3 on Prices Screen */}
+      <IosNativeAdSlot slotKey="ios:prices:2" variant="full" priority={9} />
+
       <p className="text-[10.5px] text-center text-[#64748B] dark:text-[#94A3B8] px-2">
         {isAr
           ? 'الأسعار استرشادية للذهب الخام بدون مصنعية أو دمغة أو ضريبة.'
           : 'Indicative raw spot gold prices excluding making fees, hallmarking, and taxes.'}
       </p>
+
+      <IosNativeAdSlot slotKey="ios:prices:3" variant="compact" priority={8} />
     </div>
   );
 };

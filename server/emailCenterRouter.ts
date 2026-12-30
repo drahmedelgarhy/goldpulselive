@@ -8,7 +8,14 @@ const emailCenterBuckets = new Map<string, number[]>();
 function emailCenterRateLimit(bucket: string, max: number, windowMs: number) {
   return (req: Request, res: Response, next: NextFunction) => {
     const now = Date.now();
-    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown').trim();
+    const trustForwarded = process.env.TRUST_PROXY === 'true';
+    const forwarded = trustForwarded ? req.headers['x-forwarded-for'] : undefined;
+    const rawIp = Array.isArray(forwarded)
+      ? forwarded[0]
+      : typeof forwarded === 'string'
+      ? forwarded.split(',')[0]
+      : req.ip || req.socket?.remoteAddress || 'unknown';
+    const ip = String(rawIp || 'unknown').trim();
     const key = `${bucket}:${ip}`;
     const recent = (emailCenterBuckets.get(key) || []).filter((ts) => ts > now - windowMs);
     if (recent.length >= max) {

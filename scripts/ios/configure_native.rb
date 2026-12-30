@@ -1,11 +1,11 @@
 #!/usr/bin/env ruby
-# Idempotent Xcode project configurator for GoldPulse Live iOS.
+# Idempotent Xcode project configurator for GoldPulse Live iOS (v1.0.1).
 # - Adds Swift files in ios/App/App/Native/ to the App target
-# - Optionally creates & embeds the GoldPulseWidgets WidgetKit extension when INCLUDE_WIDGET=1
+# - Bundles GoogleService-Info.plist and PrivacyInfo.xcprivacy into App resources
+# - Links FirebaseCore, FirebaseAnalytics & GoogleMobileAds via Swift Package Manager
+# - Adds -ObjC linker flag and sets MARKETING_VERSION=1.0.1
+# - Optionally creates & embeds GoldPulseWidgets WidgetKit extension when INCLUDE_WIDGET=1
 # - Updates App.entitlements with App Group, Push, and Sign in with Apple when INCLUDE_CAPABILITIES=1
-#
-# Run from repo root after `npx cap sync ios`:
-#   ruby scripts/ios/configure_native.rb
 
 require 'xcodeproj'
 require 'fileutils'
@@ -16,6 +16,9 @@ abort("Missing #{project_path}") unless File.exist?(project_path)
 project = Xcodeproj::Project.open(project_path)
 app_target = project.targets.find { |t| t.name == 'App' }
 abort('Missing App target') unless app_target
+
+marketing_version = ENV['MARKETING_VERSION'] || '1.0.1'
+build_num = ENV['BUILD_NUM'] || '4'
 
 app_group = project.main_group.find_subpath('App', true)
 native_group = app_group.find_subpath('Native', true)
@@ -37,24 +40,90 @@ if Dir.exist?(native_dir)
   end
 end
 
-# 2. Ensure App.entitlements is referenced by App target build settings
+# 2. Ensure App.entitlements, -ObjC linker flag, and MARKETING_VERSION=1.0.1 on App target
 app_ent_path = 'App/App.entitlements'
 app_target.build_configurations.each do |cfg|
   cfg.build_settings['CODE_SIGN_ENTITLEMENTS'] = app_ent_path
   cfg.build_settings['SWIFT_VERSION'] ||= '5.0'
+  cfg.build_settings['MARKETING_VERSION'] = marketing_version
+  cfg.build_settings['CURRENT_PROJECT_VERSION'] = build_num
+  cfg.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+  ldflags = Array(cfg.build_settings['OTHER_LDFLAGS'] || '$(inherited)')
+  ldflags << '$(inherited)' unless ldflags.include?('$(inherited)')
+  ldflags << '-ObjC' unless ldflags.include?('-ObjC')
+  cfg.build_settings['OTHER_LDFLAGS'] = ldflags
 end
 
-# 2b. Ensure App/PrivacyInfo.xcprivacy is included in App target resources (idempotent)
-app_privacy_path = 'ios/App/App/PrivacyInfo.xcprivacy'
-if File.exist?(app_privacy_path)
-  priv_ref = app_group.files.find { |f| f.path == 'PrivacyInfo.xcprivacy' } || app_group.new_file('PrivacyInfo.xcprivacy')
-  unless app_target.resources_build_phase.files_references.any? { |r| r.path == 'PrivacyInfo.xcprivacy' }
-    app_target.resources_build_phase.add_file_reference(priv_ref, true)
-    puts '[configure_native] Added PrivacyInfo.xcprivacy to App resources'
+# 2b. Ensure PrivacyInfo.xcprivacy AND GoogleService-Info.plist are bundled in App resources
+['PrivacyInfo.xcprivacy', 'GoogleService-Info.plist'].each do |res_name|
+  res_disk_path = File.join('ios/App/App', res_name)
+  next unless File.exist?(res_disk_path)
+
+  ref = app_group.files.find { |f| f.path == res_name } || app_group.new_file(res_name)
+  unless app_target.resources_build_phase.files_references.any? { |r| r && r.path == res_name }
+    app_target.resources_build_phase.add_file_reference(ref, true)
+    puts "[configure_native] Added #{res_name} to App resources"
   end
 end
 
-# 3. Optional capabilities in App.entitlements (Phase 3)
+# 2c. Link remote Swift Packages (FirebaseCore, FirebaseAnalytics, GoogleMobileAds) onto App target
+def ensure_remote_spm_package(project, repo_url, exact_version)
+  existing = project.root_object.package_references.find do |ref|
+    ref.respond_to?(:repositoryURL) && ref.repositoryURL == repo_url
+  end
+  return existing if existing
+
+  pkg = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
+  pkg.repositoryURL = repo_url
+  pkg.requirement = {
+    'kind' => 'exactVersion',
+    'version' => exact_version
+  }
+  project.root_object.package_references << pkg
+  puts "[configure_native] Registered SPM package #{repo_url} @ #{exact_version}"
+  pkg
+end
+
+def ensure_spm_product_linked(project, target, pkg_ref, product_name)
+  existing_dep = target.package_product_dependencies.find do |dep|
+    dep.respond_to?(:product_name) && dep.product_name == product_name
+  end
+  dep = existing_dep
+  unless dep
+    dep = project.new(Xcodeproj::Project::Object::XCSwiftPackageProductDependency)
+    dep.package = pkg_ref
+    dep.product_name = product_name
+    target.package_product_dependencies << dep
+    puts "[configure_native] Added packageProductDependency #{product_name}"
+  end
+
+  already_in_fw = target.frameworks_build_phase.files.any? do |bf|
+    bf.respond_to?(:product_ref) && bf.product_ref && bf.product_ref.respond_to?(:product_name) && bf.product_ref.product_name == product_name
+  end
+  unless already_in_fw
+    bf = project.new(Xcodeproj::Project::Object::PBXBuildFile)
+    bf.product_ref = dep
+    target.frameworks_build_phase.files << bf
+    puts "[configure_native] Linked #{product_name} in Frameworks build phase"
+  end
+end
+
+firebase_pkg = ensure_remote_spm_package(
+  project,
+  'https://github.com/firebase/firebase-ios-sdk.git',
+  '11.8.0'
+)
+ensure_spm_product_linked(project, app_target, firebase_pkg, 'FirebaseCore')
+ensure_spm_product_linked(project, app_target, firebase_pkg, 'FirebaseAnalytics')
+
+gma_pkg = ensure_remote_spm_package(
+  project,
+  'https://github.com/googleads/swift-package-manager-google-mobile-ads.git',
+  '11.13.0'
+)
+ensure_spm_product_linked(project, app_target, gma_pkg, 'GoogleMobileAds')
+
+# 3. Optional capabilities in App.entitlements
 if ENV['INCLUDE_CAPABILITIES'] == '1'
   ent_file = 'ios/App/App/App.entitlements'
   plist = Xcodeproj::Plist.read_from_path(ent_file)
@@ -67,7 +136,7 @@ if ENV['INCLUDE_CAPABILITIES'] == '1'
   puts '[configure_native] Updated App.entitlements (SIWA, APNs, App Group)'
 end
 
-# 4. Optional WidgetKit Extension target (Phase 3)
+# 4. Optional WidgetKit Extension target
 if ENV['INCLUDE_WIDGET'] == '1'
   widget_name = 'GoldPulseWidgets'
   widget_dir = 'ios/App/GoldPulseWidgets'
@@ -103,7 +172,6 @@ if ENV['INCLUDE_WIDGET'] == '1'
     end
   end
 
-  # Ensure SwiftUI + WidgetKit frameworks linked
   widget_target.frameworks_build_phase.clear
   ['WidgetKit', 'SwiftUI'].each do |fw|
     fw_ref = project.frameworks_group.files.find { |f| f.path == "System/Library/Frameworks/#{fw}.framework" }
@@ -125,8 +193,8 @@ if ENV['INCLUDE_WIDGET'] == '1'
     cfg.build_settings['SKIP_INSTALL'] = 'YES'
     cfg.build_settings['GENERATE_INFOPLIST_FILE'] = 'NO'
     cfg.build_settings['DEVELOPMENT_TEAM'] = team_id
-    cfg.build_settings['CURRENT_PROJECT_VERSION'] = ENV['BUILD_NUM'] || '3'
-    cfg.build_settings['MARKETING_VERSION'] = '1.0'
+    cfg.build_settings['CURRENT_PROJECT_VERSION'] = build_num
+    cfg.build_settings['MARKETING_VERSION'] = marketing_version
     cfg.build_settings['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
     cfg.build_settings['LD_RUNPATH_SEARCH_PATHS'] = '$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks'
     if ENV['USE_AUTO_SIGNING'] == '1'
@@ -139,7 +207,6 @@ if ENV['INCLUDE_WIDGET'] == '1'
     widget_target.product_reference.path = "#{widget_name}.appex"
   end
 
-  # Ensure App embeds GoldPulseWidgets.appex
   embed_phase = app_target.copy_files_build_phases.find { |p| p.name == 'Embed App Extensions' || p.dst_subfolder_spec == '13' }
   unless embed_phase
     embed_phase = app_target.new_copy_files_build_phase('Embed App Extensions')
@@ -152,7 +219,6 @@ if ENV['INCLUDE_WIDGET'] == '1'
     puts '[configure_native] Embedded GoldPulseWidgets.appex into App target'
   end
 
-  # Dependency
   unless app_target.dependencies.any? { |d| d.target == widget_target }
     app_target.add_dependency(widget_target)
   end
@@ -160,7 +226,7 @@ if ENV['INCLUDE_WIDGET'] == '1'
   _ = ent_ref
 end
 
-# 5. Optional Google reversed client ID URL scheme from GoogleService-Info.plist
+# 5. Google reversed client ID URL scheme + goldpulselive:// custom scheme
 plist_path = 'ios/App/App/GoogleService-Info.plist'
 info_path = 'ios/App/App/Info.plist'
 if File.exist?(plist_path) && File.exist?(info_path)
@@ -180,7 +246,6 @@ if File.exist?(plist_path) && File.exist?(info_path)
       puts "[configure_native] Added REVERSED_CLIENT_ID URL scheme: #{rev}"
     end
   end
-  # Also register custom deep link scheme goldpulselive://
   info = Xcodeproj::Plist.read_from_path(info_path)
   url_types = Array(info['CFBundleURLTypes'])
   unless url_types.any? { |u| Array(u['CFBundleURLSchemes']).include?('goldpulselive') }
@@ -196,4 +261,4 @@ if File.exist?(plist_path) && File.exist?(info_path)
 end
 
 project.save
-puts '[configure_native] Saved project cleanly.'
+puts "[configure_native] Saved project cleanly (version=#{marketing_version}, build=#{build_num})."

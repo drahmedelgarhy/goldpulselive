@@ -48,10 +48,14 @@ import {
   Building2,
   Plus,
 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import { Language } from '../../types';
+import { APP_CONFIG } from '../../config/appConfig';
 import { authService } from '../../services/authService';
+import { aiVisibilityAnalytics } from '../../services/aiVisibilityAnalyticsService';
 import { UserAvatar } from '../UserAvatar';
 import { GoldPriceLogo } from '../brand/GoldPriceLogo';
+import { AppStoreBadge, GooglePlayBadge } from '../common/StoreBadges';
 import { ThemeSwitcher } from '../common/ThemeSwitcher';
 
 export interface AllSectionsDrawerProps {
@@ -667,6 +671,33 @@ export const AllSectionsDrawer: React.FC<AllSectionsDrawerProps> = ({
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto px-4 py-4 pb-24 lg:pb-8 space-y-5">
+          {/* Official App Store & Google Play Quick Download Card (Web Visitors Only) */}
+          {!Capacitor.isNativePlatform() && (
+            <div className="p-3.5 rounded-2xl bg-[#111115] border border-[#C9A24B]/35 space-y-2.5">
+              <div className="text-xs font-black text-[#F5F6F8]">
+                {isAr ? '📱 حمّل تطبيق نبض الذهب مباشر الرسمي' : '📱 Download Official GoldPulse Live App'}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <AppStoreBadge
+                  href={APP_CONFIG.APPLE_APP_STORE_URL}
+                  onClick={() => {
+                    onClose();
+                    aiVisibilityAnalytics.trackStoreClick('app_store', APP_CONFIG.APPLE_APP_STORE_URL, 'drawer_top_card');
+                  }}
+                  className="w-full justify-center !py-2"
+                />
+                <GooglePlayBadge
+                  href={APP_CONFIG.GOOGLE_PLAY_URL}
+                  onClick={() => {
+                    onClose();
+                    aiVisibilityAnalytics.trackStoreClick('google_play', APP_CONFIG.GOOGLE_PLAY_URL, 'drawer_top_card');
+                  }}
+                  className="w-full justify-center !py-2"
+                />
+              </div>
+            </div>
+          )}
+
           {/* Site-Wide Theme Switcher Card (Light / Dark / Auto Cairo Time) */}
           <ThemeSwitcher variant="card" />
           {/* Authenticated Session Summary Strip */}

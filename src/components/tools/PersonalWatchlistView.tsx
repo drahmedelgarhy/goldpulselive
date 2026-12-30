@@ -21,6 +21,7 @@ import { useAppConfig } from '../../providers/AppConfigProvider';
 import { ALL_COUNTRIES } from '../../data/countriesData';
 import { INITIAL_MARKET_ASSETS, DetailedMarketAsset } from '../../data/marketsData';
 import { PriceAlertModal } from '../prices/PriceAlertModal';
+import { InContentNativeAd } from '../ads/InContentNativeAd';
 import { updateHeadMetaData } from '../../utils/seo';
 import { buildLocalizedPath } from '../../utils/localeUrl';
 import { APP_CONFIG } from '../../config/appConfig';
@@ -918,6 +919,22 @@ export const PersonalWatchlistView: React.FC<PersonalWatchlistViewProps> = ({
             asset={alertAsset}
           />
         )}
+
+        <InContentNativeAd
+          slotKey="watchlist:native:1"
+          placement="content-slot-1"
+          variant="compact-native"
+          nativeVariant="native_banner"
+          priority={9}
+        />
+
+        <InContentNativeAd
+          slotKey="watchlist:native:2"
+          placement="before-footer"
+          variant="native-card"
+          nativeVariant="native"
+          priority={8}
+        />
       </div>
     </div>
   );

@@ -1,3 +1,5 @@
-/* Arabic (Default) Localized Display Name for Apple App Store */
+/* Arabic (Default) Localized Strings for Apple App Store */
 "CFBundleDisplayName" = "نبض الذهب مباشر";
 "CFBundleName" = "نبض الذهب مباشر";
+"NSFaceIDUsageDescription" = "لفتح محفظة الذهب الخاصة بك بأمان باستخدام Face ID.";
+"NSUserTrackingUsageDescription" = "يستخدم نبض الذهب مباشر هذا الإذن لعرض إعلانات أكثر ملاءمة لاهتماماتك ودعم استمرار متابعة الأسعار مجاناً.";

@@ -567,10 +567,10 @@ export const CryptoLandingPage: React.FC<CryptoLandingPageProps> = ({
           <div className="p-4 rounded-2xl bg-[#111115] border border-white/10 space-y-2">
             <div className="font-bold text-white flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#D4D7DE]" />
-              <span>الأمان والتخزين الذاتي</span>
+              <span>بيانات أسعار استرشادية فقط</span>
             </div>
             <p className="text-[#8A8F99] leading-relaxed">
-              احرص دائماً على تخزين أصولك الرقمية في محافظ باردة (Cold Wallets) واحتفظ بعبارة الاستعادة (Seed Phrase) بعيداً عن الإنترنت.
+              تُعرض أسعار الأصول الرقمية لأغراض المتابعة المعلوماتية والتحليل السوقي اللحظي فقط ولا يقدم التطبيق خدمات تداول أو حفظ أصول.
             </p>
           </div>
 

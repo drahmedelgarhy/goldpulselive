@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Download, AlertCircle, CheckCircle2, Monitor, Smartphone, Globe, Shield, ExternalLink, Clock } from 'lucide-react';
 import { appSettingsService, AppLinksSettings } from '../../services/appSettingsService';
 import { aiVisibilityAnalytics } from '../../services/aiVisibilityAnalyticsService';
-import { AppStoreBadge, GooglePlayBadge } from './StoreBadges';
+import { AppStoreBadge, GooglePlayBadge, OfficialAppleLogoSvg } from './StoreBadges';
 
 interface AppDownloadSectionProps {
   title?: string;
@@ -145,9 +145,7 @@ export const AppDownloadSection: React.FC<AppDownloadSectionProps> = ({
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-2xl bg-[#111115] border border-white/15 flex items-center justify-center text-[#F5F6F8] group-hover:scale-110 transition-transform duration-300 shadow-md">
                 {/* Official Apple Logo SVG */}
-                <svg className="w-6 h-6 fill-current text-[#F5F6F8]" viewBox="0 0 170 170" aria-hidden="true">
-                  <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.34.13-9.13-1.9-14.38-6.08-3.37-2.73-7.23-7.39-11.59-13.98-6.84-10.22-12.28-21.73-16.32-34.52-4.04-12.79-6.06-24.62-6.06-35.49 0-14.74 3.82-26.78 11.45-36.12 7.63-9.34 17.13-14.11 28.51-14.31 4.23 0 9.25 1.15 15.06 3.46 5.81 2.31 9.75 3.46 11.82 3.46 1.83 0 5.88-1.2 12.16-3.6 6.28-2.4 11.19-3.52 14.73-3.35 10.89.52 19.82 4.41 26.8 11.67-9.67 5.85-14.38 13.97-14.13 24.36.26 10.26 4.4 18.57 12.42 24.93 3.65 2.9 7.76 4.96 12.33 6.18-2.61 7.64-6.06 15.22-10.35 22.75zM119.22 31.84c0-6.93 2.51-13.43 7.54-19.5 5.03-6.07 11.23-9.87 18.6-11.4 0.26 1.05.39 1.97.39 2.76 0 6.81-2.58 13.31-7.74 19.5-5.16 6.19-11.4 9.94-18.72 11.25-0.07-.86-0.07-1.73-0.07-2.61z" />
-                </svg>
+                <OfficialAppleLogoSvg className="w-6 h-6" fill="currentColor" />
               </div>
               <div>
                 <h3 className="font-extrabold text-base text-[#F5F6F8] group-hover:text-[#D4D7DE] transition-colors">
@@ -255,9 +253,7 @@ export const AppDownloadSection: React.FC<AppDownloadSectionProps> = ({
           <div className="space-y-4">
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-2xl bg-[#111115] border border-white/15 flex items-center justify-center text-[#F5F6F8] group-hover:scale-110 transition-transform duration-300 shadow-md">
-                <svg className="w-6 h-6 fill-current text-[#F5F6F8]" viewBox="0 0 170 170" aria-hidden="true">
-                  <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.34.13-9.13-1.9-14.38-6.08-3.37-2.73-7.23-7.39-11.59-13.98-6.84-10.22-12.28-21.73-16.32-34.52-4.04-12.79-6.06-24.62-6.06-35.49 0-14.74 3.82-26.78 11.45-36.12 7.63-9.34 17.13-14.11 28.51-14.31 4.23 0 9.25 1.15 15.06 3.46 5.81 2.31 9.75 3.46 11.82 3.46 1.83 0 5.88-1.2 12.16-3.6 6.28-2.4 11.19-3.52 14.73-3.35 10.89.52 19.82 4.41 26.8 11.67-9.67 5.85-14.38 13.97-14.13 24.36.26 10.26 4.4 18.57 12.42 24.93 3.65 2.9 7.76 4.96 12.33 6.18-2.61 7.64-6.06 15.22-10.35 22.75zM119.22 31.84c0-6.93 2.51-13.43 7.54-19.5 5.03-6.07 11.23-9.87 18.6-11.4 0.26 1.05.39 1.97.39 2.76 0 6.81-2.58 13.31-7.74 19.5-5.16 6.19-11.4 9.94-18.72 11.25-0.07-.86-0.07-1.73-0.07-2.61z" />
-                </svg>
+                <OfficialAppleLogoSvg className="w-6 h-6" fill="currentColor" />
               </div>
               <div>
                 <h3 className="font-extrabold text-base text-[#F5F6F8] group-hover:text-[#D4D7DE] transition-colors">

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Lock, Plus, Trash2, Unlock } from 'lucide-react';
 import { getIosCountry } from '../countries';
 import type { CountryGoldSnapshot, EgyptLocalSnapshot, IosLang, KaratKey, LocalPortfolioItem } from '../types';
+import { IosNativeAdSlot } from '../components/IosNativeAdSlot';
 import { triggerHaptic } from '../native/bridges';
 
 interface PortfolioScreenProps {
@@ -245,6 +246,9 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
           })}
         </div>
       )}
+
+      <IosNativeAdSlot slotKey="ios:portfolio:1" variant="compact" priority={10} />
+      <IosNativeAdSlot slotKey="ios:portfolio:2" variant="full" priority={9} />
     </div>
   );
 };

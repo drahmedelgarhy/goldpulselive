@@ -123,20 +123,18 @@ class AdsenseComplianceManager {
   private maybeInjectScript(): void {
     if (typeof document === 'undefined' || !this.currentEligible) return;
     if (nativeMobileService.isNativeCapacitor()) return;
-    if (document.getElementById(ADSENSE_SCRIPT_ID) || this.scriptInjected) return;
-
-    // Require explicit user decision (accept/reject) OR active external TCF/Funding Choices CMP
-    // before dynamically injecting Google AdSense tag. Consent Mode v2 controls ad personalization.
-    const consent = consentManagerService.getState();
-    if (!consent.decided && !consentManagerService.isExternalCmpActive()) {
-      return;
-    }
-    // Only inject AdSense script if user has decided and either adStorage is granted
-    // or non-personalized ads can run with Consent Mode v2; skip entirely if adStorage & analytics denied cleanly
-    if (consent.decided && consent.adStorage === 'denied' && !consentManagerService.isExternalCmpActive()) {
+    if (
+      document.getElementById(ADSENSE_SCRIPT_ID) ||
+      document.querySelector('script[src*="pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"]') ||
+      this.scriptInjected
+    ) {
+      this.scriptInjected = true;
       return;
     }
 
+    // Consent Mode v2 default-denied governs ad personalization and cookies;
+    // do not block loading adsbygoogle.js on eligible web routes so Google AdSense
+    // verification and Mediapartners-Google can crawl cleanly.
     const script = document.createElement('script');
     script.id = ADSENSE_SCRIPT_ID;
     script.async = true;

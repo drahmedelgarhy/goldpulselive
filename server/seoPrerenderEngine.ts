@@ -42,7 +42,7 @@ export const LEGAL_SEO_META: Record<string, LegalSeoMetaSpec> = {
     titleAr: 'شروط وبنود الاستخدام الرسمية | نبض الذهب مباشر',
     titleEn: 'Terms of Service | نبض الذهب مباشر',
     descAr:
-      'الشروط القانونية المنظمة لاستخدام منصة نبض الذهب مباشر لأسعار الذهب والعملات والمحفظة الذهبية وقواعد المجتمع.',
+      'الشروط القانونية المنظمة لاستخدام منصة نبض الذهب مباشر لأسعار الذهب والعملات والمحفظة الذهبية وتنبيهات الأسعار.',
     descEn:
       'Official legal Terms of Service governing account usage, live gold prices, and personal gold portfolio on GoldPulse Live.',
     h1Ar: 'شروط وبنود الاستخدام',
@@ -150,14 +150,14 @@ export const LEGAL_SEO_META: Record<string, LegalSeoMetaSpec> = {
     h1En: 'Help Center & Platform Guide',
   },
   methodology: {
-    titleAr: 'منهجية احتساب أسعار الذهب ومصادر البيانات | نبض الذهب مباشر',
-    titleEn: 'Gold Pricing Methodology & Data Sources | نبض الذهب مباشر',
+    titleAr: 'منهجية احتساب أسعار الذهب ودولار الصاغة والفجوة السعرية | نبض الذهب مباشر',
+    titleEn: 'Gold Pricing Methodology, Sagha Dollar & Data Sources | نبض الذهب مباشر',
     descAr:
-      'منهجية GoldPulse Live الشفافة لحساب أسعار جرام الذهب والجنيه والأونصة من XAU/USD وسعر الصرف الحي، مصادر البيانات، الفارق الاسترشادي، ووقت آخر تحديث.',
+      'منهجية نبض الذهب مباشر الشفافة لحساب أسعار جرام الذهب من الأونصة العالمية XAU/USD، معادلة دولار الصاغة والفجوة السعرية في مصر، وفصل السعر الخام عن المصنعية والضريبة.',
     descEn:
-      'Transparent disclosure of GoldPulse Live’s live XAU/USD spot parity formula, upstream data feeds, refresh cadence, and raw-vs-jewelry separation.',
-    h1Ar: 'منهجية احتساب أسعار الذهب ومصادر البيانات',
-    h1En: 'Gold Pricing Methodology & Data Sources',
+      'Transparent disclosure of GoldPulse Live’s live XAU/USD spot parity formula, Egypt Implied Sagha Dollar & Fair Price Gap calculation, upstream data feeds, and raw-vs-jewelry separation.',
+    h1Ar: 'منهجية احتساب أسعار الذهب ودولار الصاغة ومصادر البيانات',
+    h1En: 'Gold Pricing Methodology, Sagha Dollar & Data Sources',
   },
   'corrections-policy': {
     titleAr: 'سياسة تصحيح الأخطاء والمراجعة التحريرية | نبض الذهب مباشر',
@@ -225,8 +225,11 @@ function mdToSafeHtml(md: string): string {
 
 function stripScriptTags(html: string): string {
   return String(html || '')
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*(['"])[\s\S]*?\1/gi, '');
+    .replace(/<(script|iframe|object|embed|applet|base|meta|form)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(script|iframe|object|embed|applet|base|meta|form)\b[^>]*\/?>/gi, '')
+    .replace(/\son[a-z0-9_-]+\s*=\s*(['"])[\s\S]*?\1/gi, '')
+    .replace(/\son[a-z0-9_-]+\s*=\s*[^\s>]+/gi, '')
+    .replace(/\b(href|src|xlink:href|action|formaction)\s*=\s*(['"]?)\s*(javascript|vbscript|data\s*:\s*text\/html)[^'">\s]*\2/gi, '$1="#"');
 }
 
 function readPublishedCmsArticles(limit = 30): any[] {
@@ -285,8 +288,8 @@ export function getDownloadCenterFaqs(isEn: boolean): Array<{ q: string; a: stri
   if (isEn) {
     return [
       {
-        q: 'How do I download the official GoldPulse Live app on Android?',
-        a: 'Install the official free GoldPulse Live Android app directly from Google Play at https://play.google.com/store/apps/details?id=com.goldpulselive.live (package ID: com.goldpulselive.live).',
+        q: 'How do I download the official GoldPulse Live app on iPhone, iPad, or Android?',
+        a: 'Install the official free Gold Pulse Live app on iPhone & iPad from the Apple App Store at https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095 or on Android from Google Play at https://play.google.com/store/apps/details?id=com.goldpulselive.live (Bundle/Package ID: com.goldpulselive.live).',
       },
       {
         q: 'What features are included in GoldPulse Live for Egypt and global markets?',
@@ -304,12 +307,12 @@ export function getDownloadCenterFaqs(isEn: boolean): Array<{ q: string; a: stri
   }
   return [
     {
-      q: 'كيف أحمّل تطبيق نبض الذهب مباشر الرسمي لهواتف أندرويد؟',
-      a: 'يمكنك تثبيت تطبيق نبض الذهب مباشر الرسمي مجاناً عبر متجر Google Play من خلال الرابط المباشر: https://play.google.com/store/apps/details?id=com.goldpulselive.live (معرف الحزمة com.goldpulselive.live).',
+      q: 'كيف أحمّل تطبيق نبض الذهب مباشر الرسمي للآيفون والأندرويد؟',
+      a: 'يمكنك تحميل تطبيق نبض الذهب مباشر الرسمي مجاناً لأجهزة الآيفون والآيباد من متجر Apple App Store عبر الرابط https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095 ولأجهزة الأندرويد من متجر Google Play عبر الرابط https://play.google.com/store/apps/details?id=com.goldpulselive.live (معرف التطبيق com.goldpulselive.live).',
     },
     {
       q: 'ما المميزات المتوفرة في تطبيق وموقع نبض الذهب مباشر لأسعار الذهب في مصر والعالم؟',
-      a: 'يقدم GoldPulse Live متابعة لحظية لأسعار الذهب (عيار 24، 22، 21، 18، 14، 12، 9) والجنيه الذهب (8 جرام عيار 21) والفضة والسبائك والفجوة السعرية في مصر و63 دولة، بالإضافة إلى حاسبات المصنعية وزكاة الذهب (نصاب 85 جرام عيار 24 بنسبة 2.5%)، والمحفظة الذهبية الحية، والتحليل الفني، ومجتمع نبض الذهب.',
+      a: 'يقدم GoldPulse Live متابعة لحظية لأسعار الذهب (عيار 24، 22، 21، 18، 14، 12، 9) والجنيه الذهب (8 جرام عيار 21) والفضة والسبائك ودولار الصاغة والفجوة السعرية في مصر و63 دولة، بالإضافة إلى حاسبات المصنعية وزكاة الذهب (نصاب 85 جرام عيار 24 بنسبة 2.5%)، والمحفظة الذهبية الحية، وتنبيهات الأسعار الفورية، والتحليل الفني المباشر.',
     },
     {
       q: 'هل الأسعار المعروضة في GoldPulse Live تشمل المصنعية والدمغة والضريبة؟',
@@ -408,6 +411,37 @@ export function renderRouteSemanticHtml(params: {
     fxRates: Record<string, number>;
     updatedAt: string;
     source: string;
+    egyptSagha?: {
+      mode: string;
+      modeLabelAr: string;
+      modeLabelEn: string;
+      sourceLabelAr: string;
+      sourceLabelEn: string;
+      isLiveLocal: boolean;
+      k24Sell: number;
+      k24Buy: number;
+      k22Sell: number;
+      k22Buy: number;
+      k21Sell: number;
+      k21Buy: number;
+      k18Sell: number;
+      k18Buy: number;
+      k14Sell: number;
+      k14Buy: number;
+      goldPoundSell: number;
+      goldPoundBuy: number;
+      officialK24: number;
+      officialK21: number;
+      officialK18: number;
+      officialGoldPound: number;
+      bankUsdEgp: number;
+      saghaUsdEgp: number | null;
+      saghaDollarDeltaEgp: number | null;
+      gap21Egp: number | null;
+      gap24Egp: number | null;
+      gapPercent: number | null;
+      updatedAt: string;
+    } | null;
   } | null;
 }): { bodyHtml: string; initPayload: Record<string, any> } {
   const { statusCode, lang, cleanPath, description, h1Summary, robots, cmsArticle, liveMarket } = params;
@@ -658,16 +692,58 @@ export function renderRouteSemanticHtml(params: {
         </article>
       `;
     } else {
-      // Dedicated Arabic-First / Bilingual Homepage Semantic SSR (Rich Publisher Content + Live Data + Latest News + FAQs)
+      // Dedicated Arabic-First / Bilingual Homepage Semantic SSR (AEO Direct Answer + Egypt Sagha Table + Multi-Country Table + News + FAQs)
       const latestNewsForHome = readPublishedCmsArticles(10);
+      const egHome = liveMarket?.egyptSagha || null;
+      const homeK21Sagha = egHome && egHome.k21Sell > 0 ? Math.round(egHome.k21Sell) : Math.round(g21Egp);
+      const homeK21Buy = egHome && egHome.k21Buy > 0 ? Math.round(egHome.k21Buy) : Math.round(g21Egp);
+      const homeK24Sagha = egHome && egHome.k24Sell > 0 ? Math.round(egHome.k24Sell) : Math.round(g24Egp);
+      const homePoundSagha = egHome && egHome.goldPoundSell > 0 ? Math.round(egHome.goldPoundSell) : Math.round(g21Egp * 8);
+      const homeSaghaUsd =
+        egHome && egHome.saghaUsdEgp && egHome.saghaUsdEgp > 0
+          ? egHome.saghaUsdEgp
+          : fxEgp;
+      const homeGap21 =
+        egHome && egHome.gap21Egp !== null && egHome.gap21Egp !== undefined
+          ? Math.round(egHome.gap21Egp)
+          : Math.round(homeK21Sagha - g21Egp);
+      const homeGapSign = homeGap21 > 0 ? '+' : '';
+
       mainInner = `
         <article>
           <h1>${esc(isEn ? 'GoldPulse Live — Per-Second Gold Prices in Egypt, Saudi Arabia & UAE' : 'نبض الذهب مباشر — سعر الذهب بالثانية في مصر والسعودية والإمارات')}</h1>
-          <p>${esc(
-            isEn
-              ? 'Real-time gold, silver, forex, and Bitcoin dashboard featuring Egypt Official Parity vs Al-Sagha Dollar spreads, 24K/21K/18K gram benchmarks, Gold Pound coins, 7-day & 30-day history, and daily macroeconomic reports.'
-              : 'بوابة نبض الذهب مباشر لمتابعة أسعار الذهب والفضة والعملات والبيتكوين بالثانية في مصر والسعودية والإمارات والعالم، مع مقارنة شفافة بين السعر الرسمي وسعر الصاغة ودولار الصاغة والفجوة السعرية وتقارير غرفة الأخبار اليومية.'
-          )}</p>
+          <section class="gp-aeo-direct-answer" aria-label="${isEn ? 'Direct Live Gold Price Answer' : 'الإجابة المباشرة لسعر الذهب الآن'}">
+            <p><strong>${isEn ? 'Live Gold Price Snapshot Right Now:' : 'كم سعر الذهب الآن؟ (ملخص فوري مباشر):'}</strong> ${
+              hasSnap && g24Egp > 0
+                ? isEn
+                  ? `Global spot gold (XAU/USD) trades at ${fmtUsd(liveMarket!.xauUsd)}/oz. In Egypt, 21K Sagha gold is ${homeK21Sagha.toLocaleString('en-US')} EGP/g sell (${homeK21Buy.toLocaleString('en-US')} EGP buy), 24K is ${homeK24Sagha.toLocaleString('en-US')} EGP/g, and the 8g Gold Pound is ${homePoundSagha.toLocaleString('en-US')} EGP (Sagha USD: ${homeSaghaUsd.toFixed(2)} EGP | Gap: ${homeGapSign}${homeGap21} EGP). Saudi 21K is ${(g24Usd * fxSar * (21 / 24)).toFixed(2)} SAR/g and UAE 21K is ${(g24Usd * fxAed * (21 / 24)).toFixed(2)} AED/g.`
+                  : `سجلت أونصة الذهب العالمية الآن ${fmtUsd(liveMarket!.xauUsd)}؛ وبلغ سعر جرام الذهب عيار 21 في الصاغة المصرية ${homeK21Sagha.toLocaleString('en-US')} ج.م للبيع (${homeK21Buy.toLocaleString('en-US')} ج.م للشراء)، وعيار 24 نحو ${homeK24Sagha.toLocaleString('en-US')} ج.م، والجنيه الذهب ${homePoundSagha.toLocaleString('en-US')} ج.م (دولار الصاغة ${homeSaghaUsd.toFixed(2)} ج.م | الفجوة ${homeGapSign}${homeGap21} ج.م)، بينما سجل عيار 21 في السعودية ${(g24Usd * fxSar * (21 / 24)).toFixed(2)} ر.س وفي الإمارات ${(g24Usd * fxAed * (21 / 24)).toFixed(2)} د.إ.`
+                : esc(
+                    isEn
+                      ? 'Real-time gold, silver, forex, and Bitcoin dashboard featuring Egypt Official Parity vs Al-Sagha Dollar spreads, 24K/21K/18K gram benchmarks, Gold Pound coins, and calculators.'
+                      : 'بوابة نبض الذهب مباشر لمتابعة أسعار الذهب والفضة والعملات والبيتكوين بالثانية في مصر والسعودية والإمارات والعالم مع مقارنة السعر الرسمي وسعر الصاغة ودولار الصاغة والفجوة السعرية.'
+                  )
+            }</p>
+          </section>
+          ${
+            egHome && egHome.k21Sell > 0
+              ? `<section>
+                  <h2>${isEn ? 'Egypt Al-Sagha Gold Prices vs. Official Bank Parity & Sagha Dollar Gap' : 'جدول سعر الذهب في الصاغة المصرية مقابل السعر الرسمي ودولار الصاغة الآن'}</h2>
+                  <p><small>${isEn ? 'Sagha USD' : 'دولار الصاغة'}: <strong>${homeSaghaUsd.toFixed(2)} EGP</strong> · ${isEn ? 'Official Bank USD/EGP' : 'دولار البنك الرسمي'}: <strong>${egHome.bankUsdEgp.toFixed(2)} EGP</strong> · ${isEn ? '21K Price Gap' : 'الفجوة السعرية لعيار 21'}: <strong>${homeGapSign}${homeGap21} ${isEn ? 'EGP/g' : 'ج.م/جم'}</strong></small></p>
+                  <table>
+                    <thead><tr><th>${isEn ? 'Karat / Coin' : 'العيار / المسكوك'}</th><th>${isEn ? 'Sagha Sell (EGP)' : 'سعر البيع بالصاغة'}</th><th>${isEn ? 'Sagha Buy (EGP)' : 'سعر الشراء بالصاغة'}</th><th>${isEn ? 'Official Parity (EGP)' : 'السعر الرسمي العالمي'}</th></tr></thead>
+                    <tbody>
+                      <tr><td><a href="${lp('/gold-prices/egypt/24k')}">${isEn ? '24K Gold (999.9)' : 'ذهب عيار 24 (سبائك)'}</a></td><td>${esc(fmtEgp(egHome.k24Sell))}</td><td>${esc(fmtEgp(egHome.k24Buy))}</td><td>${esc(fmtEgp(egHome.officialK24 || g24Egp))}</td></tr>
+                      <tr><td><a href="${lp('/gold-prices/egypt')}">${isEn ? '22K Gold (916.7)' : 'ذهب عيار 22'}</a></td><td>${esc(fmtEgp(egHome.k22Sell))}</td><td>${esc(fmtEgp(egHome.k22Buy))}</td><td>${esc(fmtEgp((egHome.officialK24 || g24Egp) * (22 / 24)))}</td></tr>
+                      <tr><td><a href="${lp('/gold-prices/egypt/21k')}">${isEn ? '21K Gold (875.0)' : 'ذهب عيار 21 (الأكثر تداولاً)'}</a></td><td>${esc(fmtEgp(egHome.k21Sell))}</td><td>${esc(fmtEgp(egHome.k21Buy))}</td><td>${esc(fmtEgp(egHome.officialK21 || g21Egp))}</td></tr>
+                      <tr><td><a href="${lp('/gold-prices/egypt/18k')}">${isEn ? '18K Gold (750.0)' : 'ذهب عيار 18'}</a></td><td>${esc(fmtEgp(egHome.k18Sell))}</td><td>${esc(fmtEgp(egHome.k18Buy))}</td><td>${esc(fmtEgp(egHome.officialK18 || g24Egp * (18 / 24)))}</td></tr>
+                      <tr><td><a href="${lp('/gold-prices/egypt')}">${isEn ? '14K Gold (585.0)' : 'ذهب عيار 14'}</a></td><td>${esc(fmtEgp(egHome.k14Sell))}</td><td>${esc(fmtEgp(egHome.k14Buy))}</td><td>${esc(fmtEgp((egHome.officialK24 || g24Egp) * (14 / 24)))}</td></tr>
+                      <tr><td><a href="${lp('/gold-pound-price')}">${isEn ? 'Gold Pound (8g 21K)' : 'الجنيه الذهب (8 جرام عيار 21)'}</a></td><td>${esc(fmtEgp(egHome.goldPoundSell))}</td><td>${esc(fmtEgp(egHome.goldPoundBuy))}</td><td>${esc(fmtEgp(egHome.officialGoldPound || g21Egp * 8))}</td></tr>
+                    </tbody>
+                  </table>
+                </section>`
+              : ''
+          }
           ${
             hasSnap && g24Egp > 0
               ? `<section>
@@ -1008,6 +1084,26 @@ export function renderRouteSemanticHtml(params: {
         { g: 1000, ar: 'سبيكة 1 كيلوجرام (1000g) عيار 24', en: '1 kg (1000g) 24K Gold Bar' },
       ];
 
+      const isEgyptRoute = country.slug.toLowerCase() === 'egypt';
+      const egSnap = isEgyptRoute ? liveMarket?.egyptSagha || null : null;
+      const egSaghaUsd =
+        egSnap && egSnap.saghaUsdEgp && egSnap.saghaUsdEgp > 0
+          ? egSnap.saghaUsdEgp
+          : fx;
+      const egGap21 =
+        egSnap && egSnap.gap21Egp !== null && egSnap.gap21Egp !== undefined
+          ? Math.round(egSnap.gap21Egp)
+          : egSnap && g21Local > 0
+            ? Math.round(egSnap.k21Sell - g21Local)
+            : 0;
+      const egGapPct =
+        egSnap && egSnap.gapPercent !== null && egSnap.gapPercent !== undefined
+          ? egSnap.gapPercent
+          : egSnap && g21Local > 0
+            ? Number((((egSnap.k21Sell - g21Local) / g21Local) * 100).toFixed(2))
+            : 0;
+      const egGapSign = egGap21 > 0 ? '+' : '';
+
       mainInner = `
         <article>
           <h1>${
@@ -1020,17 +1116,21 @@ export function renderRouteSemanticHtml(params: {
               : `سعر الذهب اليوم في ${name} (${country.currencyCode})`
           }</h1>
           <p>${esc(description)}</p>
-          <section aria-label="${isEn ? 'Direct Market Summary' : 'ملخص الأسعار المباشر'}">
+          <section class="gp-aeo-direct-answer" aria-label="${isEn ? 'Direct Market Summary' : 'الإجابة المباشرة لسعر الذهب اليوم'}">
             <p><strong>${
               isEn
-                ? `Quick Summary (${name} — ${country.currencyCode}):`
-                : `ملخص فوري لأسعار الذهب في ${name} (${country.currencyCode}):`
+                ? `Direct Answer — Gold Price Today in ${name} (${country.currencyCode}):`
+                : `كم سعر الذهب اليوم في ${name} الآن؟`
             }</strong> ${
-              hasSnap
+              isEgyptRoute && egSnap && egSnap.k21Sell > 0
                 ? isEn
-                  ? `24K pure gold = ${fmtLocal(1)}/g, 22K = ${fmtLocal(22 / 24)}/g, 21K = ${fmtLocal(21 / 24)}/g, 18K = ${fmtLocal(18 / 24)}/g, and Troy Ounce = ${fmtVal(liveMarket!.xauUsd * fx)} (derived from global spot XAU/USD $${liveMarket!.xauUsd.toFixed(2)} at 1 USD = ${fx < 2 ? fx.toFixed(4) : fx.toFixed(2)} ${country.currencyCode}). ${TAX_STAMP_DISCLAIMER_EN}`
-                  : `سعر جرام الذهب عيار 24 الخام = ${fmtLocal(1)}، عيار 22 = ${fmtLocal(22 / 24)}، عيار 21 = ${fmtLocal(21 / 24)}، عيار 18 = ${fmtLocal(18 / 24)}، وسعر الأونصة = ${fmtVal(liveMarket!.xauUsd * fx)} (وفق أونصة البورصة العالمية $${liveMarket!.xauUsd.toFixed(2)} وسعر صرف 1 دولار = ${fx < 2 ? fx.toFixed(4) : fx.toFixed(2)} ${country.currencyCode}). ${TAX_STAMP_DISCLAIMER_AR}`
-                : esc(isEn ? TAX_STAMP_DISCLAIMER_EN : TAX_STAMP_DISCLAIMER_AR)
+                  ? `In Egypt Al-Sagha today, 21K gold sells at ${Math.round(egSnap.k21Sell).toLocaleString('en-US')} EGP/g (buys at ${Math.round(egSnap.k21Buy).toLocaleString('en-US')} EGP/g), 24K is ${Math.round(egSnap.k24Sell).toLocaleString('en-US')} EGP/g, 18K is ${Math.round(egSnap.k18Sell).toLocaleString('en-US')} EGP/g, and the 8g Gold Pound is ${Math.round(egSnap.goldPoundSell).toLocaleString('en-US')} EGP. Official global 21K parity is ${Math.round(egSnap.officialK21 || g21Local).toLocaleString('en-US')} EGP/g (Implied Sagha USD: ${egSaghaUsd.toFixed(2)} EGP vs. Bank USD ${egSnap.bankUsdEgp.toFixed(2)} EGP; Price Gap: ${egGapSign}${egGap21} EGP / ${egGapSign}${egGapPct.toFixed(2)}%).`
+                  : `سجل سعر جرام الذهب عيار 21 اليوم في الصاغة المصرية ${Math.round(egSnap.k21Sell).toLocaleString('en-US')} ج.م للبيع و${Math.round(egSnap.k21Buy).toLocaleString('en-US')} ج.م للشراء، وعيار 24 نحو ${Math.round(egSnap.k24Sell).toLocaleString('en-US')} ج.م، وعيار 18 نحو ${Math.round(egSnap.k18Sell).toLocaleString('en-US')} ج.م، والجنيه الذهب ${Math.round(egSnap.goldPoundSell).toLocaleString('en-US')} ج.م؛ مقابل سعر رسمي عالمي لعيار 21 يبلغ ${Math.round(egSnap.officialK21 || g21Local).toLocaleString('en-US')} ج.م (دولار الصاغة ${egSaghaUsd.toFixed(2)} ج.م مقابل دولار البنك ${egSnap.bankUsdEgp.toFixed(2)} ج.م بفجوة سعرية ${egGapSign}${egGap21} ج.م / ${egGapSign}${egGapPct.toFixed(2)}%).`
+                : hasSnap
+                  ? isEn
+                    ? `24K pure gold = ${fmtLocal(1)}/g, 22K = ${fmtLocal(22 / 24)}/g, 21K = ${fmtLocal(21 / 24)}/g, 18K = ${fmtLocal(18 / 24)}/g, and Troy Ounce = ${fmtVal(liveMarket!.xauUsd * fx)} (derived from global spot XAU/USD $${liveMarket!.xauUsd.toFixed(2)} at 1 USD = ${fx < 2 ? fx.toFixed(4) : fx.toFixed(2)} ${country.currencyCode}). ${TAX_STAMP_DISCLAIMER_EN}`
+                    : `سعر جرام الذهب عيار 24 الخام = ${fmtLocal(1)}، عيار 22 = ${fmtLocal(22 / 24)}، عيار 21 = ${fmtLocal(21 / 24)}، عيار 18 = ${fmtLocal(18 / 24)}، وسعر الأونصة = ${fmtVal(liveMarket!.xauUsd * fx)} (وفق أونصة البورصة العالمية $${liveMarket!.xauUsd.toFixed(2)} وسعر صرف 1 دولار = ${fx < 2 ? fx.toFixed(4) : fx.toFixed(2)} ${country.currencyCode}). ${TAX_STAMP_DISCLAIMER_AR}`
+                  : esc(isEn ? TAX_STAMP_DISCLAIMER_EN : TAX_STAMP_DISCLAIMER_AR)
             }</p>
             ${
               hasSnap
@@ -1038,6 +1138,26 @@ export function renderRouteSemanticHtml(params: {
                 : ''
             }
           </section>
+
+          ${
+            isEgyptRoute && egSnap && egSnap.k21Sell > 0
+              ? `<section>
+                  <h2>${isEn ? 'Egypt Local Al-Sagha Prices (Sell & Buy) vs. Official Global Parity' : 'جدول أسعار الذهب في الصاغة المصرية (بيع وشراء) مقابل السعر الرسمي ومؤشر دولار الصاغة'}</h2>
+                  <table>
+                    <thead><tr><th>${isEn ? 'Karat / Unit' : 'العيار / المسكوك'}</th><th>${isEn ? 'Sagha Sell (EGP)' : 'سعر البيع في الصاغة'}</th><th>${isEn ? 'Sagha Buy (EGP)' : 'سعر الشراء من المستهلك'}</th><th>${isEn ? 'Official Parity (EGP)' : 'السعر الرسمي العالمي'}</th><th>${isEn ? 'Gap (EGP)' : 'الفجوة السعرية'}</th></tr></thead>
+                    <tbody>
+                      <tr><td><a href="${lp('/gold-prices/egypt/24k')}">${isEn ? '24K Pure Gold' : 'ذهب عيار 24 (سبائك)'}</a></td><td>${Math.round(egSnap.k24Sell).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.k24Buy).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.officialK24 || g24Local).toLocaleString('en-US')} EGP</td><td>${egSnap.k24Sell - (egSnap.officialK24 || g24Local) >= 0 ? '+' : ''}${Math.round(egSnap.k24Sell - (egSnap.officialK24 || g24Local))} EGP</td></tr>
+                      <tr><td>${isEn ? '22K Gold' : 'ذهب عيار 22'}</td><td>${Math.round(egSnap.k22Sell).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.k22Buy).toLocaleString('en-US')} EGP</td><td>${Math.round((egSnap.officialK24 || g24Local) * (22 / 24)).toLocaleString('en-US')} EGP</td><td>${egSnap.k22Sell - (egSnap.officialK24 || g24Local) * (22 / 24) >= 0 ? '+' : ''}${Math.round(egSnap.k22Sell - (egSnap.officialK24 || g24Local) * (22 / 24))} EGP</td></tr>
+                      <tr><td><a href="${lp('/gold-prices/egypt/21k')}">${isEn ? '21K Gold (Benchmark)' : 'ذهب عيار 21 (الرئيسي)'}</a></td><td>${Math.round(egSnap.k21Sell).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.k21Buy).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.officialK21 || g21Local).toLocaleString('en-US')} EGP</td><td>${egGapSign}${egGap21} EGP (${egGapSign}${egGapPct.toFixed(2)}%)</td></tr>
+                      <tr><td><a href="${lp('/gold-prices/egypt/18k')}">${isEn ? '18K Gold' : 'ذهب عيار 18'}</a></td><td>${Math.round(egSnap.k18Sell).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.k18Buy).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.officialK18 || g24Local * (18 / 24)).toLocaleString('en-US')} EGP</td><td>${egSnap.k18Sell - (egSnap.officialK18 || g24Local * (18 / 24)) >= 0 ? '+' : ''}${Math.round(egSnap.k18Sell - (egSnap.officialK18 || g24Local * (18 / 24)))} EGP</td></tr>
+                      <tr><td><a href="${lp('/gold-prices/egypt/14k')}">${isEn ? '14K Gold' : 'ذهب عيار 14'}</a></td><td>${Math.round(egSnap.k14Sell).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.k14Buy).toLocaleString('en-US')} EGP</td><td>${Math.round((egSnap.officialK24 || g24Local) * (14 / 24)).toLocaleString('en-US')} EGP</td><td>${egSnap.k14Sell - (egSnap.officialK24 || g24Local) * (14 / 24) >= 0 ? '+' : ''}${Math.round(egSnap.k14Sell - (egSnap.officialK24 || g24Local) * (14 / 24))} EGP</td></tr>
+                      <tr><td><a href="${lp('/gold-pound-price')}">${isEn ? 'Gold Pound (8g 21K)' : 'الجنيه الذهب (8 جم عيار 21)'}</a></td><td>${Math.round(egSnap.goldPoundSell).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.goldPoundBuy).toLocaleString('en-US')} EGP</td><td>${Math.round(egSnap.officialGoldPound || g21Local * 8).toLocaleString('en-US')} EGP</td><td>${egSnap.goldPoundSell - (egSnap.officialGoldPound || g21Local * 8) >= 0 ? '+' : ''}${Math.round(egSnap.goldPoundSell - (egSnap.officialGoldPound || g21Local * 8))} EGP</td></tr>
+                      <tr><td><strong>${isEn ? 'USD/EGP Implied Rate' : 'سعر صرف الدولار المرجعي'}</strong></td><td colspan="2"><strong>${isEn ? 'Sagha USD' : 'دولار الصاغة'}: ${egSaghaUsd.toFixed(2)} EGP</strong></td><td><strong>${isEn ? 'Bank USD' : 'دولار البنك'}: ${egSnap.bankUsdEgp.toFixed(2)} EGP</strong></td><td><strong>${egSaghaUsd - egSnap.bankUsdEgp >= 0 ? '+' : ''}${(egSaghaUsd - egSnap.bankUsdEgp).toFixed(2)} EGP</strong></td></tr>
+                    </tbody>
+                  </table>
+                </section>`
+              : ''
+          }
 
           <h2>${isEn ? `Standard Gold Karats & Live Reference Rates in ${name}` : `جدول أسعار عيارات الذهب القياسية ونسب النقاء في ${name}`}</h2>
           <table>
@@ -1281,12 +1401,14 @@ export function renderRouteSemanticHtml(params: {
               ? 'Follow live gold, silver, forex & Bitcoin prices across Egypt and 63 global markets, calculate bullion & making fees, check Zakat nisab, and track your personal Gold Portfolio seamlessly.'
               : 'تابع أسعار الذهب والفضة والفوركس والبيتكوين في مصر و63 دولة لحظة بلحظة، واحسب المصنعية وزكاة الذهب والسبائك، وتابع محفظتك الذهبية الحية مباشرة عبر تطبيق نبض الذهب مباشر الرسمي.'
           }</p>
-          <p><a href="https://play.google.com/store/apps/details?id=com.goldpulselive.live" rel="noopener noreferrer"><strong>${
+          <p><a href="https://apps.apple.com/app/gold-pulse-live-gold-price/id6845749095" rel="noopener noreferrer"><strong>${
+            isEn
+              ? 'Download Gold Pulse Live on the Apple App Store (iPhone & iPad)'
+              : 'تحميل تطبيق نبض الذهب مباشر الرسمي للآيفون من Apple App Store'
+          }</strong></a> | <a href="https://play.google.com/store/apps/details?id=com.goldpulselive.live" rel="noopener noreferrer"><strong>${
             isEn
               ? 'Get GoldPulse Live on Google Play (com.goldpulselive.live)'
-              : 'تحميل تطبيق نبض الذهب مباشر الرسمي من متجر Google Play (com.goldpulselive.live)'
-          }</strong></a> | <a href="https://apps.apple.com/app/id6845749095" rel="noopener noreferrer"><strong>${
-            isEn ? 'Apple App Store (iOS)' : 'متجر Apple App Store (آيفون)'
+              : 'تحميل تطبيق نبض الذهب مباشر الرسمي للأندرويد من Google Play'
           }</strong></a></p>
         </section>
         <section>
