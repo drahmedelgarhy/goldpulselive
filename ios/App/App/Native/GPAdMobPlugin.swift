@@ -1487,12 +1487,6 @@ private final class NativeLoaderDelegate: NSObject, GoogleMobileAds.NativeAdLoad
 #endif
 
 #if canImport(YandexMobileAds)
-// Xcode 26 SDK ABI compatibility shim for YandexMobileAds 8.8.1 static binary (`static Date.>=(_:_:)`)
-@_silgen_name("$s10Foundation4DateV2geoiySbAC_ACtFZ")
-public func _gpFoundationDateGreaterThanOrEqual(_ lhs: Date, _ rhs: Date) -> Bool {
-    return lhs.timeIntervalSinceReferenceDate >= rhs.timeIntervalSinceReferenceDate
-}
-
 @MainActor
 private final class YandexDelegateProxy: NSObject,
     YandexMobileAds.AppOpenAdDelegate,

@@ -66,7 +66,7 @@ end
   end
 end
 
-# 2c. Link remote Swift Packages (Firebase + GoogleMobileAds 13.13 + Mediation Adapters + Yandex)
+# 2c. Link remote Swift Packages (Firebase + GoogleMobileAds 13.13 + Meta/Unity/Liftoff Mediation Adapters)
 def ensure_remote_spm_package(project, repo_url, min_version, exact: false)
   req = if exact
           { 'kind' => 'exactVersion', 'version' => min_version }
@@ -150,13 +150,6 @@ liftoff_pkg = ensure_remote_spm_package(
   '7.8.100'
 )
 ensure_spm_product_linked(project, app_target, liftoff_pkg, 'LiftoffMonetizeAdapterTarget')
-
-yandex_pkg = ensure_remote_spm_package(
-  project,
-  'https://github.com/yandexmobile/yandex-ads-sdk-ios.git',
-  '8.8.1'
-)
-ensure_spm_product_linked(project, app_target, yandex_pkg, 'YandexMobileAds')
 
 # 3. Optional capabilities in App.entitlements
 if ENV['INCLUDE_CAPABILITIES'] == '1'
