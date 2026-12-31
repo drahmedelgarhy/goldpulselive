@@ -393,7 +393,6 @@ export const AlertsScreen: React.FC<AlertsScreenProps> = ({
       </div>
 
       <IosNativeAdSlot slotKey="ios:alerts:1" variant="compact" priority={10} />
-      <IosNativeAdSlot slotKey="ios:alerts:2" variant="full" priority={9} />
     </div>
   );
 };

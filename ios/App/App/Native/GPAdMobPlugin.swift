@@ -25,6 +25,8 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "hideStickyBanner", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "preloadRewarded", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showRewarded", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "preloadRewardedInterstitial", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "showRewardedInterstitial", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "syncNativeSlots", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearNativeSlots", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getDiagnostics", returnType: CAPPluginReturnPromise)
@@ -34,7 +36,8 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
     private var appOpenUnitId = "ca-app-pub-6585513721433011/1087968223"
     private var interstitialUnitId = "ca-app-pub-6585513721433011/4014202820"
     private var bannerUnitId = ""
-    private var rewardedUnitId = ""
+    private var rewardedUnitId = "ca-app-pub-6585513721433011/3277805844"
+    private var rewardedInterstitialUnitId = "ca-app-pub-6585513721433011/2199005384"
     private var nativeUnitIds = [
         "ca-app-pub-6585513721433011/5464472133",
         "ca-app-pub-6585513721433011/9074957819",
@@ -107,6 +110,8 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
     private var isLoadingInterstitial = false
     private var rewardedAd: GoogleMobileAds.RewardedAd?
     private var isLoadingRewarded = false
+    private var rewardedInterstitialAd: GoogleMobileAds.RewardedInterstitialAd?
+    private var isLoadingRewardedInterstitial = false
     private var bannerView: GoogleMobileAds.BannerView?
     private var isLoadingBanner = false
     private var fullscreenDelegateProxy: FullscreenDelegateProxy?
@@ -230,6 +235,7 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         appOpenAd = nil
         interstitialAd = nil
         rewardedAd = nil
+        rewardedInterstitialAd = nil
         bannerView?.removeFromSuperview()
         bannerView = nil
         for (_, holder) in slotHolders {
@@ -1117,6 +1123,9 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         if let rwd = call.getString("rewardedUnitId") {
             rewardedUnitId = Self.isValidAdMobUnit(rwd) ? rwd : ""
         }
+        if let rwdInter = call.getString("rewardedInterstitialUnitId") {
+            rewardedInterstitialUnitId = Self.isValidAdMobUnit(rwdInter) ? rwdInter : ""
+        }
         var updatedNatives = nativeUnitIds
         if updatedNatives.count >= 3 {
             if let n1 = call.getString("native1UnitId"), Self.isValidAdMobUnit(n1) { updatedNatives[0] = n1 }
@@ -1232,6 +1241,85 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             self?.preloadRewardedInternal {
                 call.resolve(["ok": true])
+            }
+        }
+    }
+
+    private func preloadRewardedInterstitialInternal(completion: (() -> Void)? = nil) {
+        guard !isAdFree, !iosReviewSafeMode else {
+            completion?()
+            return
+        }
+        #if canImport(GoogleMobileAds)
+        if allowPrimaryAdMob && Self.isValidAdMobUnit(rewardedInterstitialUnitId) {
+            if rewardedInterstitialAd != nil {
+                completion?()
+                return
+            }
+            guard sdkStarted, !isLoadingRewardedInterstitial else {
+                completion?()
+                return
+            }
+            isLoadingRewardedInterstitial = true
+            GoogleMobileAds.RewardedInterstitialAd.load(with: rewardedInterstitialUnitId, request: buildAdMobRequest()) { [weak self] ad, error in
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.isLoadingRewardedInterstitial = false
+                    if let ad = ad, error == nil, !self.isAdFree {
+                        ad.fullScreenContentDelegate = self.fullscreenDelegateProxy
+                        self.rewardedInterstitialAd = ad
+                    }
+                    completion?()
+                }
+            }
+            return
+        }
+        #endif
+        completion?()
+    }
+
+    @objc func preloadRewardedInterstitial(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            self?.preloadRewardedInterstitialInternal {
+                call.resolve(["ok": true])
+            }
+        }
+    }
+
+    @objc func showRewardedInterstitial(_ call: CAPPluginCall) {
+        let userId = call.getString("userId") ?? ""
+        let customData = call.getString("customData") ?? ""
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, !self.isSmokeTestMode, !self.isAdFree, !self.iosReviewSafeMode, !self.isShowingFullscreenAd else {
+                call.resolve(["shown": false, "completed": false, "reason": "blocked_or_review_safe"])
+                return
+            }
+            self.preloadRewardedInterstitialInternal { [weak self] in
+                guard let self = self, let rootVC = self.topRootViewController() else {
+                    call.resolve(["shown": false, "completed": false, "reason": "no_root_vc"])
+                    return
+                }
+                #if canImport(GoogleMobileAds)
+                if let riAd = self.rewardedInterstitialAd {
+                    if !userId.isEmpty || !customData.isEmpty {
+                        let ssv = GoogleMobileAds.ServerSideVerificationOptions()
+                        ssv.userIdentifier = userId
+                        ssv.customRewardText = customData
+                        riAd.serverSideVerificationOptions = ssv
+                    }
+                    self.rewardedInterstitialAd = nil
+                    self.isShowingFullscreenAd = true
+                    self.pendingRewardedCall = call
+                    self.pendingRewardEarned = false
+                    self.pendingRewardAmount = riAd.adReward.amount.intValue
+                    self.pendingRewardType = riAd.adReward.type
+                    riAd.present(from: rootVC) { [weak self] in
+                        self?.pendingRewardEarned = true
+                    }
+                    return
+                }
+                #endif
+                call.resolve(["shown": false, "completed": false, "reason": "unconfigured_or_no_fill"])
             }
         }
     }

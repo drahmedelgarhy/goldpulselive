@@ -59,6 +59,19 @@ export const AndroidNativeShellHost: React.FC = () => {
         setPlayPaywallOpen(true);
         return true;
       },
+      shouldBypassPortfolioRewardedGate: () => {
+        return Boolean(
+          !admobService.isSupportedNative() ||
+            admobService.isAdFreeEntitled() ||
+            googlePlayBillingService.getCachedEntitlements().no_ads
+        );
+      },
+      preloadPortfolioRewardedGate: async () => {
+        await admobService.preloadPortfolioGateAd();
+      },
+      showPortfolioRewardedGate: async () => {
+        return await admobService.showPortfolioGateAd();
+      },
       onTabSwitch: (nextTabId: string, prevTabId: string) => {
         const targetRouteType = TAB_TO_ROUTE_TYPE[nextTabId] || 'home';
         void navigationInterstitialCoordinator.navigateWithOptionalInterstitial({

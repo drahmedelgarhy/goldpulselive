@@ -931,7 +931,7 @@ export const PricesScreen: React.FC<PricesScreenProps> = ({
         </div>
       </div>
 
-      {/* Native Ad 2 & 3 */}
+      {/* Native Ad 2 (Home max = 2 In-Content Native Ads) */}
       <IosNativeAdSlot slotKey="ios:prices:2" variant="full" priority={9} />
 
       <p className="text-[10.5px] text-center text-[#64748B] dark:text-[#7C8494] px-2">
@@ -939,8 +939,6 @@ export const PricesScreen: React.FC<PricesScreenProps> = ({
           ? `الأسعار استرشادية للذهب الخام بدون مصنعية أو دمغة${updatedText ? ` • آخر تحديث ${updatedText}` : ''}.`
           : `Indicative raw spot gold prices excluding making fees${updatedText ? ` • Updated ${updatedText}` : ''}.`}
       </p>
-
-      <IosNativeAdSlot slotKey="ios:prices:3" variant="compact" priority={8} />
     </div>
   );
 };

@@ -279,7 +279,7 @@ function scrubSafeDiagnosticText(raw: unknown, maxLen = 120): string | null {
 export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig {
   const nowIso = new Date().toISOString();
   return {
-    version: 3,
+    version: 4,
     activeMobileOrchestrator: 'admob_then_yandex',
     iosReviewSafeMode: true,
     networks: {
@@ -292,20 +292,38 @@ export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig 
         adUnits: {
           android: {
             appOpen: 'ca-app-pub-6585513721433011/7240295688',
-            banner: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_ANDROID_BANNER_UNIT_ID, ''),
+            banner: sanitizeIsolatedIdentifier(
+              process.env.GPL_ADMOB_ANDROID_BANNER_UNIT_ID,
+              'ca-app-pub-6585513721433011/5394289562'
+            ),
             interstitial: 'ca-app-pub-6585513721433011/3301050679',
-            rewarded: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_ANDROID_REWARDED_UNIT_ID, ''),
-            rewardedInterstitial: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_ANDROID_REWARDED_INTER_UNIT_ID, ''),
+            rewarded: sanitizeIsolatedIdentifier(
+              process.env.GPL_ADMOB_ANDROID_REWARDED_UNIT_ID,
+              'ca-app-pub-6585513721433011/4414105181'
+            ),
+            rewardedInterstitial: sanitizeIsolatedIdentifier(
+              process.env.GPL_ADMOB_ANDROID_REWARDED_INTER_UNIT_ID,
+              'ca-app-pub-6585513721433011/3616028835'
+            ),
             native1: 'ca-app-pub-6585513721433011/6717551502',
             native2: 'ca-app-pub-6585513721433011/1465224828',
             native3: 'ca-app-pub-6585513721433011/6525979814',
           },
           ios: {
             appOpen: 'ca-app-pub-6585513721433011/1087968223',
-            banner: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_IOS_BANNER_UNIT_ID, ''),
+            banner: sanitizeIsolatedIdentifier(
+              process.env.GPL_ADMOB_IOS_BANNER_UNIT_ID,
+              'ca-app-pub-6585513721433011/7272891176'
+            ),
             interstitial: 'ca-app-pub-6585513721433011/4014202820',
-            rewarded: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_IOS_REWARDED_UNIT_ID, ''),
-            rewardedInterstitial: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_IOS_REWARDED_INTER_UNIT_ID, ''),
+            rewarded: sanitizeIsolatedIdentifier(
+              process.env.GPL_ADMOB_IOS_REWARDED_UNIT_ID,
+              'ca-app-pub-6585513721433011/3277805844'
+            ),
+            rewardedInterstitial: sanitizeIsolatedIdentifier(
+              process.env.GPL_ADMOB_IOS_REWARDED_INTER_UNIT_ID,
+              'ca-app-pub-6585513721433011/2199005384'
+            ),
             native1: 'ca-app-pub-6585513721433011/5464472133',
             native2: 'ca-app-pub-6585513721433011/9074957819',
             native3: 'ca-app-pub-6585513721433011/2838308795',
@@ -315,8 +333,8 @@ export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig 
       },
       meta: {
         enabled: true,
-        appId: sanitizeIsolatedIdentifier(process.env.GPL_META_ANDROID_APP_ID, ''),
-        iosAppId: sanitizeIsolatedIdentifier(process.env.GPL_META_IOS_APP_ID, ''),
+        appId: sanitizeIsolatedIdentifier(process.env.GPL_META_ANDROID_APP_ID, '1180957064924647'),
+        iosAppId: sanitizeIsolatedIdentifier(process.env.GPL_META_IOS_APP_ID, '1180957064924647'),
         adapterClass: 'com.google.ads.mediation.facebook.FacebookMediationAdapter',
         role: 'bidding_partner',
       },
@@ -371,7 +389,7 @@ export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig 
       },
     },
     formats: {
-      banner: true,
+      banner: false,
       native: true,
       interstitial: true,
       rewarded: true,
@@ -380,7 +398,7 @@ export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig 
     },
     placements: {
       homeBanner: true,
-      stickyBottomBanner: true,
+      stickyBottomBanner: false,
       articleInlineNative: true,
       communityFeedNative: false,
       goldDirectionRewarded: true,
@@ -550,6 +568,7 @@ export class AdNetworksControlStore {
     try {
       const parsed = JSON.parse(row.config_json);
       const isLegacyV2Row = Number(parsed?.version || 0) < 3;
+      const isPreV4Row = Number(parsed?.version || 0) < 4;
       const rawOrchestrator = String(
         parsed?.activeMobileOrchestrator || (isLegacyV2Row ? 'admob_then_yandex' : 'admob_then_yandex')
       )
@@ -568,7 +587,7 @@ export class AdNetworksControlStore {
       return {
         ...def,
         ...parsed,
-        version: Math.max(3, Number(parsed?.version || 3)),
+        version: Math.max(4, Number(parsed?.version || 4)),
         activeMobileOrchestrator,
         iosReviewSafeMode,
         networks: {
@@ -665,10 +684,19 @@ export class AdNetworksControlStore {
         },
         formats: isLegacyV2Row
           ? { ...def.formats }
-          : { ...def.formats, ...(parsed?.formats || {}) },
+          : {
+              ...def.formats,
+              ...(parsed?.formats || {}),
+              ...(isPreV4Row ? { banner: false } : {}),
+            },
         placements: isLegacyV2Row
           ? { ...def.placements }
-          : { ...def.placements, ...(parsed?.placements || {}), communityFeedNative: false },
+          : {
+              ...def.placements,
+              ...(parsed?.placements || {}),
+              ...(isPreV4Row ? { stickyBottomBanner: false } : {}),
+              communityFeedNative: false,
+            },
         frequencyCaps: { ...def.frequencyCaps, ...(parsed?.frequencyCaps || {}) },
       };
     } catch {

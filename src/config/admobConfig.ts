@@ -69,10 +69,10 @@ export const UNITY_ADAPTER_CLASS = 'com.google.ads.mediation.unity.UnityMediatio
 export const META_AUDIENCE_NETWORK_APP_ID =
   typeof import.meta !== 'undefined'
     ? (() => {
-        const v = String((import.meta as any).env?.VITE_META_APP_ID || '').trim();
-        return isForbiddenSiblingAdIdentifier(v) ? '' : v;
+        const v = String((import.meta as any).env?.VITE_META_APP_ID || '1180957064924647').trim();
+        return isForbiddenSiblingAdIdentifier(v) ? '1180957064924647' : v;
       })()
-    : '';
+    : '1180957064924647';
 
 export const LIFTOFF_APP_ID =
   typeof import.meta !== 'undefined'
@@ -99,8 +99,8 @@ export function isValidMetaPlacementId(placementId: string, expectedAppId = META
 export const ADMOB_PRODUCTION_AD_UNITS = {
   banner: '',
   interstitial: 'ca-app-pub-6585513721433011/3301050679',
-  rewarded: '',
-  rewardedInterstitial: '',
+  rewarded: 'ca-app-pub-6585513721433011/4414105181',
+  rewardedInterstitial: 'ca-app-pub-6585513721433011/3616028835',
   appOpen: 'ca-app-pub-6585513721433011/7240295688',
   native: 'ca-app-pub-6585513721433011/6717551502',
   native2: 'ca-app-pub-6585513721433011/1465224828',
@@ -113,8 +113,8 @@ export const ADMOB_PRODUCTION_AD_UNITS = {
 export const ADMOB_IOS_PRODUCTION_AD_UNITS = {
   banner: '',
   interstitial: 'ca-app-pub-6585513721433011/4014202820',
-  rewarded: '',
-  rewardedInterstitial: '',
+  rewarded: 'ca-app-pub-6585513721433011/3277805844',
+  rewardedInterstitial: 'ca-app-pub-6585513721433011/2199005384',
   appOpen: 'ca-app-pub-6585513721433011/1087968223',
   native: 'ca-app-pub-6585513721433011/5464472133',
   native2: 'ca-app-pub-6585513721433011/9074957819',
@@ -141,7 +141,9 @@ export function resolveConfiguredMediatedAdUnits(
   const rawRwdInter = String(
     env.VITE_ADMOB_REWARDED_INTERSTITIAL_UNIT_ID || ADMOB_PRODUCTION_AD_UNITS.rewardedInterstitial
   ).trim();
-  const rawMetaRewarded = String(env.VITE_META_REWARDED_VIDEO_PLACEMENT_ID || '').trim();
+  const rawMetaRewarded = String(
+    env.VITE_META_REWARDED_VIDEO_PLACEMENT_ID || '1180957064924647_1180958484924505'
+  ).trim();
 
   return {
     bannerUnitId: isValidAdMobUnitId(rawBanner) ? rawBanner : '',
@@ -166,14 +168,14 @@ export const ADMOB_TEST_AD_UNITS = {
 export const ADMOB_PACING = {
   /** Cold-Start App Open loads immediately at 0ms on app launch. */
   COLD_START_APP_OPEN_DELAY_MS: 0,
-  /** Engaged Preload: delay automatic Interstitial preload until 22s session age to maximize Show Rate. */
-  INITIAL_INTERSTITIAL_PRELOAD_SESSION_AGE_MS: 22_000,
+  /** Engaged Preload: delay automatic Interstitial preload until 23s session age to maximize Show Rate. */
+  INITIAL_INTERSTITIAL_PRELOAD_SESSION_AGE_MS: 23_000,
   /** Engaged Preload: delay automatic Rewarded Interstitial preload until 25s session age. */
   INITIAL_REWARDED_INTERSTITIAL_PRELOAD_SESSION_AGE_MS: 25_000,
   /** Manual Rewarded CTA loads immediately at 0ms on user click. */
   MANUAL_REWARDED_PRELOAD_DELAY_MS: 0,
   /** Minimum session age before a natural-transition Interstitial can present (NO forced 35s timer!). */
-  INTERSTITIAL_MIN_SESSION_AGE_MS: 22_000,
+  INTERSTITIAL_MIN_SESSION_AGE_MS: 23_000,
   /** Minimum natural section/tab transitions before showing Interstitial. */
   INTERSTITIAL_MIN_TRANSITIONS: 1,
   /** JS transition cooldown floor (60s). */

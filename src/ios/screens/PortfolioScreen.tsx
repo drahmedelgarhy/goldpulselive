@@ -418,9 +418,6 @@ export const PortfolioScreen: React.FC<PortfolioScreenProps> = ({
           })}
         </div>
       )}
-
-      {/* Native Ad 2 */}
-      <IosNativeAdSlot slotKey="ios:portfolio:2" variant="full" priority={9} />
     </div>
   );
 };

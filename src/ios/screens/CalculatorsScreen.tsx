@@ -377,9 +377,8 @@ export const CalculatorsScreen: React.FC<CalculatorsScreenProps> = ({
         </div>
       )}
 
-      {/* Native Ad 1 & 2 on Calculators Screen */}
+      {/* Single In-Content Native Ad on Calculators Screen */}
       <IosNativeAdSlot slotKey="ios:calc:1" variant="full" priority={10} />
-      <IosNativeAdSlot slotKey="ios:calc:2" variant="compact" priority={9} />
     </div>
   );
 };

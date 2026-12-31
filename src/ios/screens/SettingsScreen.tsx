@@ -463,8 +463,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </button>
         ))}
       </div>
-
-      <IosNativeAdSlot slotKey="ios:settings:2" variant="compact" priority={8} />
     </div>
   );
 };

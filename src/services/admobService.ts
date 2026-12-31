@@ -943,9 +943,12 @@ class AdMobService {
       const mediatedUnits = resolveConfiguredMediatedAdUnits(
         typeof import.meta !== 'undefined' ? ((import.meta as any).env as Record<string, unknown>) : null
       );
-      const effectiveBannerUnit = isValidAdMobUnitId(remoteAndroidUnits.banner)
-        ? remoteAndroidUnits.banner
-        : mediatedUnits.bannerUnitId;
+      const effectiveBannerUnit =
+        this.remoteFormatsEnabled.banner !== false && isValidAdMobUnitId(remoteAndroidUnits.banner)
+          ? remoteAndroidUnits.banner
+          : this.remoteFormatsEnabled.banner !== false
+          ? mediatedUnits.bannerUnitId
+          : '';
       const effectiveRewardedUnit = isValidAdMobUnitId(remoteAndroidUnits.rewarded)
         ? remoteAndroidUnits.rewarded
         : mediatedUnits.rewardedUnitId;
@@ -2979,6 +2982,103 @@ class AdMobService {
       return null;
     } finally {
       this.fullScreenAdShowing = false;
+    }
+  }
+
+  /**
+   * 0ms Fast Preload for Portfolio Entry Rewarded Interstitial Gate (warms RewardedInterstitial + Rewarded fallback).
+   */
+  public async preloadPortfolioGateAd(): Promise<void> {
+    if (!this.isSupportedNative() || this.adFreeEntitled) return;
+    await this.initializeIfSupported(this.currentIsLight, true);
+    await Promise.allSettled([
+      GoldPriceAdMob.preloadRewardedInterstitial(),
+      GoldPriceAdMob.preloadRewarded(),
+    ]);
+  }
+
+  /**
+   * AdMob-Policy-Compliant Portfolio Entry Gate:
+   * - Called ONLY after the mandatory pre-ad intro/cancel prompt completes or user taps "Watch Short Ad".
+   * - Prefers `RewardedInterstitialAd`, falls back cleanly to `RewardedAd` or Yandex Rewarded on No-Fill.
+   * - Records `lastRewardedCompletedAtMs` so the 90s grace period blocks back-to-back Interstitials.
+   * - On No-Fill / offline / timeout, returns `noFillOrUnavailable: true` so the user enters Portfolio immediately.
+   */
+  public async showPortfolioGateAd(): Promise<{
+    shown: boolean;
+    completed: boolean;
+    noFillOrUnavailable: boolean;
+  }> {
+    if (!this.isSupportedNative() || this.adFreeEntitled || !this.remoteAdMobEnabled) {
+      if (this.remoteYandexEnabled && yandexAdsService.isSupportedNative()) {
+        try {
+          const yRes = await yandexAdsService.plugin.showRewardedVideo({
+            sessionNonce: `pf_${Date.now()}`,
+          });
+          if (yRes?.shown) {
+            if (yRes.completed) this.lastRewardedCompletedAtMs = Date.now();
+            return { shown: true, completed: Boolean(yRes.completed), noFillOrUnavailable: false };
+          }
+        } catch {
+          // ignore
+        }
+      }
+      return { shown: false, completed: false, noFillOrUnavailable: true };
+    }
+
+    await this.initializeIfSupported(this.currentIsLight, true);
+    this.fullScreenAdShowing = true;
+    try {
+      const riRes = await GoldPriceAdMob.showRewardedInterstitial({}).catch(() => null);
+      if (riRes?.shown) {
+        if (riRes.completed) {
+          this.lastRewardedCompletedAtMs = Date.now();
+        }
+        return {
+          shown: true,
+          completed: Boolean(riRes.completed),
+          noFillOrUnavailable: false,
+        };
+      }
+
+      // Fallback 1: Standard AdMob RewardedAd if RewardedInterstitial unit had no-fill
+      const rwdRes = await GoldPriceAdMob.showRewardedVideo({
+        userId: '',
+        customData: '',
+        sessionNonce: `pf_${Date.now()}`,
+      }).catch(() => null);
+      if (rwdRes?.shown) {
+        if (rwdRes.completed) {
+          this.lastRewardedCompletedAtMs = Date.now();
+        }
+        return {
+          shown: true,
+          completed: Boolean(rwdRes.completed),
+          noFillOrUnavailable: false,
+        };
+      }
+
+      // Fallback 2: Yandex Hybrid No-Fill Fallback
+      if (this.remoteYandexEnabled && yandexAdsService.isSupportedNative()) {
+        const yRes = await yandexAdsService.plugin
+          .showRewardedVideo({ sessionNonce: `pf_${Date.now()}` })
+          .catch(() => null);
+        if (yRes?.shown) {
+          if (yRes.completed) {
+            this.lastRewardedCompletedAtMs = Date.now();
+          }
+          return {
+            shown: true,
+            completed: Boolean(yRes.completed),
+            noFillOrUnavailable: false,
+          };
+        }
+      }
+
+      return { shown: false, completed: false, noFillOrUnavailable: true };
+    } finally {
+      this.fullScreenAdShowing = false;
+      this.notify();
     }
   }
 

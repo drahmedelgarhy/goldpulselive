@@ -78,6 +78,7 @@ interface GPAdMobPlugin {
     interstitialUnitId?: string;
     bannerUnitId?: string;
     rewardedUnitId?: string;
+    rewardedInterstitialUnitId?: string;
     native1UnitId?: string;
     native2UnitId?: string;
     native3UnitId?: string;
@@ -98,6 +99,14 @@ interface GPAdMobPlugin {
     completed: boolean;
     rewardAmount?: number;
     rewardType?: string;
+  }>;
+  preloadRewardedInterstitial(): Promise<{ ok: boolean }>;
+  showRewardedInterstitial(options?: { userId?: string; customData?: string }): Promise<{
+    shown: boolean;
+    completed: boolean;
+    rewardAmount?: number;
+    rewardType?: string;
+    reason?: string;
   }>;
   syncNativeSlots(options: {
     slots: IosNativeSlotDescriptor[];
@@ -126,6 +135,13 @@ export interface ExternalMobileShellAdapter {
   renderNativeAdSlot?: (slotKey: string, variant: 'compact' | 'full', priority: number) => unknown;
   onTabSwitch?: (nextTabId: string, prevTabId: string) => void;
   onOpenPaywallOverride?: () => boolean;
+  shouldBypassPortfolioRewardedGate?: () => boolean;
+  preloadPortfolioRewardedGate?: () => Promise<void>;
+  showPortfolioRewardedGate?: () => Promise<{
+    shown: boolean;
+    completed: boolean;
+    noFillOrUnavailable: boolean;
+  }>;
   hideAppleSignIn?: boolean;
   googleWebClientId?: string;
 }
@@ -319,6 +335,7 @@ let mobileStickyBannerHeightPx = 0;
 let nativeLoadListenerBound = false;
 let engagedPreloadTimerStarted = false;
 let runtimeConfigSynced = false;
+let iosReviewSafeModeCached = true;
 let syncRafId: number | null = null;
 let currentThemeMode: 'light' | 'dark' = 'dark';
 let currentIsRtl = true;
@@ -378,8 +395,11 @@ export async function iosSyncRuntimeAdConfig(): Promise<void> {
     const yandexIos = cfg?.networks?.yandex?.iosAdUnits || {};
     const caps = cfg?.frequencyCaps || {};
 
+    const safeModeFlag = typeof cfg?.iosReviewSafeMode === 'boolean' ? cfg.iosReviewSafeMode : true;
+    iosReviewSafeModeCached = safeModeFlag;
+
     await GPAdMob.configureRuntime({
-      iosReviewSafeMode: typeof cfg?.iosReviewSafeMode === 'boolean' ? cfg.iosReviewSafeMode : true,
+      iosReviewSafeMode: safeModeFlag,
       admobEnabled: cfg?.networks?.admob?.enabled !== false,
       yandexEnabled: cfg?.networks?.yandex?.enabled !== false,
       activeMobileOrchestrator: String(cfg?.activeMobileOrchestrator || 'admob_then_yandex'),
@@ -388,8 +408,14 @@ export async function iosSyncRuntimeAdConfig(): Promise<void> {
       appOpenCooldownSec: Math.max(60, Number(caps.appOpenCooldownSec || 240)),
       ...(iosUnits.appOpen ? { appOpenUnitId: String(iosUnits.appOpen) } : {}),
       ...(iosUnits.interstitial ? { interstitialUnitId: String(iosUnits.interstitial) } : {}),
-      ...(typeof iosUnits.banner === 'string' ? { bannerUnitId: iosUnits.banner } : {}),
+      bannerUnitId:
+        cfg?.formats?.banner === true && typeof iosUnits.banner === 'string'
+          ? iosUnits.banner
+          : '',
       ...(typeof iosUnits.rewarded === 'string' ? { rewardedUnitId: iosUnits.rewarded } : {}),
+      ...(typeof iosUnits.rewardedInterstitial === 'string'
+        ? { rewardedInterstitialUnitId: iosUnits.rewardedInterstitial }
+        : {}),
       ...(iosUnits.native1 ? { native1UnitId: String(iosUnits.native1) } : {}),
       ...(iosUnits.native2 ? { native2UnitId: String(iosUnits.native2) } : {}),
       ...(iosUnits.native3 ? { native3UnitId: String(iosUnits.native3) } : {}),
@@ -425,19 +451,88 @@ export async function iosNotifyOnboardingComplete(): Promise<void> {
   ensureNativeAdLoadListener();
   await iosSyncRuntimeAdConfig();
   try {
-    await GPAdMob.notifyOnboardingReady();
+    const readyRes = await GPAdMob.notifyOnboardingReady();
+    if (typeof readyRes?.iosReviewSafeMode === 'boolean') {
+      iosReviewSafeModeCached = readyRes.iosReviewSafeMode;
+    }
   } catch {
     // ignore
   }
   if (!engagedPreloadTimerStarted) {
     engagedPreloadTimerStarted = true;
-    // Smart 22s Engaged Preload: avoids wasting auction requests on short <22s sessions
+    // Smart 23s Engaged Preload for natural-transition Interstitial
     window.setTimeout(() => {
       if (!adFreeCached) {
         void GPAdMob.preloadInterstitial().catch(() => {});
       }
-    }, 22_000);
+    }, 23_000);
+    // Smart 25s Engaged Preload for Portfolio Rewarded Interstitial Gate
+    window.setTimeout(() => {
+      if (!adFreeCached && !iosReviewSafeModeCached) {
+        void GPAdMob.preloadRewardedInterstitial().catch(() => {});
+      }
+    }, 25_000);
   }
+}
+
+export function shouldBypassPortfolioRewardedGate(): boolean {
+  if (adFreeCached) return true;
+  if (externalShellAdapter?.shouldBypassPortfolioRewardedGate) {
+    return externalShellAdapter.shouldBypassPortfolioRewardedGate();
+  }
+  if (!isNativeIos()) return true;
+  // During Apple App Review (iosReviewSafeMode == true), bypass Portfolio ad gate automatically
+  return iosReviewSafeModeCached;
+}
+
+export async function preloadPortfolioRewardedGate(): Promise<void> {
+  if (adFreeCached) return;
+  if (externalShellAdapter?.preloadPortfolioRewardedGate) {
+    await externalShellAdapter.preloadPortfolioRewardedGate();
+    return;
+  }
+  if (!isNativeIos() || iosReviewSafeModeCached) return;
+  await Promise.allSettled([
+    GPAdMob.preloadRewardedInterstitial(),
+    GPAdMob.preloadRewarded(),
+  ]);
+}
+
+export async function showPortfolioRewardedGate(): Promise<{
+  shown: boolean;
+  completed: boolean;
+  noFillOrUnavailable: boolean;
+}> {
+  if (adFreeCached) {
+    return { shown: false, completed: true, noFillOrUnavailable: true };
+  }
+  if (externalShellAdapter?.showPortfolioRewardedGate) {
+    return await externalShellAdapter.showPortfolioRewardedGate();
+  }
+  if (!isNativeIos() || iosReviewSafeModeCached) {
+    return { shown: false, completed: true, noFillOrUnavailable: true };
+  }
+  try {
+    const riRes = await GPAdMob.showRewardedInterstitial();
+    if (riRes?.shown) {
+      return {
+        shown: true,
+        completed: Boolean(riRes.completed),
+        noFillOrUnavailable: false,
+      };
+    }
+    const rwdRes = await GPAdMob.showRewarded();
+    if (rwdRes?.shown) {
+      return {
+        shown: true,
+        completed: Boolean(rwdRes.completed),
+        noFillOrUnavailable: false,
+      };
+    }
+  } catch {
+    // non-fatal fallback
+  }
+  return { shown: false, completed: false, noFillOrUnavailable: true };
 }
 
 export function iosSyncStickyBannerForTab(tabId: string, hasModalOverlay: boolean): void {

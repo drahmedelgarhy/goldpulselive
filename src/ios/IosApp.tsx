@@ -13,6 +13,7 @@ import {
 import { getIosCountry } from './countries';
 import { getIosIdToken, subscribeIosAuth } from './firebaseIos';
 import { IosAdFreePaywallModal } from './components/IosAdFreePaywallModal';
+import { PortfolioRewardedGateModal } from './components/PortfolioRewardedGateModal';
 import {
   authenticateBiometric,
   checkBiometry,
@@ -25,8 +26,10 @@ import {
   iosSetAnalyticsUser,
   iosSyncStickyBannerForTab,
   isNativeIos,
+  preloadPortfolioRewardedGate,
   refreshIosEntitlements,
   setIosAdEnvironment,
+  shouldBypassPortfolioRewardedGate,
   subscribeIosAdFree,
   subscribeMobileStickyBannerHeight,
   syncWidgetPrices,
@@ -129,6 +132,14 @@ function IosShell() {
   const [portfolioLocked, setPortfolioLocked] = useState<boolean>(() => iosStore.isFaceIdEnabled());
   const [adFree, setAdFree] = useState<boolean>(() => getIosAdFreeCached());
   const [paywallOpen, setPaywallOpen] = useState<boolean>(false);
+  const [portfolioGateOpen, setPortfolioGateOpen] = useState<boolean>(false);
+  const [portfolioAdUnlocked, setPortfolioAdUnlocked] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.sessionStorage?.getItem('gp_portfolio_unlocked_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [stickyBannerHeight, setStickyBannerHeight] = useState<number>(() => getMobileStickyBannerHeight());
 
   const isAr = lang === 'ar';
@@ -147,8 +158,8 @@ function IosShell() {
 
   useEffect(() => {
     if (!onboarded) return;
-    iosSyncStickyBannerForTab(tab, paywallOpen || countryPickerOpen);
-  }, [onboarded, tab, adFree, paywallOpen, countryPickerOpen]);
+    iosSyncStickyBannerForTab(tab, paywallOpen || countryPickerOpen || portfolioGateOpen);
+  }, [onboarded, tab, adFree, paywallOpen, countryPickerOpen, portfolioGateOpen]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -365,10 +376,35 @@ function IosShell() {
 
   const switchTab = (nextTab: IosTab, calcMode?: 'gram' | 'bullion' | 'zakat') => {
     const prevTab = tab;
+    if (
+      nextTab === 'portfolio' &&
+      prevTab !== 'portfolio' &&
+      !adFree &&
+      !portfolioAdUnlocked &&
+      !shouldBypassPortfolioRewardedGate()
+    ) {
+      void triggerHaptic('light');
+      void preloadPortfolioRewardedGate();
+      setPortfolioGateOpen(true);
+      return;
+    }
     if (calcMode) setCalcInitialMode(calcMode);
     setTab(nextTab);
     void iosNotifyTabSwitch(nextTab, prevTab);
     void triggerHaptic('light');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handlePortfolioGateUnlocked = () => {
+    try {
+      window.sessionStorage?.setItem('gp_portfolio_unlocked_v1', '1');
+    } catch {
+      // ignore storage errors
+    }
+    setPortfolioAdUnlocked(true);
+    setPortfolioGateOpen(false);
+    setTab('portfolio');
+    void triggerHaptic('medium');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -677,6 +713,14 @@ function IosShell() {
           isOpen={paywallOpen}
           lang={lang}
           onClose={() => setPaywallOpen(false)}
+        />
+
+        <PortfolioRewardedGateModal
+          isOpen={portfolioGateOpen}
+          lang={lang}
+          onUnlocked={handlePortfolioGateUnlocked}
+          onCancel={() => setPortfolioGateOpen(false)}
+          onOpenPlusPaywall={handleOpenPaywall}
         />
 
         {/* Concept 1 Obsidian OLED Bottom Navigation Bar */}

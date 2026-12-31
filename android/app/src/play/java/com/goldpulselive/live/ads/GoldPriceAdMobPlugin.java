@@ -106,6 +106,8 @@ public class GoldPriceAdMobPlugin extends Plugin {
     public static final String PROD_APP_ID = "ca-app-pub-6585513721433011~3864588659";
     public static final String DEFAULT_PROD_APP_OPEN_UNIT_ID = "ca-app-pub-6585513721433011/7240295688";
     public static final String DEFAULT_PROD_INTERSTITIAL_UNIT_ID = "ca-app-pub-6585513721433011/3301050679";
+    public static final String DEFAULT_PROD_REWARDED_UNIT_ID = "ca-app-pub-6585513721433011/4414105181";
+    public static final String DEFAULT_PROD_REWARDED_INTERSTITIAL_UNIT_ID = "ca-app-pub-6585513721433011/3616028835";
     public static final String[] DEFAULT_PROD_NATIVE_UNIT_IDS = new String[] {
         "ca-app-pub-6585513721433011/6717551502",
         "ca-app-pub-6585513721433011/1465224828",
@@ -184,8 +186,8 @@ public class GoldPriceAdMobPlugin extends Plugin {
     private volatile String runtimeInterstitialUnitId = DEFAULT_PROD_INTERSTITIAL_UNIT_ID;
     private volatile String runtimeBannerUnitId = "";
     private volatile String runtimeMediumRectangleUnitId = "";
-    private volatile String runtimeRewardedUnitId = "";
-    private volatile String runtimeRewardedInterstitialUnitId = "";
+    private volatile String runtimeRewardedUnitId = DEFAULT_PROD_REWARDED_UNIT_ID;
+    private volatile String runtimeRewardedInterstitialUnitId = DEFAULT_PROD_REWARDED_INTERSTITIAL_UNIT_ID;
     private volatile String[] runtimeNativeUnitIds = DEFAULT_PROD_NATIVE_UNIT_IDS.clone();
 
     private float cssToPxRatio = 0f;
