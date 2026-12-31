@@ -160,7 +160,10 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         bannerDelegateProxy = BannerDelegateProxy(owner: self)
         #endif
         #if canImport(YandexMobileAds)
-        yandexDelegateProxy = YandexDelegateProxy(owner: self)
+        Task { @MainActor [weak self] in
+            guard let self = self else { return }
+            self.yandexDelegateProxy = YandexDelegateProxy(owner: self)
+        }
         #endif
     }
 
@@ -433,7 +436,9 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
             lastFullscreenShownAt = Date()
             isShowingFullscreenAd = true
             yandexAppOpenAd = nil
-            yAd.show(from: rootVC)
+            Task { @MainActor in
+                yAd.show(from: rootVC)
+            }
             return
         }
         #endif
@@ -519,7 +524,9 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
             interstitialShownCount += 1
             isShowingFullscreenAd = true
             yandexInterstitialAd = nil
-            yAd.show(from: rootVC)
+            Task { @MainActor in
+                yAd.show(from: rootVC)
+            }
             return (true, "shown_yandex")
         }
         #endif
@@ -578,7 +585,7 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
             stickyBannerWidthPts = width
             bannerView?.removeFromSuperview()
 
-            let adaptiveSize = GoogleMobileAds.currentOrientationAnchoredAdaptiveBanner(width: width)
+            let adaptiveSize = GoogleMobileAds.largeAnchoredAdaptiveBanner(width: width)
             let bv = GoogleMobileAds.BannerView(adSize: adaptiveSize)
             bv.adUnitID = bannerUnitId
             bv.rootViewController = rootVC
@@ -610,21 +617,25 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
             notifyStickyBannerHeight(visible: false, heightPts: 0)
             return
         }
-        yandexBannerView?.removeFromSuperview()
-        let size = YandexMobileAds.BannerAdSize.sticky(containerWidth: width)
-        let ybv = YandexMobileAds.BannerAdView(adSize: size)
-        ybv.delegate = yandexDelegateProxy
-        ybv.translatesAutoresizingMaskIntoConstraints = false
-        if let container = ensureStickyBannerContainer() {
-            container.subviews.forEach { $0.removeFromSuperview() }
-            container.addSubview(ybv)
-            NSLayoutConstraint.activate([
-                ybv.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-                ybv.bottomAnchor.constraint(equalTo: container.bottomAnchor)
-            ])
+        let unitId = yandexBannerUnitId
+        Task { @MainActor [weak self] in
+            guard let self = self, !self.isAdFree, self.stickyBannerWanted else { return }
+            self.yandexBannerView?.removeFromSuperview()
+            let size = YandexMobileAds.BannerAdSize.sticky(containerWidth: width)
+            let ybv = YandexMobileAds.BannerAdView(adSize: size)
+            ybv.delegate = self.yandexDelegateProxy
+            ybv.translatesAutoresizingMaskIntoConstraints = false
+            if let container = self.ensureStickyBannerContainer() {
+                container.subviews.forEach { $0.removeFromSuperview() }
+                container.addSubview(ybv)
+                NSLayoutConstraint.activate([
+                    ybv.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+                    ybv.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+                ])
+            }
+            self.yandexBannerView = ybv
+            ybv.loadAd(with: YandexMobileAds.AdRequest(adUnitID: unitId))
         }
-        yandexBannerView = ybv
-        ybv.loadAd(with: YandexMobileAds.AdRequest(adUnitID: yandexBannerUnitId))
         #else
         stickyBannerHeightPts = 0
         layoutStickyBannerContainer()
@@ -1264,7 +1275,9 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
                     self.isShowingFullscreenAd = true
                     self.pendingRewardedCall = call
                     self.pendingRewardEarned = false
-                    yRwd.show(from: rootVC)
+                    Task { @MainActor in
+                        yRwd.show(from: rootVC)
+                    }
                     return
                 }
                 #endif
