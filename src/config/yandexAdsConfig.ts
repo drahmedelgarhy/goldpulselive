@@ -12,15 +12,16 @@ import { isForbiddenSiblingAdIdentifier } from './admobConfig';
  */
 
 export const YANDEX_PUBLISHER_CLIENT_ID = '336729685';
-export const YANDEX_APP_ID = '';
+export const YANDEX_APP_ID = '20777335';
+export const YANDEX_IOS_APP_ID = '20777337';
 export const YANDEX_SDK_MAVEN_COORDINATE = 'com.yandex.android:mobileads:8.8.0';
 
 export const YANDEX_PRODUCTION_AD_UNITS = {
-  banner: '',
-  native: '',
-  rewarded: '',
-  interstitial: '',
-  appOpen: '',
+  banner: 'R-M-20777335-1',
+  native: 'R-M-20777335-5',
+  rewarded: 'R-M-20777335-4',
+  interstitial: 'R-M-20777335-3',
+  appOpen: 'R-M-20777335-2',
 } as const;
 
 export const YANDEX_DEMO_AD_UNITS = {

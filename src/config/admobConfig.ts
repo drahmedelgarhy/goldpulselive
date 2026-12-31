@@ -60,10 +60,10 @@ export const LIFTOFF_EXCLUDE_BANNER_FORMAT = true as const;
 export const UNITY_GAME_ID =
   typeof import.meta !== 'undefined'
     ? (() => {
-        const v = String((import.meta as any).env?.VITE_UNITY_GAME_ID || '').trim();
-        return isForbiddenSiblingAdIdentifier(v) ? '' : v;
+        const v = String((import.meta as any).env?.VITE_UNITY_GAME_ID || '800572447').trim();
+        return isForbiddenSiblingAdIdentifier(v) ? '800572447' : v;
       })()
-    : '';
+    : '800572447';
 export const UNITY_ADAPTER_CLASS = 'com.google.ads.mediation.unity.UnityMediationAdapter';
 
 export const META_AUDIENCE_NETWORK_APP_ID =
@@ -77,10 +77,10 @@ export const META_AUDIENCE_NETWORK_APP_ID =
 export const LIFTOFF_APP_ID =
   typeof import.meta !== 'undefined'
     ? (() => {
-        const v = String((import.meta as any).env?.VITE_LIFTOFF_APP_ID || '').trim();
-        return isForbiddenSiblingAdIdentifier(v) ? '' : v;
+        const v = String((import.meta as any).env?.VITE_LIFTOFF_APP_ID || '6b35e720e3da84d1ad394a8e').trim();
+        return isForbiddenSiblingAdIdentifier(v) ? '6b35e720e3da84d1ad394a8e' : v;
       })()
-    : '';
+    : '6b35e720e3da84d1ad394a8e';
 
 export function isValidMetaPlacementId(placementId: string, expectedAppId = META_AUDIENCE_NETWORK_APP_ID): boolean {
   if (!placementId || isForbiddenSiblingAdIdentifier(placementId)) return false;

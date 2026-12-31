@@ -279,7 +279,7 @@ function scrubSafeDiagnosticText(raw: unknown, maxLen = 120): string | null {
 export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig {
   const nowIso = new Date().toISOString();
   return {
-    version: 4,
+    version: 5,
     activeMobileOrchestrator: 'admob_then_yandex',
     iosReviewSafeMode: true,
     networks: {
@@ -340,23 +340,23 @@ export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig 
       },
       unity: {
         enabled: true,
-        gameId: sanitizeIsolatedIdentifier(process.env.GPL_UNITY_ANDROID_GAME_ID, ''),
-        iosGameId: sanitizeIsolatedIdentifier(process.env.GPL_UNITY_IOS_GAME_ID, ''),
+        gameId: sanitizeIsolatedIdentifier(process.env.GPL_UNITY_ANDROID_GAME_ID, '800572447'),
+        iosGameId: sanitizeIsolatedIdentifier(process.env.GPL_UNITY_IOS_GAME_ID, '800572448'),
         adapterClass: 'com.google.ads.mediation.unity.UnityMediationAdapter',
         placements: {
-          banner: 'GPL_Banner_Android',
-          interstitial: 'GPL_Interstitial_Android',
-          rewarded: 'GPL_Rewarded_Android',
-          iosBanner: 'GPL_Banner_iOS',
-          iosInterstitial: 'GPL_Interstitial_iOS',
-          iosRewarded: 'GPL_Rewarded_iOS',
+          banner: 'BP_Banner_Android',
+          interstitial: 'BP_Interstitial_Android',
+          rewarded: 'BP_Rewarded_Android',
+          iosBanner: 'BP_Banner_iOS',
+          iosInterstitial: 'BP_Interstitial_iOS',
+          iosRewarded: 'BP_Rewarded_iOS',
         },
         role: 'bidding_partner',
       },
       liftoff: {
         enabled: true,
-        appId: sanitizeIsolatedIdentifier(process.env.GPL_LIFTOFF_ANDROID_APP_ID, ''),
-        iosAppId: sanitizeIsolatedIdentifier(process.env.GPL_LIFTOFF_IOS_APP_ID, ''),
+        appId: sanitizeIsolatedIdentifier(process.env.GPL_LIFTOFF_ANDROID_APP_ID, '6b35e720e3da84d1ad394a8e'),
+        iosAppId: sanitizeIsolatedIdentifier(process.env.GPL_LIFTOFF_IOS_APP_ID, '6b35e7d0e3da84d1ad394a9e'),
         adapterClass: 'com.google.ads.mediation.vungle.VungleMediationAdapter',
         excludeBannerFormat: true,
         eligibleFormats: ['appOpen', 'interstitial', 'rewarded', 'native'],
@@ -364,26 +364,32 @@ export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig 
       },
       yandex: {
         enabled: true,
-        ownershipVerified: false,
+        ownershipVerified: true,
         ssvSupported: false,
         allowUnverifiedTokenRewards: false,
-        appId: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_APP_ID, ''),
-        iosAppId: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_APP_ID, ''),
+        appId: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_APP_ID, '20777335'),
+        iosAppId: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_APP_ID, '20777337'),
         publisherClientId: '336729685',
         sdkClass: 'com.yandex.mobile.ads.common.YandexAds',
         adUnits: {
-          appOpen: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_APPOPEN_UNIT_ID, ''),
-          banner: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_BANNER_UNIT_ID, ''),
-          native: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_NATIVE_UNIT_ID, ''),
-          interstitial: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_INTERSTITIAL_UNIT_ID, ''),
-          rewarded: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_REWARDED_UNIT_ID, ''),
+          appOpen: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_APPOPEN_UNIT_ID, 'R-M-20777335-2'),
+          banner: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_BANNER_UNIT_ID, 'R-M-20777335-1'),
+          native: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_NATIVE_UNIT_ID, 'R-M-20777335-5'),
+          interstitial: sanitizeIsolatedIdentifier(
+            process.env.GPL_YANDEX_ANDROID_INTERSTITIAL_UNIT_ID,
+            'R-M-20777335-3'
+          ),
+          rewarded: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_REWARDED_UNIT_ID, 'R-M-20777335-4'),
         },
         iosAdUnits: {
-          appOpen: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_APPOPEN_UNIT_ID, ''),
-          banner: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_BANNER_UNIT_ID, ''),
-          native: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_NATIVE_UNIT_ID, ''),
-          interstitial: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_INTERSTITIAL_UNIT_ID, ''),
-          rewarded: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_REWARDED_UNIT_ID, ''),
+          appOpen: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_APPOPEN_UNIT_ID, 'R-M-20777337-2'),
+          banner: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_BANNER_UNIT_ID, 'R-M-20777337-1'),
+          native: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_NATIVE_UNIT_ID, 'R-M-20777337-5'),
+          interstitial: sanitizeIsolatedIdentifier(
+            process.env.GPL_YANDEX_IOS_INTERSTITIAL_UNIT_ID,
+            'R-M-20777337-3'
+          ),
+          rewarded: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_REWARDED_UNIT_ID, 'R-M-20777337-4'),
         },
         role: 'alternative_easy_monetization_orchestrator',
       },
@@ -569,6 +575,7 @@ export class AdNetworksControlStore {
       const parsed = JSON.parse(row.config_json);
       const isLegacyV2Row = Number(parsed?.version || 0) < 3;
       const isPreV4Row = Number(parsed?.version || 0) < 4;
+      const isPreV5Row = Number(parsed?.version || 0) < 5;
       const rawOrchestrator = String(
         parsed?.activeMobileOrchestrator || (isLegacyV2Row ? 'admob_then_yandex' : 'admob_then_yandex')
       )
@@ -587,7 +594,7 @@ export class AdNetworksControlStore {
       return {
         ...def,
         ...parsed,
-        version: Math.max(4, Number(parsed?.version || 4)),
+        version: Math.max(5, Number(parsed?.version || 5)),
         activeMobileOrchestrator,
         iosReviewSafeMode,
         networks: {
@@ -624,33 +631,39 @@ export class AdNetworksControlStore {
             iosGameId: sanitizeIsolatedIdentifier(parsed?.networks?.unity?.iosGameId, def.networks.unity.iosGameId),
             placements: {
               banner: sanitizeIsolatedIdentifier(
-                parsed?.networks?.unity?.placements?.banner === 'BP_Banner_Android'
-                  ? 'GPL_Banner_Android'
+                isPreV5Row ||
+                  parsed?.networks?.unity?.placements?.banner === 'BP_Banner_Android' ||
+                  parsed?.networks?.unity?.placements?.banner === 'GPL_Banner_Android'
+                  ? 'BP_Banner_Android'
                   : parsed?.networks?.unity?.placements?.banner,
                 def.networks.unity.placements.banner
               ),
               interstitial: sanitizeIsolatedIdentifier(
-                parsed?.networks?.unity?.placements?.interstitial === 'BP_Interstitial_Android'
-                  ? 'GPL_Interstitial_Android'
+                isPreV5Row ||
+                  parsed?.networks?.unity?.placements?.interstitial === 'BP_Interstitial_Android' ||
+                  parsed?.networks?.unity?.placements?.interstitial === 'GPL_Interstitial_Android'
+                  ? 'BP_Interstitial_Android'
                   : parsed?.networks?.unity?.placements?.interstitial,
                 def.networks.unity.placements.interstitial
               ),
               rewarded: sanitizeIsolatedIdentifier(
-                parsed?.networks?.unity?.placements?.rewarded === 'BP_Rewarded_Android'
-                  ? 'GPL_Rewarded_Android'
+                isPreV5Row ||
+                  parsed?.networks?.unity?.placements?.rewarded === 'BP_Rewarded_Android' ||
+                  parsed?.networks?.unity?.placements?.rewarded === 'GPL_Rewarded_Android'
+                  ? 'BP_Rewarded_Android'
                   : parsed?.networks?.unity?.placements?.rewarded,
                 def.networks.unity.placements.rewarded
               ),
               iosBanner: sanitizeIsolatedIdentifier(
-                parsed?.networks?.unity?.placements?.iosBanner,
+                isPreV5Row ? 'BP_Banner_iOS' : parsed?.networks?.unity?.placements?.iosBanner,
                 def.networks.unity.placements.iosBanner
               ),
               iosInterstitial: sanitizeIsolatedIdentifier(
-                parsed?.networks?.unity?.placements?.iosInterstitial,
+                isPreV5Row ? 'BP_Interstitial_iOS' : parsed?.networks?.unity?.placements?.iosInterstitial,
                 def.networks.unity.placements.iosInterstitial
               ),
               iosRewarded: sanitizeIsolatedIdentifier(
-                parsed?.networks?.unity?.placements?.iosRewarded,
+                isPreV5Row ? 'BP_Rewarded_iOS' : parsed?.networks?.unity?.placements?.iosRewarded,
                 def.networks.unity.placements.iosRewarded
               ),
             },
@@ -668,6 +681,7 @@ export class AdNetworksControlStore {
             ...def.networks.yandex,
             ...(parsed?.networks?.yandex || {}),
             enabled: Boolean(parsed?.networks?.yandex?.enabled ?? true),
+            ownershipVerified: isPreV5Row ? true : Boolean(parsed?.networks?.yandex?.ownershipVerified ?? true),
             ssvSupported: false,
             allowUnverifiedTokenRewards: false,
             appId: sanitizeIsolatedIdentifier(parsed?.networks?.yandex?.appId, def.networks.yandex.appId),
