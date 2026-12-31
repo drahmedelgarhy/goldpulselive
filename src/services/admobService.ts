@@ -5,13 +5,18 @@ import { consentManagerService } from './consentManagerService';
 import { ga4Service } from './ga4Service';
 import {
   ADMOB_PACING,
+  LIFTOFF_MONETIZE_ENABLED,
   META_AUDIENCE_NETWORK_ENABLED,
   UNITY_MEDIATION_ENABLED,
+  computeEngagedFullScreenPreloadDelayMs,
   isAdmobRouteAndStateAllowed,
   isEligibleNaturalTransition,
+  isValidAdMobUnitId,
   resolveConfiguredMediatedAdUnits,
   type AdmobRouteGuardInput,
 } from '../config/admobConfig';
+import { isValidYandexProductionUnitId } from '../config/yandexAdsConfig';
+import { yandexAdsService } from './yandexAdsService';
 import {
   selectActiveAdSlot,
   type AdMobBannerVariant,
@@ -168,13 +173,22 @@ interface GoldPriceAdMobPluginInterface {
     isLightTheme?: boolean;
     adsAllowed?: boolean;
     language?: 'ar' | 'en';
+    bannerUnitId?: string;
     mediumRectangleUnitId?: string;
+    interstitialUnitId?: string;
+    rewardedUnitId?: string;
     nativeBannerUnitId?: string;
     rewardedInterstitialUnitId?: string;
+    appOpenUnitId?: string;
+    native1UnitId?: string;
+    native2UnitId?: string;
+    native3UnitId?: string;
     metaRewardedVideoPlacementId?: string;
     admobEnabled?: boolean;
+    metaEnabled?: boolean;
     metaAdsEnabled?: boolean;
     unityEnabled?: boolean;
+    liftoffEnabled?: boolean;
     premiumAdFree?: boolean;
     interstitialCooldownSec?: number;
     interstitialMaxPerSession?: number;
@@ -188,11 +202,21 @@ interface GoldPriceAdMobPluginInterface {
     admobEnabled?: boolean;
     metaEnabled?: boolean;
     unityEnabled?: boolean;
+    liftoffEnabled?: boolean;
     premiumAdFree?: boolean;
     interstitialCooldownSec?: number;
     interstitialMaxPerSession?: number;
     appOpenCooldownSec?: number;
     rewardedGraceSec?: number;
+    bannerUnitId?: string;
+    mediumRectangleUnitId?: string;
+    interstitialUnitId?: string;
+    rewardedUnitId?: string;
+    rewardedInterstitialUnitId?: string;
+    appOpenUnitId?: string;
+    native1UnitId?: string;
+    native2UnitId?: string;
+    native3UnitId?: string;
   }): Promise<GoldPriceAdMobDiagnostics & { changed?: boolean; cacheCleared?: boolean }>;
   updateConsentPreferences(options: { nonPersonalizedOnly: boolean }): Promise<{ nonPersonalizedOnly: boolean }>;
   showPrivacyOptionsForm(): Promise<{ shown: boolean; reason?: string; error?: string }>;
@@ -393,7 +417,7 @@ export interface AdLifecycleDiagnosticEvent {
   adUnitId: string;
   placement: string;
   appVersion: string;
-  network: 'admob' | 'meta' | 'unity';
+  network: 'admob' | 'meta' | 'unity' | 'liftoff' | 'yandex';
   isTestAds: boolean;
   timestamp: number;
   requestToResponseMs?: number;
@@ -423,12 +447,29 @@ class AdMobService {
   private currentAllowed = false;
   private routeBaseAllowed = false;
   private remoteAdMobEnabled = true;
+  private remoteYandexEnabled = true;
+  private activeMobileOrchestrator: 'admob_then_yandex' | 'admob' | 'yandex' = 'admob_then_yandex';
+  private engagedPreloadScheduled = false;
+  private lastBannerBoundsForFallback: {
+    viewportLeftDp: number;
+    viewportTopDp: number;
+    docLeftDp: number;
+    docTopDp: number;
+    widthDp: number;
+    heightDp: number;
+    topClipDp: number;
+    bottomClipDp: number;
+    slotKey?: string;
+    variant: AdMobBannerVariant;
+    pinnedBottom: boolean;
+  } | null = null;
+  private yandexBannerFallbackActive = false;
   private remoteFormatsEnabled: Record<string, boolean> = {
-    banner: false,
+    banner: true,
     native: true,
     interstitial: true,
-    rewarded: false,
-    rewardedInterstitial: false,
+    rewarded: true,
+    rewardedInterstitial: true,
     appOpen: true,
   };
   private effectiveInterstitialCooldownMs: number = ADMOB_PACING.NATIVE_SDK_INTERSTITIAL_COOLDOWN_MS;
@@ -625,9 +666,13 @@ class AdMobService {
 
       void GoldPriceAdMob.addListener('adLifecycleDiagnostic', (ev: any) => {
         if (!ev || typeof ev !== 'object' || !ev.eventType) return;
-        const network: 'admob' | 'meta' | 'unity' =
-          ev.network === 'meta' || ev.network === 'unity'
-            ? ev.network
+        const rawPartner = String(ev.networkPartner || ev.network || 'admob').toLowerCase();
+        const network: 'admob' | 'meta' | 'unity' | 'liftoff' | 'yandex' =
+          rawPartner === 'meta' ||
+          rawPartner === 'unity' ||
+          rawPartner === 'liftoff' ||
+          rawPartner === 'yandex'
+            ? rawPartner
             : 'admob';
         const diag: AdLifecycleDiagnosticEvent = {
           eventType: ev.eventType as AdLifecycleDiagnosticEventType,
@@ -704,21 +749,52 @@ class AdMobService {
       }).catch(() => undefined);
 
       void GoldPriceAdMob.addListener('bannerAdFailed', (ev: any) => {
-        this.slotFillStatusByKind.banner = 'failed';
-        const expireAt = Date.now() + ADMOB_PACING.SLOT_FAILURE_BACKOFF_MS;
-        if (ev?.slotKey) {
-          const loadKey = String(ev.slotKey);
-          this.failedSlotKeys.add(loadKey);
-          this.failedSlotBackoffUntilByKey.set(loadKey, expireAt);
+        if (
+          this.activeMobileOrchestrator !== 'admob' &&
+          this.remoteYandexEnabled &&
+          yandexAdsService.isSupportedNative() &&
+          this.lastBannerBoundsForFallback &&
+          !this.yandexBannerFallbackActive
+        ) {
+          this.yandexBannerFallbackActive = true;
+          void yandexAdsService.plugin
+            .updateBannerSlot(this.lastBannerBoundsForFallback)
+            .then((yRes) => {
+              if (!yRes?.visible && yRes?.status === 'unconfigured') {
+                this.yandexBannerFallbackActive = false;
+                this.markBannerSlotFailed(ev?.slotKey);
+              }
+            })
+            .catch(() => {
+              this.yandexBannerFallbackActive = false;
+              this.markBannerSlotFailed(ev?.slotKey);
+            });
+          return;
         }
-        if (this.activeWinnerSlotKeyByKind.banner) {
-          this.failedSlotKeys.add(this.activeWinnerSlotKeyByKind.banner);
-          this.failedSlotBackoffUntilByKey.set(this.activeWinnerSlotKeyByKind.banner, expireAt);
-        }
-        this.slotRenderedHeightByKind.banner = null;
-        this.notify();
-        this.scheduleSlotSync();
+        this.markBannerSlotFailed(ev?.slotKey);
       }).catch(() => undefined);
+
+      if (yandexAdsService.isSupportedNative()) {
+        void yandexAdsService.plugin
+          .addListener('bannerAdLoaded', (ev: any) => {
+            this.yandexBannerFallbackActive = true;
+            this.slotFillStatusByKind.banner = 'loaded';
+            const h = Number(ev?.renderedHeightDp);
+            if (Number.isFinite(h) && h >= 44 && h <= 340) {
+              this.slotRenderedHeightByKind.banner = Math.round(h);
+            }
+            this.syncDynamicSlotSizing();
+            this.notify();
+          })
+          .catch(() => undefined);
+
+        void yandexAdsService.plugin
+          .addListener('bannerAdFailed', (ev: any) => {
+            this.yandexBannerFallbackActive = false;
+            this.markBannerSlotFailed(ev?.slotKey);
+          })
+          .catch(() => undefined);
+      }
 
       void GoldPriceAdMob.addListener('nativeAdLoaded', (ev: any) => {
         this.slotFillStatusByKind.native = 'loaded';
@@ -783,6 +859,12 @@ class AdMobService {
       let remoteAdMobEnabled = true;
       let remoteMetaEnabled = META_AUDIENCE_NETWORK_ENABLED;
       let remoteUnityEnabled = UNITY_MEDIATION_ENABLED;
+      let remoteLiftoffEnabled = LIFTOFF_MONETIZE_ENABLED;
+      let remoteYandexEnabled = true;
+      let remoteYandexVerified = false;
+      let remoteYandexAppId = '';
+      let remoteYandexUnits: Record<string, string> = {};
+      let remoteAndroidUnits: Record<string, string> = {};
       let interstitialCooldownSec = Math.round(ADMOB_PACING.NATIVE_SDK_INTERSTITIAL_COOLDOWN_MS / 1000);
       let interstitialMaxPerSession: number = ADMOB_PACING.INTERSTITIAL_MAX_PER_SESSION;
       let appOpenCooldownSec = Math.round(ADMOB_PACING.NATIVE_SDK_APP_OPEN_COOLDOWN_MS / 1000);
@@ -796,14 +878,39 @@ class AdMobService {
         window.clearTimeout(timer);
         if (cfgRes.ok) {
           const cfg = await cfgRes.json();
+          if (
+            cfg?.activeMobileOrchestrator === 'admob_then_yandex' ||
+            cfg?.activeMobileOrchestrator === 'admob' ||
+            cfg?.activeMobileOrchestrator === 'yandex'
+          ) {
+            this.activeMobileOrchestrator = cfg.activeMobileOrchestrator;
+          }
           if (typeof cfg?.networks?.admob?.enabled === 'boolean') {
             remoteAdMobEnabled = cfg.networks.admob.enabled;
+          }
+          if (cfg?.networks?.admob?.adUnits?.android && typeof cfg.networks.admob.adUnits.android === 'object') {
+            remoteAndroidUnits = cfg.networks.admob.adUnits.android;
           }
           if (typeof cfg?.networks?.meta?.enabled === 'boolean') {
             remoteMetaEnabled = META_AUDIENCE_NETWORK_ENABLED && cfg.networks.meta.enabled;
           }
           if (typeof cfg?.networks?.unity?.enabled === 'boolean') {
             remoteUnityEnabled = UNITY_MEDIATION_ENABLED && cfg.networks.unity.enabled;
+          }
+          if (typeof cfg?.networks?.liftoff?.enabled === 'boolean') {
+            remoteLiftoffEnabled = LIFTOFF_MONETIZE_ENABLED && cfg.networks.liftoff.enabled;
+          }
+          if (typeof cfg?.networks?.yandex?.enabled === 'boolean') {
+            remoteYandexEnabled = cfg.networks.yandex.enabled;
+          }
+          if (typeof cfg?.networks?.yandex?.ownershipVerified === 'boolean') {
+            remoteYandexVerified = cfg.networks.yandex.ownershipVerified;
+          }
+          if (typeof cfg?.networks?.yandex?.appId === 'string') {
+            remoteYandexAppId = cfg.networks.yandex.appId;
+          }
+          if (cfg?.networks?.yandex?.adUnits && typeof cfg.networks.yandex.adUnits === 'object') {
+            remoteYandexUnits = cfg.networks.yandex.adUnits;
           }
           if (cfg?.formats && typeof cfg.formats === 'object') {
             this.remoteFormatsEnabled = { ...this.remoteFormatsEnabled, ...cfg.formats };
@@ -824,10 +931,11 @@ class AdMobService {
           }
         }
       } catch {
-        // Fallback safely to enabled 3-network defaults when offline
+        // Fallback safely to enabled 5-network defaults when offline
       }
 
-      this.remoteAdMobEnabled = remoteAdMobEnabled;
+      this.remoteAdMobEnabled = remoteAdMobEnabled && this.activeMobileOrchestrator !== 'yandex';
+      this.remoteYandexEnabled = remoteYandexEnabled && this.activeMobileOrchestrator !== 'admob';
       this.effectiveInterstitialCooldownMs = interstitialCooldownSec * 1000;
       this.effectiveInterstitialMaxPerSession = interstitialMaxPerSession;
       this.effectiveRewardedGraceMs = rewardedGraceSec * 1000;
@@ -835,33 +943,84 @@ class AdMobService {
       const mediatedUnits = resolveConfiguredMediatedAdUnits(
         typeof import.meta !== 'undefined' ? ((import.meta as any).env as Record<string, unknown>) : null
       );
+      const effectiveBannerUnit = isValidAdMobUnitId(remoteAndroidUnits.banner)
+        ? remoteAndroidUnits.banner
+        : mediatedUnits.bannerUnitId;
+      const effectiveRewardedUnit = isValidAdMobUnitId(remoteAndroidUnits.rewarded)
+        ? remoteAndroidUnits.rewarded
+        : mediatedUnits.rewardedUnitId;
+      const effectiveRewardedInterUnit = isValidAdMobUnitId(remoteAndroidUnits.rewardedInterstitial)
+        ? remoteAndroidUnits.rewardedInterstitial
+        : mediatedUnits.rewardedInterstitialUnitId;
+
       const res = await GoldPriceAdMob.initialize({
         testMode: Boolean(forceTest),
         nonPersonalizedOnly,
         isLightTheme,
-        adsAllowed: adsAllowed && remoteAdMobEnabled && !this.adFreeEntitled,
+        adsAllowed: adsAllowed && this.remoteAdMobEnabled && !this.adFreeEntitled,
         language: this.currentLanguage,
-        admobEnabled: remoteAdMobEnabled,
+        admobEnabled: this.remoteAdMobEnabled,
+        metaEnabled: remoteMetaEnabled,
         metaAdsEnabled: remoteMetaEnabled,
         unityEnabled: remoteUnityEnabled,
+        liftoffEnabled: remoteLiftoffEnabled,
         premiumAdFree: this.adFreeEntitled,
         interstitialCooldownSec,
         interstitialMaxPerSession,
         appOpenCooldownSec,
         rewardedGraceSec,
+        ...(effectiveBannerUnit ? { bannerUnitId: effectiveBannerUnit } : {}),
+        ...(isValidAdMobUnitId(remoteAndroidUnits.interstitial)
+          ? { interstitialUnitId: remoteAndroidUnits.interstitial }
+          : {}),
+        ...(effectiveRewardedUnit ? { rewardedUnitId: effectiveRewardedUnit } : {}),
+        ...(effectiveRewardedInterUnit ? { rewardedInterstitialUnitId: effectiveRewardedInterUnit } : {}),
+        ...(isValidAdMobUnitId(remoteAndroidUnits.appOpen) ? { appOpenUnitId: remoteAndroidUnits.appOpen } : {}),
+        ...(isValidAdMobUnitId(remoteAndroidUnits.native1) ? { native1UnitId: remoteAndroidUnits.native1 } : {}),
+        ...(isValidAdMobUnitId(remoteAndroidUnits.native2) ? { native2UnitId: remoteAndroidUnits.native2 } : {}),
+        ...(isValidAdMobUnitId(remoteAndroidUnits.native3) ? { native3UnitId: remoteAndroidUnits.native3 } : {}),
         ...(mediatedUnits.mediumRectangleUnitId
           ? { mediumRectangleUnitId: mediatedUnits.mediumRectangleUnitId }
           : {}),
         ...(mediatedUnits.nativeBannerUnitId
           ? { nativeBannerUnitId: mediatedUnits.nativeBannerUnitId }
           : {}),
-        ...(mediatedUnits.rewardedInterstitialUnitId
-          ? { rewardedInterstitialUnitId: mediatedUnits.rewardedInterstitialUnitId }
-          : {}),
-        ...(META_AUDIENCE_NETWORK_ENABLED && mediatedUnits.metaRewardedVideoPlacementId
-          ? { metaRewardedVideoPlacementId: mediatedUnits.metaRewardedVideoPlacementId }
-          : {}),
       });
+
+      if (yandexAdsService.isSupportedNative()) {
+        void yandexAdsService.plugin
+          .initialize({
+            testMode: Boolean(forceTest),
+            ownershipVerified: remoteYandexVerified,
+            yandexEnabled: this.remoteYandexEnabled,
+            nonPersonalizedOnly,
+            isLightTheme,
+            adsAllowed: adsAllowed && !this.adFreeEntitled,
+            language: this.currentLanguage,
+            premiumAdFree: this.adFreeEntitled,
+            interstitialCooldownSec,
+            interstitialMaxPerSession,
+            appOpenCooldownSec,
+            rewardedGraceSec,
+            appId: remoteYandexAppId,
+            ...(isValidYandexProductionUnitId(remoteYandexUnits.banner)
+              ? { bannerUnitId: remoteYandexUnits.banner }
+              : {}),
+            ...(isValidYandexProductionUnitId(remoteYandexUnits.native)
+              ? { nativeUnitId: remoteYandexUnits.native }
+              : {}),
+            ...(isValidYandexProductionUnitId(remoteYandexUnits.interstitial)
+              ? { interstitialUnitId: remoteYandexUnits.interstitial }
+              : {}),
+            ...(isValidYandexProductionUnitId(remoteYandexUnits.rewarded)
+              ? { rewardedUnitId: remoteYandexUnits.rewarded }
+              : {}),
+            ...(isValidYandexProductionUnitId(remoteYandexUnits.appOpen)
+              ? { appOpenUnitId: remoteYandexUnits.appOpen }
+              : {}),
+          })
+          .catch(() => undefined);
+      }
       if (!META_AUDIENCE_NETWORK_ENABLED) {
         void GoldPriceAdMob.setMetaAdsEnabled({ enabled: false }).catch(() => undefined);
       }
@@ -882,10 +1041,57 @@ class AdMobService {
       this.syncDynamicSlotSizing();
       this.notify();
       this.scheduleSlotSync();
-      // Do NOT preload Rewarded Video on cold start! Rewarded preloading is strictly demand/viewport-driven.
+      this.scheduleEngagedFullScreenPreloads();
     } catch {
       this.initStarted = false;
     }
+  }
+
+  private markBannerSlotFailed(slotKey?: string): void {
+    this.slotFillStatusByKind.banner = 'failed';
+    const expireAt = Date.now() + ADMOB_PACING.SLOT_FAILURE_BACKOFF_MS;
+    if (slotKey) {
+      const loadKey = String(slotKey);
+      this.failedSlotKeys.add(loadKey);
+      this.failedSlotBackoffUntilByKey.set(loadKey, expireAt);
+    }
+    if (this.activeWinnerSlotKeyByKind.banner) {
+      this.failedSlotKeys.add(this.activeWinnerSlotKeyByKind.banner);
+      this.failedSlotBackoffUntilByKey.set(this.activeWinnerSlotKeyByKind.banner, expireAt);
+    }
+    this.slotRenderedHeightByKind.banner = null;
+    this.notify();
+    this.scheduleSlotSync();
+  }
+
+  /**
+   * Smart Engaged Preload (22s Interstitial / 25s RewardedInterstitial):
+   * Avoids wasting auction requests on short <22s bounce sessions to maximize AdMob Show Rate.
+   */
+  private scheduleEngagedFullScreenPreloads(): void {
+    if (this.engagedPreloadScheduled || typeof window === 'undefined' || this.adFreeEntitled) return;
+    this.engagedPreloadScheduled = true;
+
+    const interDelay = computeEngagedFullScreenPreloadDelayMs(this.sessionStartMs, Date.now(), 'interstitial');
+    window.setTimeout(() => {
+      if (!this.adFreeEntitled) {
+        void this.preloadInterstitialIfEligible();
+        if (this.activeMobileOrchestrator !== 'admob' && this.remoteYandexEnabled && yandexAdsService.isSupportedNative()) {
+          void yandexAdsService.plugin.preloadInterstitial().catch(() => undefined);
+        }
+      }
+    }, interDelay);
+
+    const rwdInterDelay = computeEngagedFullScreenPreloadDelayMs(
+      this.sessionStartMs,
+      Date.now(),
+      'rewarded_interstitial'
+    );
+    window.setTimeout(() => {
+      if (!this.adFreeEntitled && this.remoteFormatsEnabled.rewardedInterstitial !== false) {
+        void this.preloadRewardedInterstitial();
+      }
+    }, rwdInterDelay);
   }
 
   public async setMetaAdsEnabled(enabled: boolean): Promise<GoldPriceAdMobDiagnostics | null> {
@@ -996,12 +1202,16 @@ class AdMobService {
       const compactActive =
         slot.variant === 'native_banner' && (this.supportsMultiNativeSlots || (this.hasDedicatedNativeBannerUnit && !this.isTestAdsRuntime));
       const multiKey = `${slot.routeKey}|${slot.slotKey}`;
-      const multiMeasured = this.supportsMultiNativeSlots
-        ? this.multiNativeStates.get(multiKey)?.renderedHeightDp ?? null
-        : null;
-      const measured = this.supportsMultiNativeSlots ? multiMeasured : this.slotRenderedHeightByKind.native;
+      const multiState = this.supportsMultiNativeSlots ? this.multiNativeStates.get(multiKey) : undefined;
+      const isFilledNow = this.supportsMultiNativeSlots
+        ? multiState?.status === 'loaded'
+        : this.slotFillStatusByKind.native === 'loaded';
+      const measured = this.supportsMultiNativeSlots
+        ? multiState?.renderedHeightDp ?? null
+        : this.slotRenderedHeightByKind.native;
       const defaultH = compactActive ? 144 : 248;
-      const targetHeight = `${measured && measured >= 80 ? measured : defaultH}px`;
+      // Zero blank gap when idle/unloaded (matches iOS 100%): expand DOM slot height ONLY when filled!
+      const targetHeight = isFilledNow ? `${measured && measured >= 80 ? measured : defaultH}px` : '0px';
       if (slot.element.style.height !== targetHeight) {
         slot.element.style.height = targetHeight;
       }
@@ -1275,12 +1485,57 @@ class AdMobService {
     const bannerAllowedNow =
       this.currentAllowed && this.remoteAdMobEnabled && this.remoteFormatsEnabled.banner !== false;
 
-    // Multi-slot Native Advanced mode (2 to 3 simultaneous Native Ad cards per page)
+    // Multi-slot Native Advanced mode (2 to 3 simultaneous Native Ad cards per page) + Concurrent StickyBottomAdBar
     if (this.supportsMultiNativeSlots) {
-      if (this.lastSentByKind.banner !== 'hidden') {
+      const pinnedBannerWinner = selectActiveAdSlot(candidates, {
+        kind: 'banner',
+        activeRouteKey: this.activeRouteKey,
+        isDesktopViewport,
+        viewportWidth,
+        viewportHeight,
+        adsAllowed: bannerAllowedNow || (this.currentAllowed && this.remoteYandexEnabled),
+        currentWinnerId: this.activeWinnerByKind.banner,
+        maxViewportDistancePx,
+      });
+
+      if (pinnedBannerWinner) {
+        this.activeWinnerByKind.banner = pinnedBannerWinner.slotId;
+        this.activeWinnerSlotKeyByKind.banner = pinnedBannerWinner.slotKey;
+        const bVariant: AdMobBannerVariant =
+          pinnedBannerWinner.variant === 'medium_rectangle' ? 'medium_rectangle' : 'banner';
+        const loadKey = pinnedBannerWinner.pinnedBottom
+          ? `global:pinned|banner:${bVariant}|${this.currentLanguage}`
+          : `${this.activeRouteKey}|banner:${bVariant}|flow|${this.currentLanguage}`;
+        this.activeLoadKeyByKind.banner = loadKey;
+        const docLeftDp = Math.round(pinnedBannerWinner.rect.left + scrollX);
+        const docTopDp = Math.round(pinnedBannerWinner.rect.top + scrollY);
+        const sigB = `${loadKey}|${Math.round(pinnedBannerWinner.rect.left)}|${Math.round(
+          pinnedBannerWinner.rect.top
+        )}|${Math.round(pinnedBannerWinner.rect.width)}|${topClipDp}|${bottomClipDp}`;
+        if (this.lastSentByKind.banner !== sigB && this.isOnline) {
+          this.lastSentByKind.banner = sigB;
+          void this.updateBannerBounds(
+            {
+              left: pinnedBannerWinner.rect.left,
+              top: pinnedBannerWinner.rect.top,
+              width: Math.max(320, pinnedBannerWinner.rect.width),
+              height: Math.max(54, pinnedBannerWinner.rect.height),
+            },
+            loadKey,
+            bVariant,
+            docLeftDp,
+            docTopDp,
+            Boolean(pinnedBannerWinner.pinnedBottom)
+          );
+        }
+      } else if (this.lastSentByKind.banner !== 'hidden') {
+        this.activeWinnerByKind.banner = null;
+        this.activeWinnerSlotKeyByKind.banner = null;
+        this.activeLoadKeyByKind.banner = null;
         this.lastSentByKind.banner = 'hidden';
         void this.hideBanner();
       }
+
       if (!nativeAllowedNow || !this.isOnline) {
         if (this.lastMultiNativeSig !== 'hidden') {
           this.lastMultiNativeSig = 'hidden';
@@ -1300,8 +1555,7 @@ class AdMobService {
       const eligibleNativeSlots = candidates
         .filter((c) => {
           if (c.kind !== 'native' || c.routeKey !== this.activeRouteKey) return false;
-          const minH = c.variant === 'native_banner' ? 90 : 170;
-          if (c.rect.width < 180 || c.rect.height < minH) return false;
+          if (c.rect.width < 180) return false;
           const multiKey = `${this.activeRouteKey}|${c.slotKey}`;
           const backoff = this.failedSlotBackoffUntilByKey.get(multiKey) || 0;
           return backoff <= nowMs;
@@ -1319,6 +1573,7 @@ class AdMobService {
 
       const payloadSlots = uniqueTopThree.map((s, idx) => {
         const nVariant: AdMobNativeVariant = s.variant === 'native_banner' ? 'native_banner' : 'native';
+        const fallbackH = nVariant === 'native_banner' ? 144 : 246;
         return {
           slotKey: `${this.activeRouteKey}|${s.slotKey}`,
           unitIndex: idx,
@@ -1326,7 +1581,7 @@ class AdMobService {
           viewportLeftDp: Math.round(s.rect.left),
           viewportTopDp: Math.round(s.rect.top),
           widthDp: Math.round(s.rect.width),
-          heightDp: Math.round(s.rect.height),
+          heightDp: Math.round(s.rect.height >= 80 ? s.rect.height : fallbackH),
         };
       });
 
@@ -1589,7 +1844,7 @@ class AdMobService {
       typeof docTopDp === 'number'
         ? docTopDp
         : Math.round(rect.top + (typeof window !== 'undefined' ? window.scrollY || 0 : 0));
-    await GoldPriceAdMob.updateBannerSlot({
+    const payload = {
       viewportLeftDp: Math.round(rect.left),
       viewportTopDp: Math.round(rect.top),
       docLeftDp: resolvedDocLeft,
@@ -1601,11 +1856,25 @@ class AdMobService {
       variant,
       pinnedBottom,
       ...(slotKey ? { slotKey } : {}),
-    }).catch(() => undefined);
+    };
+    this.lastBannerBoundsForFallback = payload;
+    if (this.activeMobileOrchestrator === 'yandex' && this.remoteYandexEnabled && yandexAdsService.isSupportedNative()) {
+      await yandexAdsService.plugin.updateBannerSlot(payload).catch(() => undefined);
+      return;
+    }
+    if (this.yandexBannerFallbackActive && yandexAdsService.isSupportedNative()) {
+      await yandexAdsService.plugin.updateBannerSlot(payload).catch(() => undefined);
+      return;
+    }
+    await GoldPriceAdMob.updateBannerSlot(payload).catch(() => undefined);
   }
 
   public async hideBanner(): Promise<void> {
     if (!this.isSupportedNative()) return;
+    this.yandexBannerFallbackActive = false;
+    if (yandexAdsService.isSupportedNative()) {
+      void yandexAdsService.plugin.hideBannerSlot().catch(() => undefined);
+    }
     await GoldPriceAdMob.hideBannerSlot().catch(() => undefined);
   }
 
@@ -1800,11 +2069,25 @@ class AdMobService {
 
     this.fullScreenAdShowing = true;
     try {
-      const res = await GoldPriceAdMob.showInterstitialIfReady();
-      if (res?.shown) {
-        this.lastInterstitialShownAtMs = Date.now();
-        this.interstitialCountSession += 1;
-        return true;
+      if (this.remoteAdMobEnabled) {
+        const res = await GoldPriceAdMob.showInterstitialIfReady();
+        if (res?.shown) {
+          this.lastInterstitialShownAtMs = Date.now();
+          this.interstitialCountSession += 1;
+          return true;
+        }
+      }
+      if (
+        this.activeMobileOrchestrator !== 'admob' &&
+        this.remoteYandexEnabled &&
+        yandexAdsService.isSupportedNative()
+      ) {
+        const yRes = await yandexAdsService.plugin.showInterstitialIfReady();
+        if (yRes?.shown) {
+          this.lastInterstitialShownAtMs = Date.now();
+          this.interstitialCountSession += 1;
+          return true;
+        }
       }
     } catch {
       // ignore non-ready interstitial

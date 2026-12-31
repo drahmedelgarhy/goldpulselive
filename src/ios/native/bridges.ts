@@ -65,9 +65,40 @@ export interface IosNativeSlotDescriptor {
 }
 
 interface GPAdMobPlugin {
-  notifyOnboardingReady(): Promise<{ ok: boolean; isAdFree: boolean }>;
+  notifyOnboardingReady(): Promise<{ ok: boolean; isAdFree: boolean; iosReviewSafeMode?: boolean }>;
+  configureRuntime(options: {
+    iosReviewSafeMode?: boolean;
+    admobEnabled?: boolean;
+    yandexEnabled?: boolean;
+    activeMobileOrchestrator?: string;
+    interstitialCooldownSec?: number;
+    interstitialMaxPerSession?: number;
+    appOpenCooldownSec?: number;
+    appOpenUnitId?: string;
+    interstitialUnitId?: string;
+    bannerUnitId?: string;
+    rewardedUnitId?: string;
+    native1UnitId?: string;
+    native2UnitId?: string;
+    native3UnitId?: string;
+    yandexAppOpenUnitId?: string;
+    yandexInterstitialUnitId?: string;
+    yandexBannerUnitId?: string;
+    yandexRewardedUnitId?: string;
+  }): Promise<{ ok: boolean; iosReviewSafeMode?: boolean }>;
   setAdFree(options: { adFree: boolean }): Promise<{ ok: boolean; isAdFree: boolean }>;
-  notifyTabChanged(): Promise<{ ok: boolean }>;
+  notifyTabChanged(options?: { eligibleForInterstitial?: boolean }): Promise<{ ok: boolean }>;
+  preloadInterstitial(): Promise<{ ok: boolean }>;
+  showInterstitialIfReady(): Promise<{ shown: boolean; reason?: string }>;
+  updateStickyBanner(options?: { bottomOffset?: number }): Promise<{ ok: boolean; visible?: boolean; height?: number }>;
+  hideStickyBanner(): Promise<{ ok: boolean }>;
+  preloadRewarded(): Promise<{ ok: boolean }>;
+  showRewarded(options?: { userId?: string; customData?: string }): Promise<{
+    shown: boolean;
+    completed: boolean;
+    rewardAmount?: number;
+    rewardType?: string;
+  }>;
   syncNativeSlots(options: {
     slots: IosNativeSlotDescriptor[];
     theme: 'light' | 'dark';
@@ -77,8 +108,8 @@ interface GPAdMobPlugin {
   }): Promise<{ ok: boolean }>;
   clearNativeSlots(): Promise<{ ok: boolean }>;
   addListener(
-    eventName: 'iosNativeAdLoaded',
-    listenerFunc: (data: { slotKey: string; filled: boolean }) => void
+    eventName: 'iosNativeAdLoaded' | 'iosStickyBannerState',
+    listenerFunc: (data: any) => void
   ): Promise<PluginListenerHandle>;
 }
 
@@ -93,9 +124,10 @@ export const IOS_YEARLY_PRODUCT_ID = 'com.goldpulselive.pro.yearly';
 
 export interface ExternalMobileShellAdapter {
   renderNativeAdSlot?: (slotKey: string, variant: 'compact' | 'full', priority: number) => unknown;
-  onTabSwitch?: (tabId: string) => void;
+  onTabSwitch?: (nextTabId: string, prevTabId: string) => void;
   onOpenPaywallOverride?: () => boolean;
   hideAppleSignIn?: boolean;
+  googleWebClientId?: string;
 }
 
 let externalShellAdapter: ExternalMobileShellAdapter | null = null;
@@ -276,16 +308,46 @@ export async function restoreIosAdFreePurchases(firebaseIdToken?: string): Promi
 }
 
 // ============================================================================
-// AdMob Multi-Slot Coordinator Bridge (App Open + 35s Interstitial + 2-3 Native)
+// Enterprise 5-Network Multi-Slot & Sticky Banner Bridge (22s Engaged Preload)
 // ============================================================================
 
 const registeredElements = new Map<string, { el: HTMLElement; priority: number; targetHeight: number }>();
 const slotFillStates = new Map<string, boolean>();
 const slotFillListeners = new Set<() => void>();
+const stickyBannerListeners = new Set<(heightPx: number) => void>();
+let mobileStickyBannerHeightPx = 0;
 let nativeLoadListenerBound = false;
+let engagedPreloadTimerStarted = false;
+let runtimeConfigSynced = false;
 let syncRafId: number | null = null;
-let currentThemeMode: 'light' | 'dark' = 'light';
+let currentThemeMode: 'light' | 'dark' = 'dark';
 let currentIsRtl = true;
+
+const SENSITIVE_MOBILE_TABS = new Set(['portfolio', 'settings']);
+
+function notifyStickyBannerListeners(nextHeight: number): void {
+  const clean = Math.max(0, Math.round(nextHeight));
+  if (mobileStickyBannerHeightPx !== clean) {
+    mobileStickyBannerHeightPx = clean;
+    stickyBannerListeners.forEach((fn) => fn(clean));
+    scheduleIosNativeSlotSync();
+  }
+}
+
+export function getMobileStickyBannerHeight(): number {
+  return mobileStickyBannerHeightPx;
+}
+
+export function subscribeMobileStickyBannerHeight(cb: (heightPx: number) => void): () => void {
+  stickyBannerListeners.add(cb);
+  return () => {
+    stickyBannerListeners.delete(cb);
+  };
+}
+
+export function setExternalStickyBannerHeight(heightPx: number): void {
+  notifyStickyBannerListeners(heightPx);
+}
 
 function ensureNativeAdLoadListener(): void {
   if (nativeLoadListenerBound || !isNativeIos()) return;
@@ -295,6 +357,50 @@ function ensureNativeAdLoadListener(): void {
     slotFillListeners.forEach((fn) => fn());
     scheduleIosNativeSlotSync();
   }).catch(() => {});
+  void GPAdMob.addListener('iosStickyBannerState', (ev: { visible?: boolean; height?: number }) => {
+    notifyStickyBannerListeners(ev?.visible ? Number(ev?.height || 0) : 0);
+  }).catch(() => {});
+}
+
+export async function iosSyncRuntimeAdConfig(): Promise<void> {
+  if (!isNativeIos() || runtimeConfigSynced) return;
+  runtimeConfigSynced = true;
+  try {
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 2600);
+    const res = await fetch('https://goldpulselive.com/api/ads/runtime-networks-config', {
+      signal: ctrl.signal,
+    });
+    window.clearTimeout(timer);
+    if (!res.ok) return;
+    const cfg: any = await res.json();
+    const iosUnits = cfg?.networks?.admob?.adUnits?.ios || {};
+    const yandexIos = cfg?.networks?.yandex?.iosAdUnits || {};
+    const caps = cfg?.frequencyCaps || {};
+
+    await GPAdMob.configureRuntime({
+      iosReviewSafeMode: typeof cfg?.iosReviewSafeMode === 'boolean' ? cfg.iosReviewSafeMode : true,
+      admobEnabled: cfg?.networks?.admob?.enabled !== false,
+      yandexEnabled: cfg?.networks?.yandex?.enabled !== false,
+      activeMobileOrchestrator: String(cfg?.activeMobileOrchestrator || 'admob_then_yandex'),
+      interstitialCooldownSec: Math.max(30, Number(caps.interstitialCooldownSec || 60)),
+      interstitialMaxPerSession: Math.max(1, Number(caps.interstitialMaxPerSession || 8)),
+      appOpenCooldownSec: Math.max(60, Number(caps.appOpenCooldownSec || 240)),
+      ...(iosUnits.appOpen ? { appOpenUnitId: String(iosUnits.appOpen) } : {}),
+      ...(iosUnits.interstitial ? { interstitialUnitId: String(iosUnits.interstitial) } : {}),
+      ...(typeof iosUnits.banner === 'string' ? { bannerUnitId: iosUnits.banner } : {}),
+      ...(typeof iosUnits.rewarded === 'string' ? { rewardedUnitId: iosUnits.rewarded } : {}),
+      ...(iosUnits.native1 ? { native1UnitId: String(iosUnits.native1) } : {}),
+      ...(iosUnits.native2 ? { native2UnitId: String(iosUnits.native2) } : {}),
+      ...(iosUnits.native3 ? { native3UnitId: String(iosUnits.native3) } : {}),
+      ...(typeof yandexIos.appOpen === 'string' ? { yandexAppOpenUnitId: yandexIos.appOpen } : {}),
+      ...(typeof yandexIos.interstitial === 'string' ? { yandexInterstitialUnitId: yandexIos.interstitial } : {}),
+      ...(typeof yandexIos.banner === 'string' ? { yandexBannerUnitId: yandexIos.banner } : {}),
+      ...(typeof yandexIos.rewarded === 'string' ? { yandexRewardedUnitId: yandexIos.rewarded } : {}),
+    });
+  } catch {
+    // Offline fallback uses safe built-in defaults (iosReviewSafeMode = true)
+  }
 }
 
 export function getIosSlotFillState(slotKey: string): boolean | undefined {
@@ -317,20 +423,46 @@ export function setIosAdEnvironment(theme: 'light' | 'dark', isRtl: boolean): vo
 export async function iosNotifyOnboardingComplete(): Promise<void> {
   if (!isNativeIos()) return;
   ensureNativeAdLoadListener();
+  await iosSyncRuntimeAdConfig();
   try {
     await GPAdMob.notifyOnboardingReady();
   } catch {
     // ignore
   }
+  if (!engagedPreloadTimerStarted) {
+    engagedPreloadTimerStarted = true;
+    // Smart 22s Engaged Preload: avoids wasting auction requests on short <22s sessions
+    window.setTimeout(() => {
+      if (!adFreeCached) {
+        void GPAdMob.preloadInterstitial().catch(() => {});
+      }
+    }, 22_000);
+  }
 }
 
-export async function iosNotifyTabSwitch(tabId = 'tab'): Promise<void> {
+export function iosSyncStickyBannerForTab(tabId: string, hasModalOverlay: boolean): void {
+  if (!isNativeIos()) return;
+  const eligible = !adFreeCached && !hasModalOverlay && !SENSITIVE_MOBILE_TABS.has(tabId);
+  if (eligible) {
+    const isIpad = typeof window !== 'undefined' && window.innerWidth >= 768;
+    void GPAdMob.updateStickyBanner({ bottomOffset: isIpad ? 0 : 62 }).catch(() => {});
+  } else {
+    notifyStickyBannerListeners(0);
+    void GPAdMob.hideStickyBanner().catch(() => {});
+  }
+}
+
+export async function iosNotifyTabSwitch(nextTabId = 'prices', prevTabId = 'prices'): Promise<void> {
   if (externalShellAdapter?.onTabSwitch) {
-    externalShellAdapter.onTabSwitch(tabId);
+    externalShellAdapter.onTabSwitch(nextTabId, prevTabId);
   }
   if (!isNativeIos() || adFreeCached) return;
+  const eligible =
+    nextTabId !== prevTabId &&
+    !SENSITIVE_MOBILE_TABS.has(nextTabId) &&
+    !SENSITIVE_MOBILE_TABS.has(prevTabId);
   try {
-    await GPAdMob.notifyTabChanged();
+    await GPAdMob.notifyTabChanged({ eligibleForInterstitial: eligible });
   } catch {
     // ignore
   }
@@ -434,7 +566,7 @@ export async function authenticateBiometric(reason: string): Promise<boolean> {
 }
 
 export async function triggerHaptic(style: 'light' | 'medium' = 'light'): Promise<void> {
-  if (!isNativeIos()) return;
+  if (!Capacitor.isNativePlatform()) return;
   try {
     const { Haptics, ImpactStyle } = await import('@capacitor/haptics');
     await Haptics.impact({ style: style === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light });
@@ -445,7 +577,7 @@ export async function triggerHaptic(style: 'light' | 'medium' = 'light'): Promis
 
 export async function shareTextNative(title: string, text: string, url?: string): Promise<void> {
   try {
-    if (isNativeIos()) {
+    if (Capacitor.isNativePlatform()) {
       const { Share } = await import('@capacitor/share');
       await Share.share({ title, text, url });
       return;
@@ -464,7 +596,7 @@ export async function shareTextNative(title: string, text: string, url?: string)
 
 export async function openExternalUrl(url: string): Promise<void> {
   try {
-    if (isNativeIos()) {
+    if (Capacitor.isNativePlatform()) {
       const { Browser } = await import('@capacitor/browser');
       await Browser.open({ url });
       return;
@@ -476,7 +608,7 @@ export async function openExternalUrl(url: string): Promise<void> {
 }
 
 export async function requestIosPushToken(): Promise<string | null> {
-  if (!isNativeIos()) return null;
+  if (!Capacitor.isNativePlatform()) return null;
   try {
     const { PushNotifications } = await import('@capacitor/push-notifications');
     const perm = await PushNotifications.requestPermissions();
@@ -510,6 +642,7 @@ let socialInitDone = false;
 async function ensureSocialLoginInit(): Promise<any> {
   const { SocialLogin } = await import('@capgo/capacitor-social-login');
   if (!socialInitDone) {
+    const webClientId = externalShellAdapter?.googleWebClientId;
     await SocialLogin.initialize({
       apple: {
         clientId: 'com.goldpulselive.live',
@@ -517,6 +650,7 @@ async function ensureSocialLoginInit(): Promise<any> {
       },
       google: {
         iOSClientId: '575629263620-67vi74b6gnoscftmbpl6m8vi3bhjc2ou.apps.googleusercontent.com',
+        ...(webClientId ? { webClientId } : {}),
       },
     });
     socialInitDone = true;

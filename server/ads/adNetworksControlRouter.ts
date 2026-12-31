@@ -1,9 +1,11 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import express, { type Request, type Response, type RequestHandler, type Router } from 'express';
 
-export type AdNetworkProviderId = 'admob' | 'meta' | 'unity';
+export type AdNetworkProviderId = 'admob' | 'meta' | 'unity' | 'liftoff' | 'yandex';
+export type ActiveMobileAdOrchestrator = 'admob' | 'yandex' | 'admob_then_yandex';
 export type AdFormatKey =
   | 'banner'
   | 'native'
@@ -29,6 +31,25 @@ export type AdTelemetryEventType =
   | 'ad_expired'
   | 'duplicate_request_prevented';
 
+export interface PlatformAdMobUnitsConfig {
+  appOpen: string;
+  banner: string;
+  interstitial: string;
+  rewarded: string;
+  rewardedInterstitial: string;
+  native1: string;
+  native2: string;
+  native3: string;
+}
+
+export interface PlatformYandexUnitsConfig {
+  appOpen: string;
+  banner: string;
+  native: string;
+  interstitial: string;
+  rewarded: string;
+}
+
 export interface AdDeliveryFunnelBucket {
   key: string;
   requests: number;
@@ -51,33 +72,76 @@ export interface AdDeliveryFunnelBucket {
 
 export interface AdNetworksControlConfig {
   version: number;
+  activeMobileOrchestrator: ActiveMobileAdOrchestrator;
+  /**
+   * Apple App Review Safe Mode (Guideline 2.5.18 / 4.0 protection):
+   * - When true: disables Cold-Start App Open on iOS and softens full-screen interstitial frequency.
+   * - Flip to false in /admin immediately after Apple approves the release to unlock full Cold-Start App Open in 0s without a new IPA build.
+   */
+  iosReviewSafeMode: boolean;
   networks: {
     admob: {
       enabled: boolean;
       appId: string;
+      androidAppId: string;
+      iosAppId: string;
+      pricingFloorPolicy: 'google_optimized_all_prices';
+      adUnits: {
+        android: PlatformAdMobUnitsConfig;
+        ios: PlatformAdMobUnitsConfig;
+      };
       role: 'primary_mediation_orchestrator';
     };
     meta: {
       enabled: boolean;
       appId: string;
+      iosAppId: string;
       adapterClass: string;
       role: 'bidding_partner';
     };
     unity: {
       enabled: boolean;
       gameId: string;
+      iosGameId: string;
       adapterClass: string;
       placements: {
         banner: string;
         interstitial: string;
         rewarded: string;
+        iosBanner: string;
+        iosInterstitial: string;
+        iosRewarded: string;
       };
       role: 'bidding_partner';
+    };
+    liftoff: {
+      enabled: boolean;
+      appId: string;
+      iosAppId: string;
+      adapterClass: string;
+      /** Golden Rule: Liftoff is NEVER included in Banner mediation (~$0.03 low eCPM protection). */
+      excludeBannerFormat: true;
+      eligibleFormats: readonly ['appOpen', 'interstitial', 'rewarded', 'native'];
+      role: 'bidding_partner';
+    };
+    yandex: {
+      enabled: boolean;
+      ownershipVerified: boolean;
+      ssvSupported: false;
+      allowUnverifiedTokenRewards: false;
+      appId: string;
+      iosAppId: string;
+      publisherClientId: string;
+      sdkClass: string;
+      adUnits: PlatformYandexUnitsConfig;
+      iosAdUnits: PlatformYandexUnitsConfig;
+      role: 'alternative_easy_monetization_orchestrator';
     };
   };
   formats: Record<AdFormatKey, boolean>;
   placements: {
     homeBanner: boolean;
+    stickyBottomBanner: boolean;
     articleInlineNative: boolean;
     communityFeedNative: boolean;
     goldDirectionRewarded: boolean;
@@ -106,6 +170,7 @@ export interface AdProviderTelemetrySummary {
   fillRatePct: number;
   matchRatePct: number;
   avgLatencyMs: number;
+  estimatedIlrdRevenueUsd: number;
   testEventsCount: number;
 }
 
@@ -119,7 +184,53 @@ export interface AdConfigAuditEntry {
   createdAt: string;
 }
 
-const VALID_PROVIDERS = new Set<AdNetworkProviderId>(['admob', 'meta', 'unity']);
+/**
+ * STRICT ISOLATION GUARD:
+ * Forbidden App/Unit/Placement IDs belonging to sibling app `day.goldprice.app` (`D:\GoldPulse`).
+ * Any occurrence in legacy DB rows or incoming patches is stripped immediately so `com.goldpulselive.live`
+ * never cross-contaminates ad traffic with `day.goldprice.app`.
+ */
+const FORBIDDEN_SIBLING_IDS = new Set<string>([
+  'ca-app-pub-6585513721433011~7012547085',
+  'ca-app-pub-6585513721433011/4256792741',
+  'ca-app-pub-6585513721433011/8196037759',
+  'ca-app-pub-6585513721433011/9820110619',
+  'ca-app-pub-6585513721433011/1030420643',
+  'ca-app-pub-6585513721433011/9448449216',
+  'ca-app-pub-6585513721433011/7621322680',
+  '800486893',
+  '1630463071663285',
+  '6b2bd1a594ad7c1e99d40369',
+  '20572516',
+  'R-M-20572516-1',
+  'R-M-20572516-2',
+  'R-M-20572516-3',
+  'R-M-20572516-4',
+  'R-M-20572516-5',
+]);
+
+export function sanitizeIsolatedIdentifier(raw: unknown, fallback = ''): string {
+  const val = String(raw ?? '').trim();
+  if (!val) return fallback;
+  if (FORBIDDEN_SIBLING_IDS.has(val)) return fallback;
+  if (val.startsWith('1630463071663285_') || val.startsWith('R-M-20572516-')) {
+    return fallback;
+  }
+  return val.slice(0, 96);
+}
+
+const VALID_PROVIDERS = new Set<AdNetworkProviderId>(['admob', 'meta', 'unity', 'liftoff', 'yandex']);
+export const YANDEX_DEMO_REWARDED_UNIT_ID = 'demo-rewarded-yandex';
+
+export function isKnownTestOrDemoAdUnit(adUnitId?: string | null): boolean {
+  if (!adUnitId) return false;
+  const clean = String(adUnitId).trim().toLowerCase();
+  if (!clean) return false;
+  if (clean.startsWith('demo-') && clean.endsWith('-yandex')) return true;
+  if (clean.startsWith('ca-app-pub-3940256099942544/')) return true;
+  return false;
+}
+
 const VALID_FORMATS = new Set<string>([
   'banner',
   'medium_rectangle',
@@ -134,6 +245,7 @@ const VALID_FORMATS = new Set<string>([
   'appOpen',
   'sdk_init',
 ]);
+
 const VALID_EVENT_TYPES = new Set<AdTelemetryEventType>([
   'request',
   'fill',
@@ -157,7 +269,6 @@ function scrubSafeDiagnosticText(raw: unknown, maxLen = 120): string | null {
   if (raw == null) return null;
   const text = String(raw)
     .replace(/[\r\n\t]+/g, ' ')
-    // Strip any accidental email, bearer token, or UUID-like GAID strings so diagnostics stay 100% PII-free
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[redacted_email]')
     .replace(/\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/g, '[redacted_id]')
     .trim();
@@ -168,52 +279,119 @@ function scrubSafeDiagnosticText(raw: unknown, maxLen = 120): string | null {
 export function createDefaultAdNetworksControlConfig(): AdNetworksControlConfig {
   const nowIso = new Date().toISOString();
   return {
-    version: 2,
+    version: 3,
+    activeMobileOrchestrator: 'admob_then_yandex',
+    iosReviewSafeMode: true,
     networks: {
       admob: {
         enabled: true,
         appId: 'ca-app-pub-6585513721433011~3864588659',
+        androidAppId: 'ca-app-pub-6585513721433011~3864588659',
+        iosAppId: 'ca-app-pub-6585513721433011~7246182469',
+        pricingFloorPolicy: 'google_optimized_all_prices',
+        adUnits: {
+          android: {
+            appOpen: 'ca-app-pub-6585513721433011/7240295688',
+            banner: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_ANDROID_BANNER_UNIT_ID, ''),
+            interstitial: 'ca-app-pub-6585513721433011/3301050679',
+            rewarded: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_ANDROID_REWARDED_UNIT_ID, ''),
+            rewardedInterstitial: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_ANDROID_REWARDED_INTER_UNIT_ID, ''),
+            native1: 'ca-app-pub-6585513721433011/6717551502',
+            native2: 'ca-app-pub-6585513721433011/1465224828',
+            native3: 'ca-app-pub-6585513721433011/6525979814',
+          },
+          ios: {
+            appOpen: 'ca-app-pub-6585513721433011/1087968223',
+            banner: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_IOS_BANNER_UNIT_ID, ''),
+            interstitial: 'ca-app-pub-6585513721433011/4014202820',
+            rewarded: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_IOS_REWARDED_UNIT_ID, ''),
+            rewardedInterstitial: sanitizeIsolatedIdentifier(process.env.GPL_ADMOB_IOS_REWARDED_INTER_UNIT_ID, ''),
+            native1: 'ca-app-pub-6585513721433011/5464472133',
+            native2: 'ca-app-pub-6585513721433011/9074957819',
+            native3: 'ca-app-pub-6585513721433011/2838308795',
+          },
+        },
         role: 'primary_mediation_orchestrator',
       },
       meta: {
-        enabled: false,
-        appId: '1630463071663285',
+        enabled: true,
+        appId: sanitizeIsolatedIdentifier(process.env.GPL_META_ANDROID_APP_ID, ''),
+        iosAppId: sanitizeIsolatedIdentifier(process.env.GPL_META_IOS_APP_ID, ''),
         adapterClass: 'com.google.ads.mediation.facebook.FacebookMediationAdapter',
         role: 'bidding_partner',
       },
       unity: {
-        enabled: false,
-        gameId: '800486893',
+        enabled: true,
+        gameId: sanitizeIsolatedIdentifier(process.env.GPL_UNITY_ANDROID_GAME_ID, ''),
+        iosGameId: sanitizeIsolatedIdentifier(process.env.GPL_UNITY_IOS_GAME_ID, ''),
         adapterClass: 'com.google.ads.mediation.unity.UnityMediationAdapter',
         placements: {
-          banner: 'BP_Banner_Android',
-          interstitial: 'BP_Interstitial_Android',
-          rewarded: 'BP_Rewarded_Android',
+          banner: 'GPL_Banner_Android',
+          interstitial: 'GPL_Interstitial_Android',
+          rewarded: 'GPL_Rewarded_Android',
+          iosBanner: 'GPL_Banner_iOS',
+          iosInterstitial: 'GPL_Interstitial_iOS',
+          iosRewarded: 'GPL_Rewarded_iOS',
         },
         role: 'bidding_partner',
       },
+      liftoff: {
+        enabled: true,
+        appId: sanitizeIsolatedIdentifier(process.env.GPL_LIFTOFF_ANDROID_APP_ID, ''),
+        iosAppId: sanitizeIsolatedIdentifier(process.env.GPL_LIFTOFF_IOS_APP_ID, ''),
+        adapterClass: 'com.google.ads.mediation.vungle.VungleMediationAdapter',
+        excludeBannerFormat: true,
+        eligibleFormats: ['appOpen', 'interstitial', 'rewarded', 'native'],
+        role: 'bidding_partner',
+      },
+      yandex: {
+        enabled: true,
+        ownershipVerified: false,
+        ssvSupported: false,
+        allowUnverifiedTokenRewards: false,
+        appId: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_APP_ID, ''),
+        iosAppId: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_APP_ID, ''),
+        publisherClientId: '336729685',
+        sdkClass: 'com.yandex.mobile.ads.common.YandexAds',
+        adUnits: {
+          appOpen: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_APPOPEN_UNIT_ID, ''),
+          banner: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_BANNER_UNIT_ID, ''),
+          native: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_NATIVE_UNIT_ID, ''),
+          interstitial: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_INTERSTITIAL_UNIT_ID, ''),
+          rewarded: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_ANDROID_REWARDED_UNIT_ID, ''),
+        },
+        iosAdUnits: {
+          appOpen: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_APPOPEN_UNIT_ID, ''),
+          banner: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_BANNER_UNIT_ID, ''),
+          native: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_NATIVE_UNIT_ID, ''),
+          interstitial: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_INTERSTITIAL_UNIT_ID, ''),
+          rewarded: sanitizeIsolatedIdentifier(process.env.GPL_YANDEX_IOS_REWARDED_UNIT_ID, ''),
+        },
+        role: 'alternative_easy_monetization_orchestrator',
+      },
     },
     formats: {
-      banner: false,
+      banner: true,
       native: true,
       interstitial: true,
-      rewarded: false,
-      rewardedInterstitial: false,
+      rewarded: true,
+      rewardedInterstitial: true,
       appOpen: true,
     },
     placements: {
-      homeBanner: false,
+      homeBanner: true,
+      stickyBottomBanner: true,
       articleInlineNative: true,
       communityFeedNative: false,
-      goldDirectionRewarded: false,
+      goldDirectionRewarded: true,
       naturalTransitionInterstitial: true,
       coldWarmAppOpen: true,
     },
     frequencyCaps: {
       interstitialCooldownSec: 60,
-      interstitialMaxPerSession: 10,
-      appOpenCooldownSec: 60,
-      rewardedGraceSec: 45,
+      interstitialMaxPerSession: 8,
+      appOpenCooldownSec: 240,
+      rewardedGraceSec: 90,
     },
     premiumAdSuppressionEnabled: true,
     updatedAt: nowIso,
@@ -225,6 +403,35 @@ function clampInt(val: unknown, fallback: number, min: number, max: number): num
   const n = Number(val);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function sanitizePlatformAdMobUnits(
+  raw: Record<string, any> | undefined,
+  def: PlatformAdMobUnitsConfig
+): PlatformAdMobUnitsConfig {
+  return {
+    appOpen: sanitizeIsolatedIdentifier(raw?.appOpen, def.appOpen),
+    banner: sanitizeIsolatedIdentifier(raw?.banner, def.banner),
+    interstitial: sanitizeIsolatedIdentifier(raw?.interstitial, def.interstitial),
+    rewarded: sanitizeIsolatedIdentifier(raw?.rewarded, def.rewarded),
+    rewardedInterstitial: sanitizeIsolatedIdentifier(raw?.rewardedInterstitial, def.rewardedInterstitial),
+    native1: sanitizeIsolatedIdentifier(raw?.native1, def.native1),
+    native2: sanitizeIsolatedIdentifier(raw?.native2, def.native2),
+    native3: sanitizeIsolatedIdentifier(raw?.native3, def.native3),
+  };
+}
+
+function sanitizePlatformYandexUnits(
+  raw: Record<string, any> | undefined,
+  def: PlatformYandexUnitsConfig
+): PlatformYandexUnitsConfig {
+  return {
+    appOpen: sanitizeIsolatedIdentifier(raw?.appOpen, def.appOpen),
+    banner: sanitizeIsolatedIdentifier(raw?.banner, def.banner),
+    native: sanitizeIsolatedIdentifier(raw?.native, def.native),
+    interstitial: sanitizeIsolatedIdentifier(raw?.interstitial, def.interstitial),
+    rewarded: sanitizeIsolatedIdentifier(raw?.rewarded, def.rewarded),
+  };
 }
 
 function resolveDefaultAdsControlDbPath(): string {
@@ -284,6 +491,8 @@ export class AdNetworksControlStore {
         safe_message TEXT,
         request_to_response_ms INTEGER,
         load_to_show_ms INTEGER,
+        revenue_usd REAL NOT NULL DEFAULT 0,
+        network_partner TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL
       );
 
@@ -310,6 +519,12 @@ export class AdNetworksControlStore {
     if (!colNames.has('load_to_show_ms')) {
       this.db.exec('ALTER TABLE ad_telemetry_events ADD COLUMN load_to_show_ms INTEGER;');
     }
+    if (!colNames.has('revenue_usd')) {
+      this.db.exec('ALTER TABLE ad_telemetry_events ADD COLUMN revenue_usd REAL NOT NULL DEFAULT 0;');
+    }
+    if (!colNames.has('network_partner')) {
+      this.db.exec("ALTER TABLE ad_telemetry_events ADD COLUMN network_partner TEXT NOT NULL DEFAULT '';");
+    }
     this.db.exec(`
       CREATE INDEX IF NOT EXISTS idx_ad_telemetry_format_event_created
         ON ad_telemetry_events (format, event_type, is_test, created_at);
@@ -334,27 +549,126 @@ export class AdNetworksControlStore {
     if (!row?.config_json) return def;
     try {
       const parsed = JSON.parse(row.config_json);
-      // Strip any legacy Start.io property from older persisted config_json without deleting historical DB rows
-      const { startio: _legacyStartIo, ...restNetworks } = (parsed?.networks || {}) as Record<string, any>;
-      void _legacyStartIo;
+      const isLegacyV2Row = Number(parsed?.version || 0) < 3;
+      const rawOrchestrator = String(
+        parsed?.activeMobileOrchestrator || (isLegacyV2Row ? 'admob_then_yandex' : 'admob_then_yandex')
+      )
+        .trim()
+        .toLowerCase();
+      const activeMobileOrchestrator: ActiveMobileAdOrchestrator =
+        rawOrchestrator === 'yandex'
+          ? 'yandex'
+          : rawOrchestrator === 'admob'
+            ? 'admob'
+            : 'admob_then_yandex';
+
+      const iosReviewSafeMode =
+        typeof parsed?.iosReviewSafeMode === 'boolean' ? parsed.iosReviewSafeMode : true;
+
       return {
         ...def,
         ...parsed,
+        version: Math.max(3, Number(parsed?.version || 3)),
+        activeMobileOrchestrator,
+        iosReviewSafeMode,
         networks: {
-          ...restNetworks,
-          admob: { ...def.networks.admob, ...(parsed?.networks?.admob || {}) },
-          meta: { ...def.networks.meta, ...(parsed?.networks?.meta || {}) },
+          admob: {
+            ...def.networks.admob,
+            ...(parsed?.networks?.admob || {}),
+            appId: 'ca-app-pub-6585513721433011~3864588659',
+            androidAppId: 'ca-app-pub-6585513721433011~3864588659',
+            iosAppId: 'ca-app-pub-6585513721433011~7246182469',
+            pricingFloorPolicy: 'google_optimized_all_prices',
+            adUnits: {
+              android: sanitizePlatformAdMobUnits(
+                parsed?.networks?.admob?.adUnits?.android,
+                def.networks.admob.adUnits.android
+              ),
+              ios: sanitizePlatformAdMobUnits(
+                parsed?.networks?.admob?.adUnits?.ios,
+                def.networks.admob.adUnits.ios
+              ),
+            },
+          },
+          meta: {
+            ...def.networks.meta,
+            ...(parsed?.networks?.meta || {}),
+            enabled: isLegacyV2Row ? true : Boolean(parsed?.networks?.meta?.enabled ?? true),
+            appId: sanitizeIsolatedIdentifier(parsed?.networks?.meta?.appId, def.networks.meta.appId),
+            iosAppId: sanitizeIsolatedIdentifier(parsed?.networks?.meta?.iosAppId, def.networks.meta.iosAppId),
+          },
           unity: {
             ...def.networks.unity,
             ...(parsed?.networks?.unity || {}),
+            enabled: isLegacyV2Row ? true : Boolean(parsed?.networks?.unity?.enabled ?? true),
+            gameId: sanitizeIsolatedIdentifier(parsed?.networks?.unity?.gameId, def.networks.unity.gameId),
+            iosGameId: sanitizeIsolatedIdentifier(parsed?.networks?.unity?.iosGameId, def.networks.unity.iosGameId),
             placements: {
-              ...def.networks.unity.placements,
-              ...(parsed?.networks?.unity?.placements || {}),
+              banner: sanitizeIsolatedIdentifier(
+                parsed?.networks?.unity?.placements?.banner === 'BP_Banner_Android'
+                  ? 'GPL_Banner_Android'
+                  : parsed?.networks?.unity?.placements?.banner,
+                def.networks.unity.placements.banner
+              ),
+              interstitial: sanitizeIsolatedIdentifier(
+                parsed?.networks?.unity?.placements?.interstitial === 'BP_Interstitial_Android'
+                  ? 'GPL_Interstitial_Android'
+                  : parsed?.networks?.unity?.placements?.interstitial,
+                def.networks.unity.placements.interstitial
+              ),
+              rewarded: sanitizeIsolatedIdentifier(
+                parsed?.networks?.unity?.placements?.rewarded === 'BP_Rewarded_Android'
+                  ? 'GPL_Rewarded_Android'
+                  : parsed?.networks?.unity?.placements?.rewarded,
+                def.networks.unity.placements.rewarded
+              ),
+              iosBanner: sanitizeIsolatedIdentifier(
+                parsed?.networks?.unity?.placements?.iosBanner,
+                def.networks.unity.placements.iosBanner
+              ),
+              iosInterstitial: sanitizeIsolatedIdentifier(
+                parsed?.networks?.unity?.placements?.iosInterstitial,
+                def.networks.unity.placements.iosInterstitial
+              ),
+              iosRewarded: sanitizeIsolatedIdentifier(
+                parsed?.networks?.unity?.placements?.iosRewarded,
+                def.networks.unity.placements.iosRewarded
+              ),
             },
           },
+          liftoff: {
+            ...def.networks.liftoff,
+            ...(parsed?.networks?.liftoff || {}),
+            enabled: Boolean(parsed?.networks?.liftoff?.enabled ?? true),
+            appId: sanitizeIsolatedIdentifier(parsed?.networks?.liftoff?.appId, def.networks.liftoff.appId),
+            iosAppId: sanitizeIsolatedIdentifier(parsed?.networks?.liftoff?.iosAppId, def.networks.liftoff.iosAppId),
+            excludeBannerFormat: true,
+            eligibleFormats: ['appOpen', 'interstitial', 'rewarded', 'native'],
+          },
+          yandex: {
+            ...def.networks.yandex,
+            ...(parsed?.networks?.yandex || {}),
+            enabled: Boolean(parsed?.networks?.yandex?.enabled ?? true),
+            ssvSupported: false,
+            allowUnverifiedTokenRewards: false,
+            appId: sanitizeIsolatedIdentifier(parsed?.networks?.yandex?.appId, def.networks.yandex.appId),
+            iosAppId: sanitizeIsolatedIdentifier(parsed?.networks?.yandex?.iosAppId, def.networks.yandex.iosAppId),
+            adUnits: sanitizePlatformYandexUnits(
+              parsed?.networks?.yandex?.adUnits,
+              def.networks.yandex.adUnits
+            ),
+            iosAdUnits: sanitizePlatformYandexUnits(
+              parsed?.networks?.yandex?.iosAdUnits,
+              def.networks.yandex.iosAdUnits
+            ),
+          },
         },
-        formats: { ...def.formats, ...(parsed?.formats || {}) },
-        placements: { ...def.placements, ...(parsed?.placements || {}) },
+        formats: isLegacyV2Row
+          ? { ...def.formats }
+          : { ...def.formats, ...(parsed?.formats || {}) },
+        placements: isLegacyV2Row
+          ? { ...def.placements }
+          : { ...def.placements, ...(parsed?.placements || {}), communityFeedNative: false },
         frequencyCaps: { ...def.frequencyCaps, ...(parsed?.frequencyCaps || {}) },
       };
     } catch {
@@ -370,15 +684,59 @@ export class AdNetworksControlStore {
     const before = this.getConfig();
     const nowIso = new Date().toISOString();
 
+    const requestedOrchestrator = String(
+      patch?.activeMobileOrchestrator ?? before.activeMobileOrchestrator ?? 'admob_then_yandex'
+    )
+      .trim()
+      .toLowerCase();
+    const nextOrchestrator: ActiveMobileAdOrchestrator =
+      requestedOrchestrator === 'yandex'
+        ? 'yandex'
+        : requestedOrchestrator === 'admob'
+          ? 'admob'
+          : 'admob_then_yandex';
+
+    const nextAdMobEnabled =
+      typeof patch?.networks?.admob?.enabled === 'boolean'
+        ? patch.networks.admob.enabled
+        : nextOrchestrator === 'admob_then_yandex' || nextOrchestrator === 'admob'
+          ? true
+          : before.networks.admob.enabled;
+
+    const nextYandexEnabled =
+      typeof patch?.networks?.yandex?.enabled === 'boolean'
+        ? patch.networks.yandex.enabled
+        : nextOrchestrator === 'yandex' || nextOrchestrator === 'admob_then_yandex'
+          ? true
+          : before.networks.yandex.enabled;
+
+    const nextIosReviewSafeMode =
+      typeof patch?.iosReviewSafeMode === 'boolean'
+        ? patch.iosReviewSafeMode
+        : before.iosReviewSafeMode;
+
     const next: AdNetworksControlConfig = {
-      version: (before.version || 1) + 1,
+      version: Math.max(3, (before.version || 3) + 1),
+      activeMobileOrchestrator: nextOrchestrator,
+      iosReviewSafeMode: nextIosReviewSafeMode,
       networks: {
         admob: {
           ...before.networks.admob,
-          enabled:
-            typeof patch?.networks?.admob?.enabled === 'boolean'
-              ? patch.networks.admob.enabled
-              : before.networks.admob.enabled,
+          enabled: nextAdMobEnabled,
+          appId: 'ca-app-pub-6585513721433011~3864588659',
+          androidAppId: 'ca-app-pub-6585513721433011~3864588659',
+          iosAppId: 'ca-app-pub-6585513721433011~7246182469',
+          pricingFloorPolicy: 'google_optimized_all_prices',
+          adUnits: {
+            android: sanitizePlatformAdMobUnits(
+              patch?.networks?.admob?.adUnits?.android,
+              before.networks.admob.adUnits.android
+            ),
+            ios: sanitizePlatformAdMobUnits(
+              patch?.networks?.admob?.adUnits?.ios,
+              before.networks.admob.adUnits.ios
+            ),
+          },
         },
         meta: {
           ...before.networks.meta,
@@ -386,6 +744,14 @@ export class AdNetworksControlStore {
             typeof patch?.networks?.meta?.enabled === 'boolean'
               ? patch.networks.meta.enabled
               : before.networks.meta.enabled,
+          appId:
+            patch?.networks?.meta?.appId !== undefined
+              ? sanitizeIsolatedIdentifier(patch.networks.meta.appId, '')
+              : before.networks.meta.appId,
+          iosAppId:
+            patch?.networks?.meta?.iosAppId !== undefined
+              ? sanitizeIsolatedIdentifier(patch.networks.meta.iosAppId, '')
+              : before.networks.meta.iosAppId,
         },
         unity: {
           ...before.networks.unity,
@@ -393,6 +759,84 @@ export class AdNetworksControlStore {
             typeof patch?.networks?.unity?.enabled === 'boolean'
               ? patch.networks.unity.enabled
               : before.networks.unity.enabled,
+          gameId:
+            patch?.networks?.unity?.gameId !== undefined
+              ? sanitizeIsolatedIdentifier(patch.networks.unity.gameId, '')
+              : before.networks.unity.gameId,
+          iosGameId:
+            patch?.networks?.unity?.iosGameId !== undefined
+              ? sanitizeIsolatedIdentifier(patch.networks.unity.iosGameId, '')
+              : before.networks.unity.iosGameId,
+          placements: {
+            banner:
+              patch?.networks?.unity?.placements?.banner !== undefined
+                ? sanitizeIsolatedIdentifier(patch.networks.unity.placements.banner, 'GPL_Banner_Android')
+                : before.networks.unity.placements.banner,
+            interstitial:
+              patch?.networks?.unity?.placements?.interstitial !== undefined
+                ? sanitizeIsolatedIdentifier(patch.networks.unity.placements.interstitial, 'GPL_Interstitial_Android')
+                : before.networks.unity.placements.interstitial,
+            rewarded:
+              patch?.networks?.unity?.placements?.rewarded !== undefined
+                ? sanitizeIsolatedIdentifier(patch.networks.unity.placements.rewarded, 'GPL_Rewarded_Android')
+                : before.networks.unity.placements.rewarded,
+            iosBanner:
+              patch?.networks?.unity?.placements?.iosBanner !== undefined
+                ? sanitizeIsolatedIdentifier(patch.networks.unity.placements.iosBanner, 'GPL_Banner_iOS')
+                : before.networks.unity.placements.iosBanner,
+            iosInterstitial:
+              patch?.networks?.unity?.placements?.iosInterstitial !== undefined
+                ? sanitizeIsolatedIdentifier(patch.networks.unity.placements.iosInterstitial, 'GPL_Interstitial_iOS')
+                : before.networks.unity.placements.iosInterstitial,
+            iosRewarded:
+              patch?.networks?.unity?.placements?.iosRewarded !== undefined
+                ? sanitizeIsolatedIdentifier(patch.networks.unity.placements.iosRewarded, 'GPL_Rewarded_iOS')
+                : before.networks.unity.placements.iosRewarded,
+          },
+        },
+        liftoff: {
+          ...before.networks.liftoff,
+          enabled:
+            typeof patch?.networks?.liftoff?.enabled === 'boolean'
+              ? patch.networks.liftoff.enabled
+              : before.networks.liftoff.enabled,
+          appId:
+            patch?.networks?.liftoff?.appId !== undefined
+              ? sanitizeIsolatedIdentifier(patch.networks.liftoff.appId, '')
+              : before.networks.liftoff.appId,
+          iosAppId:
+            patch?.networks?.liftoff?.iosAppId !== undefined
+              ? sanitizeIsolatedIdentifier(patch.networks.liftoff.iosAppId, '')
+              : before.networks.liftoff.iosAppId,
+          // Golden Rule invariant: Liftoff NEVER mediates Banner
+          excludeBannerFormat: true,
+          eligibleFormats: ['appOpen', 'interstitial', 'rewarded', 'native'],
+        },
+        yandex: {
+          ...before.networks.yandex,
+          enabled: nextYandexEnabled,
+          ownershipVerified:
+            typeof patch?.networks?.yandex?.ownershipVerified === 'boolean'
+              ? patch.networks.yandex.ownershipVerified
+              : before.networks.yandex.ownershipVerified,
+          ssvSupported: false,
+          allowUnverifiedTokenRewards: false,
+          appId:
+            patch?.networks?.yandex?.appId !== undefined
+              ? sanitizeIsolatedIdentifier(patch.networks.yandex.appId, '')
+              : before.networks.yandex.appId,
+          iosAppId:
+            patch?.networks?.yandex?.iosAppId !== undefined
+              ? sanitizeIsolatedIdentifier(patch.networks.yandex.iosAppId, '')
+              : before.networks.yandex.iosAppId,
+          adUnits:
+            patch?.networks?.yandex?.adUnits !== undefined
+              ? sanitizePlatformYandexUnits(patch.networks.yandex.adUnits, before.networks.yandex.adUnits)
+              : before.networks.yandex.adUnits,
+          iosAdUnits:
+            patch?.networks?.yandex?.iosAdUnits !== undefined
+              ? sanitizePlatformYandexUnits(patch.networks.yandex.iosAdUnits, before.networks.yandex.iosAdUnits)
+              : before.networks.yandex.iosAdUnits,
         },
       },
       formats: {
@@ -420,14 +864,15 @@ export class AdNetworksControlStore {
           typeof patch?.placements?.homeBanner === 'boolean'
             ? patch.placements.homeBanner
             : before.placements.homeBanner,
+        stickyBottomBanner:
+          typeof patch?.placements?.stickyBottomBanner === 'boolean'
+            ? patch.placements.stickyBottomBanner
+            : before.placements.stickyBottomBanner,
         articleInlineNative:
           typeof patch?.placements?.articleInlineNative === 'boolean'
             ? patch.placements.articleInlineNative
             : before.placements.articleInlineNative,
-        communityFeedNative:
-          typeof patch?.placements?.communityFeedNative === 'boolean'
-            ? patch.placements.communityFeedNative
-            : before.placements.communityFeedNative,
+        communityFeedNative: false,
         goldDirectionRewarded:
           typeof patch?.placements?.goldDirectionRewarded === 'boolean'
             ? patch.placements.goldDirectionRewarded
@@ -528,6 +973,8 @@ export class AdNetworksControlStore {
     latencyMs?: number;
     requestToResponseMs?: number | null;
     loadToShowMs?: number | null;
+    revenueUsd?: number | null;
+    networkPartner?: string | null;
     isTest?: boolean;
     platform?: string;
     adUnitId?: string;
@@ -546,12 +993,28 @@ export class AdNetworksControlStore {
       input.loadToShowMs != null && Number.isFinite(Number(input.loadToShowMs))
         ? clampInt(input.loadToShowMs, 0, 0, 14_400_000)
         : null;
-    const isTestInt = input.isTest ? 1 : 0;
     const platform = String(input.platform || 'android').slice(0, 24);
     const rawAdUnit = String(input.adUnitId || '').trim().slice(0, 64);
     const rawPlacement = String(input.placement || '').trim().slice(0, 64);
     const effectiveAdUnit =
-      rawAdUnit || (rawPlacement.startsWith('ca-app-pub-') ? rawPlacement : '');
+      rawAdUnit ||
+      (rawPlacement.startsWith('ca-app-pub-') || rawPlacement.startsWith('R-M-') || rawPlacement.startsWith('demo-')
+        ? rawPlacement
+        : '');
+    const cfg = this.getConfig();
+    const unverifiedYandex =
+      input.provider === 'yandex' && !cfg.networks.yandex.ownershipVerified;
+    const effectiveIsTest =
+      Boolean(input.isTest) || isKnownTestOrDemoAdUnit(effectiveAdUnit) || unverifiedYandex;
+    const isTestInt = effectiveIsTest ? 1 : 0;
+    const isImpressionEvent =
+      input.eventType === 'impression' || input.eventType === 'ad_impression_recorded';
+    const rawRev = Number(input.revenueUsd ?? 0);
+    const safeRevenueUsd =
+      !effectiveIsTest && isImpressionEvent && Number.isFinite(rawRev) && rawRev > 0 && rawRev <= 50
+        ? Number(rawRev.toFixed(6))
+        : 0;
+    const networkPartner = String(input.networkPartner || '').trim().slice(0, 48);
     const appVersion = String(input.appVersion || '').trim().slice(0, 32);
     const errorCode = input.errorCode != null ? String(input.errorCode).slice(0, 64) : null;
     const safeMessage = scrubSafeDiagnosticText(input.safeMessage, 120);
@@ -560,8 +1023,9 @@ export class AdNetworksControlStore {
       .prepare(
         `INSERT INTO ad_telemetry_events
           (provider, format, event_type, latency_ms, is_test, platform, placement, error_code,
-           ad_unit_id, app_version, safe_message, request_to_response_ms, load_to_show_ms, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+           ad_unit_id, app_version, safe_message, request_to_response_ms, load_to_show_ms,
+           revenue_usd, network_partner, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         input.provider,
@@ -577,6 +1041,8 @@ export class AdNetworksControlStore {
         safeMessage,
         reqToResp,
         loadToShow,
+        safeRevenueUsd,
+        networkPartner,
         nowIso
       );
   }
@@ -592,7 +1058,8 @@ export class AdNetworksControlStore {
 
     const rows = this.db
       .prepare(
-        `SELECT provider, event_type, error_code, is_test, COUNT(*) as cnt, AVG(latency_ms) as avg_lat
+        `SELECT provider, event_type, error_code, is_test, COUNT(*) as cnt, AVG(latency_ms) as avg_lat,
+                COALESCE(SUM(revenue_usd), 0) as sum_rev
          FROM ad_telemetry_events
          WHERE created_at >= ?
          GROUP BY provider, event_type, error_code, is_test`
@@ -604,6 +1071,7 @@ export class AdNetworksControlStore {
       is_test: number;
       cnt: number;
       avg_lat: number;
+      sum_rev: number;
     }>;
 
     const makeEmpty = (provider: AdNetworkProviderId): AdProviderTelemetrySummary => ({
@@ -617,6 +1085,7 @@ export class AdNetworksControlStore {
       fillRatePct: 0,
       matchRatePct: 0,
       avgLatencyMs: 0,
+      estimatedIlrdRevenueUsd: 0,
       testEventsCount: 0,
     });
 
@@ -624,11 +1093,15 @@ export class AdNetworksControlStore {
       admob: makeEmpty('admob'),
       meta: makeEmpty('meta'),
       unity: makeEmpty('unity'),
+      liftoff: makeEmpty('liftoff'),
+      yandex: makeEmpty('yandex'),
     };
     const latWeighted: Record<AdNetworkProviderId, { sum: number; count: number }> = {
       admob: { sum: 0, count: 0 },
       meta: { sum: 0, count: 0 },
       unity: { sum: 0, count: 0 },
+      liftoff: { sum: 0, count: 0 },
+      yandex: { sum: 0, count: 0 },
     };
     let testEventsTotal = 0;
 
@@ -646,10 +1119,16 @@ export class AdNetworksControlStore {
         summary[p].fills += r.cnt;
       } else if (r.event_type === 'impression' || r.event_type === 'ad_impression_recorded') {
         summary[p].impressions += r.cnt;
+        if (Number.isFinite(r.sum_rev) && r.sum_rev > 0) {
+          summary[p].estimatedIlrdRevenueUsd = Number(
+            (summary[p].estimatedIlrdRevenueUsd + r.sum_rev).toFixed(6)
+          );
+        }
       } else if (r.event_type === 'no_fill') {
         summary[p].noFills += r.cnt;
       } else if (r.event_type === 'ad_load_failed') {
-        if (String(r.error_code || '') === '3') {
+        const errCodeStr = String(r.error_code || '').toUpperCase();
+        if (errCodeStr === '3' || errCodeStr === '4' || errCodeStr.includes('NO_FILL')) {
           summary[p].noFills += r.cnt;
         } else {
           summary[p].errors += r.cnt;
@@ -673,7 +1152,7 @@ export class AdNetworksControlStore {
       }
     }
 
-    for (const p of ['admob', 'meta', 'unity'] as AdNetworkProviderId[]) {
+    for (const p of ['admob', 'meta', 'unity', 'liftoff', 'yandex'] as AdNetworkProviderId[]) {
       const s = summary[p];
       const denom = Math.max(s.requests, s.fills + s.noFills + s.errors);
       s.fillRatePct = denom > 0 ? Number(((s.fills / denom) * 100).toFixed(2)) : 0;
@@ -687,7 +1166,7 @@ export class AdNetworksControlStore {
       productionByProvider: summary,
       testEventsTotal,
       revenueDisclaimer:
-        'Telemetry tracks real non-PII SDK mediation events only (test events strictly excluded). Authoritative financial eCPM and revenue are reported directly in AdMob, Meta Audience Network, and Unity Ads publisher consoles.',
+        'Telemetry tracks real non-PII SDK mediation events only (test events strictly excluded). Authoritative financial eCPM and revenue are reported directly in AdMob, Liftoff Monetize, Unity Ads, Meta Audience Network, and Yandex publisher consoles.',
     };
   }
 
@@ -764,6 +1243,8 @@ export class AdNetworksControlStore {
       admob: makeAcc('admob'),
       meta: makeAcc('meta'),
       unity: makeAcc('unity'),
+      liftoff: makeAcc('liftoff'),
+      yandex: makeAcc('yandex'),
     };
     const errorCounts = new Map<string, number>();
     let testEventsExcluded = 0;
@@ -779,7 +1260,7 @@ export class AdNetworksControlStore {
       else if (ev === 'ad_dismissed') acc.dismissed += c;
       else if (ev === 'ad_load_failed' || ev === 'no_fill' || ev === 'error') {
         acc.loadFailed += c;
-        if (ev === 'no_fill' || String(r.error_code || '') === '3') {
+        if (ev === 'no_fill' || String(r.error_code || '') === '3' || String(r.error_code || '') === '4') {
           acc.noFills += c;
         }
       } else if (ev === 'ad_show_failed') acc.showFailed += c;
@@ -845,7 +1326,10 @@ export class AdNetworksControlStore {
       applyRow(byFormat[fmtKey], r);
 
       const unitKey =
-        r.ad_unit_id || (r.placement?.startsWith('ca-app-pub-') ? r.placement : '');
+        r.ad_unit_id ||
+        (r.placement?.startsWith('ca-app-pub-') || r.placement?.startsWith('R-M-')
+          ? r.placement
+          : '');
       if (unitKey) {
         if (!byAdUnit[unitKey]) byAdUnit[unitKey] = makeAcc(unitKey);
         applyRow(byAdUnit[unitKey], r);
@@ -875,6 +1359,7 @@ export class AdNetworksControlStore {
         case '2':
           return 'ERROR_CODE_NETWORK_ERROR';
         case '3':
+        case '4':
           return 'ERROR_CODE_NO_FILL';
         case '-1':
           return 'LOAD_TIMEOUT_15S';
@@ -898,6 +1383,8 @@ export class AdNetworksControlStore {
         admob: finalize(byProvider.admob),
         meta: finalize(byProvider.meta),
         unity: finalize(byProvider.unity),
+        liftoff: finalize(byProvider.liftoff),
+        yandex: finalize(byProvider.yandex),
       },
       failureBreakdown: Array.from(errorCounts.entries())
         .sort((a, b) => b[1] - a[1])
@@ -952,17 +1439,35 @@ export function createAdNetworksControlRouter(opts: {
   const store = new AdNetworksControlStore(opts.dbPath);
   const router = express.Router();
 
-  // Simple in-memory IP burst guard for public telemetry ingestion
   const ipHits = new Map<string, { count: number; resetAt: number }>();
 
-  // 1. Public, non-secret runtime ad networks config for Android & Web clients
+  const yandexRewardSecret =
+    process.env.YANDEX_REWARD_HMAC_SECRET ||
+    process.env.ADMOB_SSV_HMAC_SECRET ||
+    process.env.JWT_SECRET ||
+    crypto.createHash('sha256').update(`${process.cwd()}:gpl-yandex-reward-v1`).digest('hex');
+  const yandexRewardMinWatchMs = opts.dbPath ? 200 : 1_500;
+  const yandexSessions = new Map<
+    string,
+    {
+      sessionNonce: string;
+      signature: string;
+      createdAtMs: number;
+      expiresAtMs: number;
+      status: 'issued' | 'consumed';
+    }
+  >();
+
+  // 1. Public, non-secret runtime ad networks config for Android, iOS & Web clients
   router.get('/api/ads/runtime-networks-config', (_req: Request, res: Response) => {
     const cfg = store.getConfig();
-    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     return res.json({
       success: true,
       version: cfg.version,
       updatedAt: cfg.updatedAt,
+      activeMobileOrchestrator: cfg.activeMobileOrchestrator,
+      iosReviewSafeMode: cfg.iosReviewSafeMode,
       networks: cfg.networks,
       formats: cfg.formats,
       placements: cfg.placements,
@@ -980,7 +1485,7 @@ export function createAdNetworksControlRouter(opts: {
       ipHits.set(ip, { count: 1, resetAt: now + 60_000 });
     } else {
       bucket.count += 1;
-      if (bucket.count > 120) {
+      if (bucket.count > 160) {
         return res.status(429).json({ success: false, error: 'Rate limit exceeded' });
       }
     }
@@ -1007,6 +1512,8 @@ export function createAdNetworksControlRouter(opts: {
       latencyMs: body.latencyMs,
       requestToResponseMs: body.requestToResponseMs,
       loadToShowMs: body.loadToShowMs,
+      revenueUsd: body.revenueUsd,
+      networkPartner: body.networkPartner,
       isTest: Boolean(body.isTest),
       platform: body.platform,
       adUnitId: body.adUnitId,
@@ -1018,7 +1525,156 @@ export function createAdNetworksControlRouter(opts: {
     return res.status(201).json({ success: true });
   });
 
-  // 2B. Admin-only Phase G Delivery Funnel Diagnostics (Match Rate vs Show Rate vs Latency vs Failures)
+  // 2A. Single-Use Non-Token Yandex Rewarded Session Issuance & Verification
+  router.post('/api/ads/yandex/reward-session', (req: Request, res: Response) => {
+    const nowMs = Date.now();
+    for (const [k, s] of yandexSessions.entries()) {
+      if (s.expiresAtMs < nowMs - 60_000) yandexSessions.delete(k);
+    }
+    const cfg = store.getConfig();
+    const platform = String(req.body?.platform || 'android').trim().toLowerCase();
+    const configuredRewardedUnit =
+      platform === 'ios'
+        ? cfg.networks.yandex.iosAdUnits.rewarded
+        : cfg.networks.yandex.adUnits.rewarded;
+    const effectiveUnit = configuredRewardedUnit || YANDEX_DEMO_REWARDED_UNIT_ID;
+
+    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown');
+    const sessionNonce = `gpl_yx_${crypto.randomBytes(12).toString('hex')}`;
+    const expiresAtMs = nowMs + 10 * 60_000;
+    const tsSec = Math.floor(nowMs / 1000);
+    const actorHash = crypto.createHash('sha256').update(ip).digest('hex').slice(0, 12);
+    const mac = crypto
+      .createHmac('sha256', yandexRewardSecret)
+      .update(`GPL-YANDEX-RWD-V1:${actorHash}:${sessionNonce}:${tsSec}`)
+      .digest('base64url')
+      .slice(0, 22);
+    const signature = `v1.${actorHash}.${sessionNonce}.${tsSec}.${mac}`;
+    yandexSessions.set(sessionNonce, {
+      sessionNonce,
+      signature,
+      createdAtMs: nowMs,
+      expiresAtMs,
+      status: 'issued',
+    });
+    return res.json({
+      success: true,
+      sessionNonce,
+      signature,
+      adUnitId: effectiveUnit,
+      ssvSupported: false,
+      allowUnverifiedTokenRewards: false,
+      expiresAt: new Date(expiresAtMs).toISOString(),
+    });
+  });
+
+  router.post('/api/ads/yandex/verify-session', (req: Request, res: Response) => {
+    const nowMs = Date.now();
+    const body = req.body || {};
+    const sessionNonce = String(body.sessionNonce || '').trim();
+    const signature = String(body.signature || '').trim();
+    const adUnitId = String(body.adUnitId || '').trim();
+    const adShown = body.adShown === true;
+    const adImpression = body.adImpression === true;
+    const earnedReward = body.earnedReward === true;
+    const requestedPurpose = String(body.purpose || 'single_view_unlock').trim();
+
+    if (requestedPurpose === 'chart_analyst_token') {
+      return res.status(403).json({
+        success: false,
+        unlocked: false,
+        tokenAwarded: false,
+        ssvSupported: false,
+        code: 'YANDEX_SSV_UNSUPPORTED_FOR_TOKENS',
+        error:
+          'لا يدعم Yandex التحقق من طرف الخادم (SSV)، لذلك تُحمى مكافآت توكن تحليل الشارت الحساسة ولا تُمنح من جهة العميل.',
+      });
+    }
+
+    if (!sessionNonce || !signature) {
+      return res.status(400).json({
+        success: false,
+        unlocked: false,
+        tokenAwarded: false,
+        error: 'بيانات جلسة إعلان Yandex مفقودة.',
+      });
+    }
+    if (!adShown || !adImpression || !earnedReward) {
+      return res.status(400).json({
+        success: false,
+        unlocked: false,
+        tokenAwarded: false,
+        error: 'لم تكتمل خطوات عرض ومشاهدة إعلان الفيديو بالكامل.',
+      });
+    }
+
+    const sess = yandexSessions.get(sessionNonce);
+    if (!sess || sess.signature !== signature) {
+      return res.status(404).json({
+        success: false,
+        unlocked: false,
+        tokenAwarded: false,
+        error: 'جلسة المشاهدة غير صالحة أو منتهية.',
+      });
+    }
+    if (sess.status === 'consumed') {
+      return res.status(409).json({
+        success: false,
+        unlocked: false,
+        tokenAwarded: false,
+        alreadyConsumed: true,
+        error: 'تم استهلاك هذه المشاهدة مسبقاً.',
+      });
+    }
+    if (sess.expiresAtMs < nowMs) {
+      yandexSessions.delete(sessionNonce);
+      return res.status(410).json({
+        success: false,
+        unlocked: false,
+        tokenAwarded: false,
+        error: 'انتهت صلاحية جلسة المشاهدة.',
+      });
+    }
+
+    const cfg = store.getConfig();
+    const allowedUnits = new Set(
+      [
+        cfg.networks.yandex.adUnits.rewarded,
+        cfg.networks.yandex.iosAdUnits.rewarded,
+        YANDEX_DEMO_REWARDED_UNIT_ID,
+      ].filter(Boolean)
+    );
+    if (!allowedUnits.has(adUnitId)) {
+      return res.status(403).json({
+        success: false,
+        unlocked: false,
+        tokenAwarded: false,
+        error: 'معرّف وحدة إعلان Yandex غير معتمد.',
+      });
+    }
+    if (nowMs - sess.createdAtMs < yandexRewardMinWatchMs) {
+      return res.status(400).json({
+        success: false,
+        unlocked: false,
+        tokenAwarded: false,
+        error: 'مدة مشاهدة الفيديو غير مكتملة.',
+      });
+    }
+
+    sess.status = 'consumed';
+    return res.json({
+      success: true,
+      unlocked: true,
+      tokenAwarded: false,
+      ssvSupported: false,
+      isTestAd: isKnownTestOrDemoAdUnit(adUnitId) || !cfg.networks.yandex.ownershipVerified,
+      sessionNonce,
+      adUnitId,
+      verifiedAt: new Date(nowMs).toISOString(),
+    });
+  });
+
+  // 2B. Admin-only Delivery Funnel Diagnostics
   router.get('/api/admin/ads/delivery-diagnostics', opts.requireAdmin, (req: Request, res: Response) => {
     const windowHours = clampInt(req.query.windowHours, 24, 1, 720);
     const funnel = store.getDeliveryFunnelDiagnostics(windowHours);

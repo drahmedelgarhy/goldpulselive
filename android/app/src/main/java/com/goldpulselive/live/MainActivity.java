@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
         if (!"appgallery".equalsIgnoreCase(BuildConfig.STORE_CHANNEL)) {
             for (String clsName : new String[] {
                 "com.goldpulselive.live.ads.GoldPriceAdMobPlugin",
+                "com.goldpulselive.live.ads.GoldPriceYandexAdsPlugin",
                 "com.goldpulselive.live.billing.GoldPriceBillingPlugin"
             }) {
                 try {

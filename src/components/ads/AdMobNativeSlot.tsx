@@ -103,30 +103,35 @@ export const AdMobNativeSlot: React.FC<AdMobNativeSlotProps> = ({
   if (!canShow || fillState.status === 'failed') return null;
 
   const isCompactBanner = variant === 'native_banner';
+  const isFilled = fillState.status === 'loaded';
+  const filledHeightPx = fillState.renderedHeightDp
+    ? Math.max(fillState.renderedHeightDp, isCompactBanner ? 136 : 236)
+    : isCompactBanner
+    ? 144
+    : 248;
 
   return (
     <aside
       aria-label={isAr ? 'محتوى إعلاني ممول' : 'Sponsored Native Ad'}
       data-admob-slot={slotKey}
       data-admob-variant={variant}
-      className={`w-full overflow-hidden rounded-[14px] select-none ${
-        fillState.status === 'loaded'
-          ? isLight
-            ? 'bg-[#FFFDF9]/80'
-            : 'bg-[#0B0B0F]/70'
-          : 'bg-transparent'
-      } ${className}`}
+      className={
+        isFilled
+          ? `w-full overflow-hidden rounded-2xl select-none transition-[height] duration-200 ${
+              isLight
+                ? 'bg-white/75 border border-[#E5E7EB]/70'
+                : 'bg-[#0B0E14]/85 border border-[#D4AF37]/20'
+            } ${className}`
+          : 'w-full !m-0 !p-0 border-0 h-0 overflow-hidden opacity-0 pointer-events-none'
+      }
     >
       <div
         ref={containerRef}
-        style={
-          fillState.renderedHeightDp
-            ? { height: `${Math.max(fillState.renderedHeightDp, isCompactBanner ? 136 : 236)}px` }
-            : undefined
-        }
-        className={`w-full rounded-[14px] overflow-hidden ${
-          isCompactBanner ? 'h-[144px]' : 'h-[248px]'
-        }`}
+        style={{
+          height: isFilled ? `${filledHeightPx}px` : '0px',
+          minHeight: isFilled ? `${filledHeightPx}px` : '0px',
+        }}
+        className="w-full rounded-2xl overflow-hidden"
       />
     </aside>
   );

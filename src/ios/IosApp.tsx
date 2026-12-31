@@ -18,14 +18,17 @@ import {
   checkBiometry,
   getExternalMobileShellAdapter,
   getIosAdFreeCached,
+  getMobileStickyBannerHeight,
   iosLogScreen,
   iosNotifyOnboardingComplete,
   iosNotifyTabSwitch,
   iosSetAnalyticsUser,
+  iosSyncStickyBannerForTab,
   isNativeIos,
   refreshIosEntitlements,
   setIosAdEnvironment,
   subscribeIosAdFree,
+  subscribeMobileStickyBannerHeight,
   syncWidgetPrices,
   syncWidgetSelection,
   triggerHaptic,
@@ -126,6 +129,7 @@ function IosShell() {
   const [portfolioLocked, setPortfolioLocked] = useState<boolean>(() => iosStore.isFaceIdEnabled());
   const [adFree, setAdFree] = useState<boolean>(() => getIosAdFreeCached());
   const [paywallOpen, setPaywallOpen] = useState<boolean>(false);
+  const [stickyBannerHeight, setStickyBannerHeight] = useState<number>(() => getMobileStickyBannerHeight());
 
   const isAr = lang === 'ar';
   const isDark = theme === 'dark';
@@ -139,6 +143,12 @@ function IosShell() {
   }, []);
 
   useEffect(() => subscribeIosAdFree(setAdFree), []);
+  useEffect(() => subscribeMobileStickyBannerHeight(setStickyBannerHeight), []);
+
+  useEffect(() => {
+    if (!onboarded) return;
+    iosSyncStickyBannerForTab(tab, paywallOpen || countryPickerOpen);
+  }, [onboarded, tab, adFree, paywallOpen, countryPickerOpen]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -201,7 +211,7 @@ function IosShell() {
     document.addEventListener('visibilitychange', onVis);
 
     let cleanupApp: (() => void) | undefined;
-    if (isNativeIos()) {
+    if (Capacitor.isNativePlatform()) {
       void import('@capacitor/app').then(({ App }) => {
         const sub1 = App.addListener('appStateChange', ({ isActive }) => {
           if (!isActive) lockIfEnabled();
@@ -354,9 +364,10 @@ function IosShell() {
   };
 
   const switchTab = (nextTab: IosTab, calcMode?: 'gram' | 'bullion' | 'zakat') => {
+    const prevTab = tab;
     if (calcMode) setCalcInitialMode(calcMode);
     setTab(nextTab);
-    void iosNotifyTabSwitch(nextTab);
+    void iosNotifyTabSwitch(nextTab, prevTab);
     void triggerHaptic('light');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -498,7 +509,7 @@ function IosShell() {
             </button>
           )}
           <div className="px-2 text-[10px] text-[#64748B] dark:text-[#7C8494]">
-            goldpulselive.com · v1.0.2
+            goldpulselive.com · v1.0.5
           </div>
         </div>
       </aside>
@@ -507,6 +518,7 @@ function IosShell() {
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Concept 1 Obsidian OLED Mobile Header */}
         <header
+          data-gp-top-chrome="true"
           style={{
             paddingTop: 'max(10px, calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 6px))',
           }}
@@ -578,7 +590,15 @@ function IosShell() {
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-4xl mx-auto px-3.5 pt-3 md:pt-[max(14px,calc(env(safe-area-inset-top,0px)+8px))] pb-[calc(82px+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] md:pb-8">
+        <main
+          style={{
+            paddingBottom:
+              stickyBannerHeight > 0
+                ? `calc(${86 + stickyBannerHeight + 24}px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))`
+                : 'calc(82px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
+          }}
+          className="flex-1 w-full max-w-4xl mx-auto px-3.5 pt-3 md:pt-[max(14px,calc(env(safe-area-inset-top,0px)+8px))] md:!pb-8"
+        >
           {tab === 'prices' && (
             <PricesScreen
               lang={lang}
@@ -661,6 +681,8 @@ function IosShell() {
 
         {/* Concept 1 Obsidian OLED Bottom Navigation Bar */}
         <nav
+          data-gp-bottom-chrome="true"
+          aria-label={isAr ? 'التنقل السفلي' : 'Mobile Quick Navigation'}
           style={{
             paddingBottom: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))',
           }}

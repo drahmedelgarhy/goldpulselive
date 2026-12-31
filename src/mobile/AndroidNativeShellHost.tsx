@@ -3,6 +3,7 @@ import IosApp from '../ios/IosApp';
 import {
   registerExternalMobileShellAdapter,
   setExternalAdFreeState,
+  setExternalStickyBannerHeight,
 } from '../ios/native/bridges';
 import { iosStore } from '../ios/store';
 import { AppConfigProvider } from '../providers/AppConfigProvider';
@@ -11,19 +12,28 @@ import { AuthModals } from '../components/AuthModals';
 import { AdFreeMembershipModal } from '../components/premium/AdFreeMembershipModal';
 import { admobService } from '../services/admobService';
 import { googlePlayBillingService } from '../services/googlePlayBillingService';
+import { navigationInterstitialCoordinator } from '../services/navigationInterstitialCoordinator';
+import { AndroidStickyBottomBanner } from './AndroidStickyBottomBanner';
 
 const TAB_TO_ROUTE_TYPE: Record<string, string> = {
   prices: 'home',
   portfolio: 'portfolio',
   calculators: 'tools',
-  alerts: 'watchlist',
+  alerts: 'alerts',
   settings: 'downloads',
 };
 
+const GOOGLE_WEB_CLIENT_ID =
+  '575629263620-39s2g307demqcuph7gur0gkqbahk5jd1.apps.googleusercontent.com';
+
 /**
- * Unified Obsidian OLED & 24K Gold Bevel Native Mobile Shell Host for Google Play (Android).
- * Shares 100% of the approved Dark OLED mobile design with iPhone while wiring Android's native
- * GoldPriceAdMobPlugin (App Open + 35s Interstitial + 2-3 Native Ads/tab) and Google Play Billing 8.0.
+ * Unified Obsidian OLED (#050608) & 24K Gold Bevel Native Mobile Shell Host for Google Play (Android).
+ * Shares 100% of the iPhone Dark OLED design while wiring Android's Enterprise 5-Network Ad Engine:
+ * - 0ms Cold-Start + Warm-Resume App Open
+ * - 22s Engaged Preload + Natural-Transition ONLY Interstitial (60s cooldown, zero 35s timer)
+ * - StickyBottomBanner above 62px bottom nav (>= 24px hardware clip gap from Native cards)
+ * - 2-3 Clipped In-Content Native Ads per tab with IVT Click Protection & zero blank gaps
+ * - Google Play Billing 8.0 Ad-Free Plus subscription
  */
 export const AndroidNativeShellHost: React.FC = () => {
   const [playPaywallOpen, setPlayPaywallOpen] = useState(false);
@@ -36,18 +46,30 @@ export const AndroidNativeShellHost: React.FC = () => {
       .fetchCatalogAndStorePrices()
       .then(() => {
         const ent = googlePlayBillingService.getCachedEntitlements();
-        setExternalAdFreeState(Boolean(ent.no_ads));
+        const isAdFree = Boolean(ent.no_ads);
+        setExternalAdFreeState(isAdFree);
+        admobService.setAdFreeStatus(isAdFree);
       })
       .catch(() => {});
 
     registerExternalMobileShellAdapter({
       hideAppleSignIn: true,
+      googleWebClientId: GOOGLE_WEB_CLIENT_ID,
       onOpenPaywallOverride: () => {
         setPlayPaywallOpen(true);
         return true;
       },
-      onTabSwitch: (tabId: string) => {
-        setActiveTabId(tabId);
+      onTabSwitch: (nextTabId: string, prevTabId: string) => {
+        const targetRouteType = TAB_TO_ROUTE_TYPE[nextTabId] || 'home';
+        void navigationInterstitialCoordinator.navigateWithOptionalInterstitial({
+          fromTab: prevTabId || 'prices',
+          toTab: nextTabId,
+          targetRouteType,
+          hasActiveOverlayOrFlow: false,
+          performNavigate: () => {
+            setActiveTabId(nextTabId);
+          },
+        });
       },
       renderNativeAdSlot: (slotKey, variant, priority) => (
         <AdMobNativeSlot
@@ -62,6 +84,7 @@ export const AndroidNativeShellHost: React.FC = () => {
 
     return () => {
       registerExternalMobileShellAdapter(null);
+      setExternalStickyBannerHeight(0);
     };
   }, []);
 
@@ -77,15 +100,24 @@ export const AndroidNativeShellHost: React.FC = () => {
     });
   }, [activeTabId, playPaywallOpen, authOpen]);
 
+  const activeRouteType = TAB_TO_ROUTE_TYPE[activeTabId] || 'home';
+
   return (
     <AppConfigProvider>
       <IosApp />
+      <AndroidStickyBottomBanner
+        routeType={activeRouteType}
+        hasActiveOverlayOrModal={playPaywallOpen || authOpen}
+        onHeightChange={setExternalStickyBannerHeight}
+      />
       <AdFreeMembershipModal
         isOpen={playPaywallOpen}
         onClose={() => {
           setPlayPaywallOpen(false);
           const ent = googlePlayBillingService.getCachedEntitlements();
-          setExternalAdFreeState(Boolean(ent.no_ads));
+          const isAdFree = Boolean(ent.no_ads);
+          setExternalAdFreeState(isAdFree);
+          admobService.setAdFreeStatus(isAdFree);
         }}
         onOpenWebCheckout={() => {}}
         onOpenAuth={(m) => {

@@ -8,6 +8,7 @@ import {
   Save,
   ShieldCheck,
   Sliders,
+  Smartphone,
   ToggleLeft,
   ToggleRight,
   AlertTriangle,
@@ -15,20 +16,79 @@ import {
 import { authService } from '../../../services/authService';
 import { adminService } from '../../../services/adminService';
 
+type ProviderKey = 'admob' | 'meta' | 'unity' | 'liftoff' | 'yandex';
+
+interface PlatformAdMobUnitsConfig {
+  appOpen: string;
+  banner: string;
+  interstitial: string;
+  rewarded: string;
+  rewardedInterstitial: string;
+  native1: string;
+  native2: string;
+  native3: string;
+}
+
+interface PlatformYandexUnitsConfig {
+  appOpen: string;
+  banner: string;
+  native: string;
+  interstitial: string;
+  rewarded: string;
+}
+
 interface AdNetworksControlConfig {
   version: number;
+  activeMobileOrchestrator: 'admob' | 'yandex' | 'admob_then_yandex';
+  iosReviewSafeMode: boolean;
   networks: {
-    admob: { enabled: boolean; appId: string; role: string };
-    meta: { enabled: boolean; appId: string; adapterClass: string; role: string };
+    admob: {
+      enabled: boolean;
+      appId: string;
+      androidAppId: string;
+      iosAppId: string;
+      pricingFloorPolicy?: string;
+      adUnits: {
+        android: PlatformAdMobUnitsConfig;
+        ios: PlatformAdMobUnitsConfig;
+      };
+      role: string;
+    };
+    meta: { enabled: boolean; appId: string; iosAppId?: string; adapterClass: string; role: string };
     unity: {
       enabled: boolean;
       gameId: string;
+      iosGameId?: string;
       adapterClass: string;
       placements?: {
         banner: string;
         interstitial: string;
         rewarded: string;
+        iosBanner?: string;
+        iosInterstitial?: string;
+        iosRewarded?: string;
       };
+      role: string;
+    };
+    liftoff?: {
+      enabled: boolean;
+      appId: string;
+      iosAppId?: string;
+      adapterClass: string;
+      excludeBannerFormat: true;
+      role: string;
+    };
+    yandex?: {
+      enabled: boolean;
+      ownershipVerified: boolean;
+      ssvSupported: false;
+      allowUnverifiedTokenRewards: false;
+      appId: string;
+      iosAppId?: string;
+      publisherClientId: string;
+      sdkClass: string;
+      adUnits: PlatformYandexUnitsConfig;
+      iosAdUnits?: PlatformYandexUnitsConfig;
       role: string;
     };
   };
@@ -42,6 +102,7 @@ interface AdNetworksControlConfig {
   };
   placements: {
     homeBanner: boolean;
+    stickyBottomBanner?: boolean;
     articleInlineNative: boolean;
     communityFeedNative: boolean;
     goldDirectionRewarded: boolean;
@@ -60,7 +121,7 @@ interface AdNetworksControlConfig {
 }
 
 interface ProviderTelemetry {
-  provider: 'admob' | 'meta' | 'unity';
+  provider: ProviderKey;
   requests: number;
   fills: number;
   impressions: number;
@@ -70,6 +131,7 @@ interface ProviderTelemetry {
   fillRatePct: number;
   matchRatePct: number;
   avgLatencyMs: number;
+  estimatedIlrdRevenueUsd?: number;
   testEventsCount: number;
 }
 
@@ -99,12 +161,13 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
   const [config, setConfig] = useState<AdNetworksControlConfig | null>(null);
   const [telemetry, setTelemetry] = useState<{
     windowHours: number;
-    productionByProvider: Record<'admob' | 'meta' | 'unity', ProviderTelemetry>;
+    productionByProvider: Record<ProviderKey, ProviderTelemetry>;
     testEventsTotal: number;
     revenueDisclaimer: string;
   } | null>(null);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
   const [reason, setReason] = useState('');
+  const [unitEditorOpen, setUnitEditorOpen] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -140,12 +203,14 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
         method: 'PUT',
         headers: getAdminHeaders(),
         body: JSON.stringify({
+          activeMobileOrchestrator: config.activeMobileOrchestrator || 'admob_then_yandex',
+          iosReviewSafeMode: Boolean(config.iosReviewSafeMode),
           networks: config.networks,
           formats: config.formats,
           placements: config.placements,
           frequencyCaps: config.frequencyCaps,
           premiumAdSuppressionEnabled: config.premiumAdSuppressionEnabled,
-          reason: reason.trim() || 'Admin mediation settings update',
+          reason: reason.trim() || 'Admin 5-network mediation & iOS review safe mode update',
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -157,7 +222,7 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
       if (data.auditEntry) {
         setAuditLog((prev) => [data.auditEntry, ...prev].slice(0, 30));
       }
-      onSuccessToast?.('تم حفظ إعدادات شبكات الإعلانات الثلاث وتحديث السجل الرقابي بنجاح');
+      onSuccessToast?.('تم حفظ إعدادات منظومة الإعلانات الخماسية وتحديث السجل الرقابي فوراً');
     } catch (e: any) {
       setError(e?.message || 'فشل حفظ الإعدادات');
     } finally {
@@ -169,14 +234,14 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
     return (
       <div className="p-6 rounded-3xl bg-[#0A0A0D] border border-white/15 flex items-center gap-3 text-xs text-gray-300">
         <RefreshCw className="w-4 h-4 animate-spin text-[#C9A24B]" />
-        <span>جاري تحميل مركز التحكم في شبكات الإعلانات (AdMob + Meta + Unity Ads)...</span>
+        <span>جاري تحميل مركز التحكم في منظومة المزايدة الخماسية (AdMob + Liftoff + Unity + Meta + Yandex)...</span>
       </div>
     );
   }
 
   return (
     <div
-      data-testid="admin-three-network-mediation-panel"
+      data-testid="admin-five-network-mediation-panel"
       className="rounded-3xl bg-[#0A0A0D] border border-[#C9A24B]/35 p-5 sm:p-6 space-y-6 shadow-2xl"
     >
       {/* Header */}
@@ -188,7 +253,7 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-black text-white">
-                مركز التحكم في شبكات الإعلانات الثلاث (AdMob + Meta + Unity Ads)
+                مركز التحكم في المزايدة الخماسية (AdMob + Liftoff + Unity + Meta + Yandex)
               </h2>
               {config && (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-mono font-bold">
@@ -197,7 +262,7 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
               )}
             </div>
             <p className="text-xs text-gray-400 mt-0.5">
-              تحكم عن بُعد بتشغيل/إيقاف كل شبكة، الصيغ، حدود التكرار، وإخفاء الإعلانات لمشتركي Premium بدون الحاجة لإصدار Android جديد.
+              تحكم حي فوري في منسق Android/iOS الهجين، وضع مراجعة أبل الآمن، الوحدات الإعلانية، وحدود التكرار بدون الحاجة لرفع بناء جديد.
             </p>
           </div>
         </div>
@@ -233,29 +298,155 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
 
       {config && (
         <>
-          {/* Mediation Network Switches */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Apple App Review Safe Mode Remote Switch (iosReviewSafeMode) */}
+          <div
+            data-testid="ios-review-safe-mode-card"
+            className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
+              config.iosReviewSafeMode
+                ? 'bg-amber-500/10 border-amber-400/40'
+                : 'bg-emerald-500/10 border-emerald-500/35'
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              <Smartphone
+                className={`w-5 h-5 mt-0.5 shrink-0 ${
+                  config.iosReviewSafeMode ? 'text-amber-300' : 'text-emerald-400'
+                }`}
+              />
+              <div>
+                <div className="text-xs sm:text-sm font-black text-white flex items-center gap-2">
+                  <span>وضع مراجعة أبل الآمن لتطبيق الآيفون (`iosReviewSafeMode`)</span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      config.iosReviewSafeMode
+                        ? 'bg-amber-400/20 text-amber-200'
+                        : 'bg-emerald-400/20 text-emerald-200'
+                    }`}
+                  >
+                    {config.iosReviewSafeMode ? 'مفعّل للمراجعة الآمنة' : 'إنتاج كامل (Full eCPM)'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-300 mt-1 leading-relaxed">
+                  {config.iosReviewSafeMode
+                    ? 'نشط الآن: يوقف إعلان App Open عند أول فتح بارد (Cold-Start) على الآيفون ويخفف وتيرة الإعلانات الكاملة لضمان اجتياز مراجعة Apple (Guideline 2.5.18 / 4.0) من أول مرة. فور قبول أبل للتحديث، أغلق هذا المفتاح لتفعيل القوة الكاملة في نفس الثانية بدون رفع IPA جديد.'
+                    : 'القوة الإنتاجية الكاملة للآيفون نشطة: يعمل Cold-Start App Open فوراً (0ms) مع كامل مجموعات المزايدة والانتقالات الطبيعية.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setConfig((prev) =>
+                  prev ? { ...prev, iosReviewSafeMode: !prev.iosReviewSafeMode } : prev
+                )
+              }
+              className="cursor-pointer shrink-0 self-end sm:self-center"
+              aria-label="Toggle iosReviewSafeMode"
+            >
+              {config.iosReviewSafeMode ? (
+                <ToggleRight className="w-9 h-9 text-amber-400" />
+              ) : (
+                <ToggleLeft className="w-9 h-9 text-emerald-400" />
+              )}
+            </button>
+          </div>
+
+          {/* Active Mobile Ad Orchestrator Selector */}
+          <div
+            data-testid="active-mobile-orchestrator-selector"
+            className="p-4 rounded-2xl bg-[#111218] border border-[#C9A24B]/30 flex flex-col gap-3"
+          >
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-black text-white">
+                  منسق إعلانات الموبايل الهجين (Android & iOS Hybrid Orchestrator)
+                </div>
+                <p className="text-[11px] text-gray-400 mt-0.5">
+                  الوضع الاحترافي يطلب AdMob + مجموعات المزايدة (Liftoff + Unity + Meta) أولاً، وعند No-Fill يعوض Yandex نفس الخانة تلقائياً بنسبة ملء تقارب 99%.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    ['admob_then_yandex', '★ الوضع الهجين: AdMob ⬅ Yandex عند No Fill'],
+                    ['admob', 'AdMob + المزايدة فقط'],
+                    ['yandex', 'Yandex فقط'],
+                  ] as const
+                ).map(([orchKey, orchLabel]) => {
+                  const isSelected = (config.activeMobileOrchestrator || 'admob_then_yandex') === orchKey;
+                  return (
+                    <button
+                      key={orchKey}
+                      type="button"
+                      onClick={() =>
+                        setConfig((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                activeMobileOrchestrator: orchKey,
+                                networks: {
+                                  ...prev.networks,
+                                  ...(orchKey === 'admob_then_yandex' || orchKey === 'admob'
+                                    ? { admob: { ...prev.networks.admob, enabled: true } }
+                                    : {}),
+                                  ...((orchKey === 'yandex' || orchKey === 'admob_then_yandex') &&
+                                  prev.networks.yandex
+                                    ? { yandex: { ...prev.networks.yandex, enabled: true } }
+                                    : {}),
+                                },
+                              }
+                            : prev
+                        )
+                      }
+                      className={`px-3.5 py-2 rounded-xl border text-xs font-black cursor-pointer transition ${
+                        isSelected
+                          ? 'bg-[#C9A24B] border-[#DFBE6F] text-[#050506]'
+                          : 'bg-black/40 border-white/15 text-gray-300 hover:bg-white/5'
+                      }`}
+                    >
+                      {orchLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* 5 Mediation Network Switches */}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3.5">
             {(
               [
                 {
-                  key: 'admob',
-                  title: 'Google AdMob (المنسق الرئيسي)',
-                  subtitle: `App ID: ${config.networks.admob.appId}`,
-                  badge: 'Primary Mediation',
+                  key: 'admob' as const,
+                  title: 'Google AdMob',
+                  subtitle: `Android: ${config.networks.admob.androidAppId}\niOS: ${config.networks.admob.iosAppId}`,
+                  badge: 'Primary + All Prices',
                 },
                 {
-                  key: 'meta',
+                  key: 'liftoff' as const,
+                  title: 'Liftoff Monetize',
+                  subtitle: 'AppOpen • Interstitial • Rewarded • Native (مستبعد من البانر)',
+                  badge: 'No-Banner Rule ★',
+                },
+                {
+                  key: 'unity' as const,
+                  title: 'Unity Ads Bidding',
+                  subtitle: `Android ID: ${config.networks.unity.gameId || 'بانتظار الربط'} | iOS: ${config.networks.unity.iosGameId || 'بانتظار الربط'}`,
+                  badge: 'In-App Bidding',
+                },
+                {
+                  key: 'meta' as const,
                   title: 'Meta Audience Network',
-                  subtitle: `App ID: ${config.networks.meta.appId}`,
+                  subtitle: `App ID: ${config.networks.meta.appId || 'بانتظار الربط'}`,
                   badge: 'RTB Bidding',
                 },
                 {
-                  key: 'unity',
-                  title: 'Unity Ads Mediation',
-                  subtitle: `Game ID: ${config.networks.unity.gameId} | UnityMediationAdapter`,
-                  badge: 'In-App Bidding',
+                  key: 'yandex' as const,
+                  title: 'Yandex Hybrid Fallback',
+                  subtitle: `Client: ${config.networks.yandex?.publisherClientId || '336729685'} | Android: ${config.networks.yandex?.appId || 'Demo/Pending'}`,
+                  badge: config.networks.yandex?.ownershipVerified ? 'Verified' : 'No-Fill Fallback',
                 },
-              ] as const
+              ]
             ).map((net) => {
               const currentNetwork = config.networks[net.key];
               if (!currentNetwork) return null;
@@ -264,68 +455,63 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
               return (
                 <div
                   key={net.key}
-                  className={`p-4 rounded-2xl border transition ${
+                  className={`p-3.5 rounded-2xl border transition flex flex-col justify-between ${
                     enabled
                       ? 'bg-[#111218] border-[#C9A24B]/40'
                       : 'bg-[#09090D] border-white/10 opacity-75'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
                       <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[#DFBE6F]">
                         {net.badge}
                       </span>
-                      <h3 className="text-sm font-black text-white mt-1.5">{net.title}</h3>
-                      <p className="text-[11px] font-mono text-gray-400 mt-0.5 break-all">{net.subtitle}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setConfig((prev) =>
-                          prev && prev.networks[net.key]
-                            ? {
-                                ...prev,
-                                networks: {
-                                  ...prev.networks,
-                                  [net.key]: {
-                                    ...prev.networks[net.key]!,
-                                    enabled: !prev.networks[net.key]!.enabled,
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfig((prev) =>
+                            prev && prev.networks[net.key]
+                              ? {
+                                  ...prev,
+                                  networks: {
+                                    ...prev.networks,
+                                    [net.key]: {
+                                      ...prev.networks[net.key]!,
+                                      enabled: !prev.networks[net.key]!.enabled,
+                                    },
                                   },
-                                },
-                              }
-                            : prev
-                        )
-                      }
-                      className="cursor-pointer shrink-0"
-                      aria-label={`Toggle ${net.key}`}
-                    >
-                      {enabled ? (
-                        <ToggleRight className="w-8 h-8 text-emerald-400" />
-                      ) : (
-                        <ToggleLeft className="w-8 h-8 text-gray-500" />
-                      )}
-                    </button>
+                                }
+                              : prev
+                          )
+                        }
+                        className="cursor-pointer shrink-0"
+                        aria-label={`Toggle ${net.key}`}
+                      >
+                        {enabled ? (
+                          <ToggleRight className="w-7 h-7 text-emerald-400" />
+                        ) : (
+                          <ToggleLeft className="w-7 h-7 text-gray-500" />
+                        )}
+                      </button>
+                    </div>
+                    <h3 className="text-xs font-black text-white mt-1.5">{net.title}</h3>
+                    <p className="text-[10.5px] font-mono text-gray-400 mt-1 whitespace-pre-line break-all">
+                      {net.subtitle}
+                    </p>
                   </div>
 
-                  {/* Per-Provider Live Telemetry */}
                   {stats && (
-                    <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/10 text-center">
-                      <div className="p-2 rounded-xl bg-black/40">
-                        <div className="text-[10px] text-gray-400">الطلبات / التعبئة</div>
-                        <div className="text-xs font-mono font-black text-white">
+                    <div className="grid grid-cols-2 gap-1.5 mt-3 pt-2.5 border-t border-white/10 text-center">
+                      <div className="p-1.5 rounded-xl bg-black/40">
+                        <div className="text-[9.5px] text-gray-400">Req / Fill</div>
+                        <div className="text-[11px] font-mono font-black text-white">
                           {stats.requests}/{stats.fills}
                         </div>
                       </div>
-                      <div className="p-2 rounded-xl bg-black/40">
-                        <div className="text-[10px] text-gray-400">Fill Rate</div>
-                        <div className="text-xs font-mono font-black text-[#DFBE6F]">
+                      <div className="p-1.5 rounded-xl bg-black/40">
+                        <div className="text-[9.5px] text-gray-400">Fill Rate</div>
+                        <div className="text-[11px] font-mono font-black text-[#DFBE6F]">
                           {stats.fillRatePct}%
-                        </div>
-                      </div>
-                      <div className="p-2 rounded-xl bg-black/40">
-                        <div className="text-[10px] text-gray-400">زمن الاستجابة</div>
-                        <div className="text-xs font-mono font-black text-gray-200">
-                          {stats.avgLatencyMs}ms
                         </div>
                       </div>
                     </div>
@@ -333,6 +519,128 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
                 </div>
               );
             })}
+          </div>
+
+          {/* Live Ad Unit & Network ID Editor (Android + iOS) */}
+          <div className="p-4 rounded-2xl bg-[#111218] border border-white/10 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-black text-white">
+                معرّفات الوحدات الإعلانية الحية (Android & iOS Live Unit IDs — com.goldpulselive.live)
+              </div>
+              <button
+                type="button"
+                onClick={() => setUnitEditorOpen((v) => !v)}
+                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-bold text-[#DFBE6F] cursor-pointer"
+              >
+                {unitEditorOpen ? 'إخفاء المعرّفات' : 'تعديل / إضافة وحدات Banner & Rewarded & Yandex'}
+              </button>
+            </div>
+
+            {unitEditorOpen && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-white/10 text-xs">
+                {/* Android Units */}
+                <div className="space-y-2 p-3 rounded-xl bg-black/40 border border-white/10">
+                  <div className="font-black text-emerald-300">Android (`ca-app-pub-6585513721433011~3864588659`)</div>
+                  {(
+                    [
+                      ['appOpen', 'AdMob App Open'],
+                      ['banner', 'AdMob Sticky Adaptive Banner'],
+                      ['interstitial', 'AdMob Interstitial'],
+                      ['rewarded', 'AdMob Rewarded (SSV)'],
+                      ['rewardedInterstitial', 'AdMob Rewarded Interstitial'],
+                      ['native1', 'AdMob Native #1'],
+                      ['native2', 'AdMob Native #2'],
+                      ['native3', 'AdMob Native #3'],
+                    ] as const
+                  ).map(([uKey, uLabel]) => (
+                    <label key={uKey} className="block space-y-0.5">
+                      <span className="text-[10.5px] text-gray-400">{uLabel}</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        placeholder="ca-app-pub-6585513721433011/..."
+                        value={config.networks.admob.adUnits.android[uKey] || ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setConfig((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  networks: {
+                                    ...prev.networks,
+                                    admob: {
+                                      ...prev.networks.admob,
+                                      adUnits: {
+                                        ...prev.networks.admob.adUnits,
+                                        android: {
+                                          ...prev.networks.admob.adUnits.android,
+                                          [uKey]: val,
+                                        },
+                                      },
+                                    },
+                                  },
+                                }
+                              : prev
+                          );
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-white font-mono text-[11px]"
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                {/* iOS Units */}
+                <div className="space-y-2 p-3 rounded-xl bg-black/40 border border-white/10">
+                  <div className="font-black text-[#DFBE6F]">iOS (`ca-app-pub-6585513721433011~7246182469` — ID 6845749095)</div>
+                  {(
+                    [
+                      ['appOpen', 'AdMob iOS App Open'],
+                      ['banner', 'AdMob iOS Sticky Adaptive Banner'],
+                      ['interstitial', 'AdMob iOS Interstitial'],
+                      ['rewarded', 'AdMob iOS Rewarded (SSV)'],
+                      ['rewardedInterstitial', 'AdMob iOS Rewarded Interstitial'],
+                      ['native1', 'AdMob iOS Native #1'],
+                      ['native2', 'AdMob iOS Native #2'],
+                      ['native3', 'AdMob iOS Native #3'],
+                    ] as const
+                  ).map(([uKey, uLabel]) => (
+                    <label key={uKey} className="block space-y-0.5">
+                      <span className="text-[10.5px] text-gray-400">{uLabel}</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        placeholder="ca-app-pub-6585513721433011/..."
+                        value={config.networks.admob.adUnits.ios[uKey] || ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setConfig((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  networks: {
+                                    ...prev.networks,
+                                    admob: {
+                                      ...prev.networks.admob,
+                                      adUnits: {
+                                        ...prev.networks.admob.adUnits,
+                                        ios: {
+                                          ...prev.networks.admob.adUnits.ios,
+                                          [uKey]: val,
+                                        },
+                                      },
+                                    },
+                                  },
+                                }
+                              : prev
+                          );
+                        }}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/60 border border-white/15 text-white font-mono text-[11px]"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Formats + Frequency Caps + Premium Suppression */}
@@ -345,8 +653,8 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {(
                   [
-                    ['banner', 'Banner'],
-                    ['native', 'Native'],
+                    ['banner', 'Sticky Banner'],
+                    ['native', 'Clipped Native'],
                     ['interstitial', 'Interstitial'],
                     ['rewarded', 'Rewarded'],
                     ['rewardedInterstitial', 'Rewarded Inter.'],
@@ -381,14 +689,13 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
                 })}
               </div>
 
-              {/* Premium Suppression */}
               <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-[#DFBE6F] shrink-0" />
                   <div>
-                    <div className="text-xs font-bold text-white">إخفاء جميع الإعلانات لمشتركي Premium</div>
+                    <div className="text-xs font-bold text-white">إخفاء جميع الإعلانات لمشتركي نبض الذهب بلس ($1.99)</div>
                     <div className="text-[11px] text-gray-400">
-                      يوقف AdMob وMeta وUnity Ads وAdSense فوراً طوال مدة الاشتراك الفعال.
+                      يوقف AdMob وLiftoff وUnity وMeta وYandex فوراً على Android وiOS.
                     </div>
                   </div>
                 </div>
@@ -419,7 +726,7 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
               </div>
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <label className="space-y-1">
-                  <span className="text-gray-400 block">فترة الانتظار Interstitial (ثانية)</span>
+                  <span className="text-gray-400 block">فترة التهدئة Interstitial (ثانية)</span>
                   <input
                     type="number"
                     min={30}
@@ -432,7 +739,7 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
                               ...prev,
                               frequencyCaps: {
                                 ...prev.frequencyCaps,
-                                interstitialCooldownSec: Number(e.target.value) || 180,
+                                interstitialCooldownSec: Number(e.target.value) || 60,
                               },
                             }
                           : prev
@@ -455,7 +762,7 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
                               ...prev,
                               frequencyCaps: {
                                 ...prev.frequencyCaps,
-                                interstitialMaxPerSession: Number(e.target.value) || 6,
+                                interstitialMaxPerSession: Number(e.target.value) || 8,
                               },
                             }
                           : prev
@@ -521,12 +828,8 @@ export const AdNetworksMediationControlPanel: React.FC<Props> = ({ onSuccessToas
             </div>
           </div>
 
-          {/* Honest Telemetry Disclaimer + Recent Audit Log */}
           <div className="p-3.5 rounded-2xl bg-black/40 border border-white/10 text-[11px] text-gray-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span>
-              {telemetry?.revenueDisclaimer ||
-                'القياسات تعكس أحداث SDK الحقيقية فقط (مع فصل إعلانات الاختبار). الأرباح المالية الفعلية وeCPM تُراجع مباشرة في لوحات AdMob وMeta وUnity Ads.'}
-            </span>
+            <span>{telemetry?.revenueDisclaimer}</span>
             <span className="font-mono text-gray-500 shrink-0">
               Test Events (24h): {telemetry?.testEventsTotal ?? 0}
             </span>

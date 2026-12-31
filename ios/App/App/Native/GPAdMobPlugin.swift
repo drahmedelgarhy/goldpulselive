@@ -6,6 +6,9 @@ import AdSupport
 #if canImport(GoogleMobileAds)
 import GoogleMobileAds
 #endif
+#if canImport(YandexMobileAds)
+import YandexMobileAds
+#endif
 
 @objc(GPAdMobPlugin)
 public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -13,20 +16,45 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
     public let jsName = "GPAdMob"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "notifyOnboardingReady", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "configureRuntime", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAdFree", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "notifyTabChanged", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "preloadInterstitial", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "showInterstitialIfReady", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "updateStickyBanner", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hideStickyBanner", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "preloadRewarded", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "showRewarded", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "syncNativeSlots", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "clearNativeSlots", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "clearNativeSlots", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getDiagnostics", returnType: CAPPluginReturnPromise)
     ]
 
-    // Official Production iOS AdMob Units for Gold Pulse Live (ca-app-pub-6585513721433011~7246182469)
-    private let appOpenUnitId = "ca-app-pub-6585513721433011/1087968223"
-    private let interstitialUnitId = "ca-app-pub-6585513721433011/4014202820"
-    private let nativeUnitIds = [
+    // Official Production iOS AdMob Units for Gold Pulse Live (ca-app-pub-6585513721433011~7246182469, App ID 6845749095)
+    private var appOpenUnitId = "ca-app-pub-6585513721433011/1087968223"
+    private var interstitialUnitId = "ca-app-pub-6585513721433011/4014202820"
+    private var bannerUnitId = ""
+    private var rewardedUnitId = ""
+    private var nativeUnitIds = [
         "ca-app-pub-6585513721433011/5464472133",
         "ca-app-pub-6585513721433011/9074957819",
         "ca-app-pub-6585513721433011/2838308795"
     ]
+
+    // Optional Yandex iOS Hybrid No-Fill Fallback Units (isolated strictly to com.goldpulselive.live)
+    private var yandexAppOpenUnitId = ""
+    private var yandexInterstitialUnitId = ""
+    private var yandexBannerUnitId = ""
+    private var yandexRewardedUnitId = ""
+
+    private static let forbiddenSiblingSubstrings: [String] = [
+        "7012547085", "4256792741", "8196037759", "9820110619",
+        "1030420643", "9448449216", "7621322680", "800486893",
+        "1630463071663285", "6b2bd1a594ad7c1e99d40369", "20572516"
+    ]
+
+    private static let reviewSafeDefaultsKey = "gp_ios_review_safe_mode"
+    private static let stickyBannerSafetyGapPts: CGFloat = 24.0
 
     private var isSmokeTestMode: Bool {
         let plistVal = Bundle.main.object(forInfoDictionaryKey: "GPSmokeTest") as? String
@@ -34,37 +62,67 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private var isAdFree: Bool = false
+    private var admobEnabled: Bool = true
+    private var yandexEnabled: Bool = true
+    private var orchestratorMode: String = "admob_then_yandex"
+    private var iosReviewSafeMode: Bool = true
+    private var nonPersonalizedOnly: Bool = false
+
     private var sdkStarted = false
+    private var yandexSdkStarted = false
     private var onboardingReady = false
     private var coldLaunchDate = Date()
     private var coldAppOpenConsumed = false
-    private var wasInBackground = false
+    private var backgroundEnteredAt: Date?
     private var isAppActive = true
     private var isShowingFullscreenAd = false
 
-    private var lastAppOpenShownAt: Date?
-    private var lastInterstitialShownAt: Date?
-    private let fullscreenCooldownSec: TimeInterval = 60.0
-    private let firstInterstitialUsageSec: Int = 35
-    private var activeUsageSeconds: Int = 0
-    private var first35sInterstitialShown = false
-    private var usageTimer: Timer?
+    private var lastFullscreenShownAt: Date?
+    private var lastRewardedCompletedAt: Date?
+    private var appOpenCooldownSec: TimeInterval = 240.0
+    private var interstitialCooldownSec: TimeInterval = 60.0
+    private var interstitialMaxPerSession: Int = 8
+    private var interstitialShownCount: Int = 0
+    private let minBackgroundForWarmAppOpenSec: TimeInterval = 30.0
+    private let rewardedGraceSec: TimeInterval = 90.0
 
-    // Overlay container clipped between sticky top header and bottom tab bar
+    // Clipped Native Overlay container + Sticky Bottom Banner container
     private var overlayContainer: PassthroughOverlayView?
+    private var stickyBannerContainer: UIView?
+    private var stickyBannerWanted: Bool = false
+    private var stickyBannerBottomOffsetPts: CGFloat = 62.0
+    private var stickyBannerHeightPts: CGFloat = 0.0
+    private var stickyBannerWidthPts: CGFloat = 0.0
+
     private var scrollObservation: NSKeyValueObservation?
     private var topClipPts: CGFloat = 54
     private var bottomClipPts: CGFloat = 76
-    private var isDarkTheme: Bool = false
+    private var isDarkTheme: Bool = true
     private var isRtlLayout: Bool = true
 
     #if canImport(GoogleMobileAds)
-    private var appOpenAd: GADAppOpenAd?
+    private var appOpenAd: GoogleMobileAds.AppOpenAd?
     private var isLoadingAppOpen = false
-    private var interstitialAd: GADInterstitialAd?
+    private var interstitialAd: GoogleMobileAds.InterstitialAd?
     private var isLoadingInterstitial = false
+    private var rewardedAd: GoogleMobileAds.RewardedAd?
+    private var isLoadingRewarded = false
+    private var bannerView: GoogleMobileAds.BannerView?
+    private var isLoadingBanner = false
     private var fullscreenDelegateProxy: FullscreenDelegateProxy?
+    private var bannerDelegateProxy: BannerDelegateProxy?
     private var slotHolders: [String: NativeSlotHolder] = [:]
+    #endif
+
+    #if canImport(YandexMobileAds)
+    private var yandexAppOpenLoader: YandexMobileAds.AppOpenAdLoader?
+    private var yandexAppOpenAd: YandexMobileAds.AppOpenAd?
+    private var yandexInterstitialLoader: YandexMobileAds.InterstitialAdLoader?
+    private var yandexInterstitialAd: YandexMobileAds.InterstitialAd?
+    private var yandexRewardedLoader: YandexMobileAds.RewardedAdLoader?
+    private var yandexRewardedAd: YandexMobileAds.RewardedAd?
+    private var yandexBannerView: YandexMobileAds.BannerAdView?
+    private var yandexDelegateProxy: YandexDelegateProxy?
     #endif
 
     override public func load() {
@@ -72,6 +130,12 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         if isSmokeTestMode { return }
 
         isAdFree = UserDefaults.standard.bool(forKey: "gp_ios_ad_free_active")
+        if UserDefaults.standard.object(forKey: Self.reviewSafeDefaultsKey) != nil {
+            iosReviewSafeMode = UserDefaults.standard.bool(forKey: Self.reviewSafeDefaultsKey)
+        } else {
+            iosReviewSafeMode = true
+        }
+
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleAdFreeNotification(_:)),
@@ -93,17 +157,52 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
 
         #if canImport(GoogleMobileAds)
         fullscreenDelegateProxy = FullscreenDelegateProxy(owner: self)
+        bannerDelegateProxy = BannerDelegateProxy(owner: self)
         #endif
-
-        DispatchQueue.main.async { [weak self] in
-            self?.startUsageTicker()
-        }
+        #if canImport(YandexMobileAds)
+        yandexDelegateProxy = YandexDelegateProxy(owner: self)
+        #endif
     }
 
     deinit {
-        usageTimer?.invalidate()
         scrollObservation?.invalidate()
         NotificationCenter.default.removeObserver(self)
+    }
+
+    private static func isValidAdMobUnit(_ raw: String?) -> Bool {
+        guard let clean = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !clean.isEmpty else {
+            return false
+        }
+        for sub in forbiddenSiblingSubstrings where clean.contains(sub) {
+            return false
+        }
+        return clean.range(of: #"^ca-app-pub-\d{16}/\d{10}$"#, options: .regularExpression) != nil
+    }
+
+    private static func isValidYandexUnit(_ raw: String?) -> Bool {
+        guard let clean = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !clean.isEmpty else {
+            return false
+        }
+        for sub in forbiddenSiblingSubstrings where clean.contains(sub) {
+            return false
+        }
+        return clean.range(of: #"^R-M-\d+-\d+$"#, options: .regularExpression) != nil
+    }
+
+    private var effectiveInterstitialCooldownSec: TimeInterval {
+        return iosReviewSafeMode ? max(120.0, interstitialCooldownSec) : max(30.0, interstitialCooldownSec)
+    }
+
+    private var effectiveInterstitialMaxPerSession: Int {
+        return iosReviewSafeMode ? min(3, max(1, interstitialMaxPerSession)) : max(1, interstitialMaxPerSession)
+    }
+
+    private var allowYandexFallback: Bool {
+        return yandexEnabled && (orchestratorMode == "admob_then_yandex" || orchestratorMode == "yandex")
+    }
+
+    private var allowPrimaryAdMob: Bool {
+        return admobEnabled && orchestratorMode != "yandex"
     }
 
     @objc private func handleAdFreeNotification(_ note: Notification) {
@@ -127,176 +226,543 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         #if canImport(GoogleMobileAds)
         appOpenAd = nil
         interstitialAd = nil
+        rewardedAd = nil
+        bannerView?.removeFromSuperview()
+        bannerView = nil
         for (_, holder) in slotHolders {
             holder.adView?.removeFromSuperview()
         }
         slotHolders.removeAll()
         #endif
+        #if canImport(YandexMobileAds)
+        yandexAppOpenAd = nil
+        yandexInterstitialAd = nil
+        yandexRewardedAd = nil
+        yandexBannerView?.removeFromSuperview()
+        yandexBannerView = nil
+        #endif
+        stickyBannerHeightPts = 0
+        stickyBannerContainer?.isHidden = true
         overlayContainer?.isHidden = true
+        notifyStickyBannerHeight(visible: false, heightPts: 0)
     }
 
     @objc private func handleDidEnterBackground() {
         isAppActive = false
-        wasInBackground = true
+        if !isShowingFullscreenAd {
+            backgroundEnteredAt = Date()
+        }
     }
 
     @objc private func handleDidBecomeActive() {
         isAppActive = true
         guard !isSmokeTestMode, !isAdFree, onboardingReady else { return }
-        if wasInBackground {
-            wasInBackground = false
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
-                self?.tryPresentAppOpenAd(isColdStart: false)
-            }
-        }
-    }
-
-    private func startUsageTicker() {
-        usageTimer?.invalidate()
-        usageTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            guard !self.isSmokeTestMode, !self.isAdFree, self.onboardingReady else { return }
-            guard self.isAppActive, !self.isShowingFullscreenAd else { return }
-
-            self.activeUsageSeconds += 1
-            if !self.first35sInterstitialShown && self.activeUsageSeconds >= self.firstInterstitialUsageSec {
-                self.tryPresentInterstitialAd(isTimed35sTrigger: true)
+        if let bgDate = backgroundEnteredAt {
+            let bgSeconds = Date().timeIntervalSince(bgDate)
+            backgroundEnteredAt = nil
+            if bgSeconds >= minBackgroundForWarmAppOpenSec && !iosReviewSafeMode {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+                    self?.tryPresentAppOpenAd(isColdStart: false)
+                }
             }
         }
     }
 
     private func requestAttAndStartSdkIfNeeded() {
         guard !isSmokeTestMode, !isAdFree else { return }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) { [weak self] in
             guard let self = self, !self.isAdFree else { return }
             if #available(iOS 14.5, *) {
                 let status = ATTrackingManager.trackingAuthorizationStatus
                 if status == .notDetermined && UIApplication.shared.applicationState == .active {
-                    ATTrackingManager.requestTrackingAuthorization { [weak self] _ in
+                    ATTrackingManager.requestTrackingAuthorization { [weak self] authStatus in
                         DispatchQueue.main.async {
-                            self?.startGoogleMobileAdsIfNeeded()
+                            self?.nonPersonalizedOnly = (authStatus != .authorized)
+                            self?.startAdSdksIfNeeded()
                         }
                     }
                     return
                 }
+                self.nonPersonalizedOnly = (status != .authorized)
             }
-            self.startGoogleMobileAdsIfNeeded()
+            self.startAdSdksIfNeeded()
         }
     }
 
-    private func startGoogleMobileAdsIfNeeded() {
+    private func startAdSdksIfNeeded() {
         guard !isSmokeTestMode, !isAdFree else { return }
+
+        #if canImport(YandexMobileAds)
+        if allowYandexFallback && !yandexSdkStarted {
+            yandexSdkStarted = true
+            YandexMobileAds.YandexAds.setLocationTracking(false)
+            YandexMobileAds.YandexAds.setAgeRestricted(false)
+            YandexMobileAds.YandexAds.setUserConsent(!nonPersonalizedOnly)
+            YandexMobileAds.YandexAds.initializeSDK { [weak self] in
+                DispatchQueue.main.async {
+                    guard let self = self, !self.isAdFree else { return }
+                    if !self.iosReviewSafeMode && Self.isValidYandexUnit(self.yandexAppOpenUnitId) {
+                        self.preloadYandexAppOpen()
+                    }
+                }
+            }
+        }
+        #endif
+
         #if canImport(GoogleMobileAds)
         if sdkStarted {
-            preloadAppOpenAd()
-            preloadInterstitialAd()
-            reloadPendingNativeSlots()
+            onPrimarySdkReady()
             return
         }
         sdkStarted = true
-        GADMobileAds.sharedInstance().start { [weak self] _ in
+        GoogleMobileAds.MobileAds.shared.start { [weak self] _ in
             DispatchQueue.main.async {
-                guard let self = self, !self.isAdFree else { return }
-                self.preloadAppOpenAd()
-                self.preloadInterstitialAd()
-                self.reloadPendingNativeSlots()
+                self?.onPrimarySdkReady()
             }
         }
         #endif
     }
 
-    // MARK: - App Open & Preloaded 35s Interstitial
+    private func onPrimarySdkReady() {
+        guard !isAdFree else { return }
+        // 0ms Cold-Start App Open ONLY when iosReviewSafeMode == false!
+        // Interstitial waits for 22s Engaged Preload from JS to maximize Show Rate.
+        if !iosReviewSafeMode {
+            preloadAppOpenAd(autoPresentColdStart: true)
+        }
+        reloadPendingNativeSlots()
+        if stickyBannerWanted {
+            loadStickyBannerIfNeeded()
+        }
+    }
 
-    private func preloadAppOpenAd() {
+    #if canImport(GoogleMobileAds)
+    private func buildAdMobRequest() -> GoogleMobileAds.Request {
+        let req = GoogleMobileAds.Request()
+        if nonPersonalizedOnly {
+            let extras = GoogleMobileAds.Extras()
+            extras.additionalParameters = ["npa": "1"]
+            req.register(extras)
+        }
+        return req
+    }
+    #endif
+
+    // MARK: - 1. App Open Ad (Cold-Start gated by iosReviewSafeMode + Warm-Resume >= 30s)
+
+    private func preloadAppOpenAd(autoPresentColdStart: Bool) {
+        guard !isAdFree, !iosReviewSafeMode else { return }
         #if canImport(GoogleMobileAds)
-        guard !isAdFree, sdkStarted, appOpenAd == nil, !isLoadingAppOpen else { return }
-        isLoadingAppOpen = true
-        GADAppOpenAd.load(withAdUnitID: appOpenUnitId, request: GADRequest()) { [weak self] ad, error in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                self.isLoadingAppOpen = false
-                guard error == nil, let ad = ad, !self.isAdFree else { return }
-                ad.fullScreenContentDelegate = self.fullscreenDelegateProxy
-                self.appOpenAd = ad
-
-                // Cold launch App Open (within first 14s of session)
-                if !self.coldAppOpenConsumed && Date().timeIntervalSince(self.coldLaunchDate) <= 14.0 {
-                    self.tryPresentAppOpenAd(isColdStart: true)
+        if allowPrimaryAdMob && Self.isValidAdMobUnit(appOpenUnitId) {
+            guard sdkStarted, appOpenAd == nil, !isLoadingAppOpen else {
+                if autoPresentColdStart && appOpenAd != nil && !coldAppOpenConsumed {
+                    tryPresentAppOpenAd(isColdStart: true)
                 }
+                return
+            }
+            isLoadingAppOpen = true
+            GoogleMobileAds.AppOpenAd.load(with: appOpenUnitId, request: buildAdMobRequest()) { [weak self] ad, error in
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.isLoadingAppOpen = false
+                    if let ad = ad, error == nil, !self.isAdFree, !self.iosReviewSafeMode {
+                        ad.fullScreenContentDelegate = self.fullscreenDelegateProxy
+                        self.appOpenAd = ad
+                        if autoPresentColdStart && !self.coldAppOpenConsumed && Date().timeIntervalSince(self.coldLaunchDate) <= 10.0 {
+                            self.tryPresentAppOpenAd(isColdStart: true)
+                        }
+                    } else if self.allowYandexFallback {
+                        self.preloadYandexAppOpen(autoPresentColdStart: autoPresentColdStart)
+                    }
+                }
+            }
+            return
+        }
+        #endif
+        if allowYandexFallback {
+            preloadYandexAppOpen(autoPresentColdStart: autoPresentColdStart)
+        }
+    }
+
+    private func preloadYandexAppOpen(autoPresentColdStart: Bool = false) {
+        #if canImport(YandexMobileAds)
+        guard !isAdFree, !iosReviewSafeMode, allowYandexFallback, Self.isValidYandexUnit(yandexAppOpenUnitId) else {
+            return
+        }
+        if yandexAppOpenAd != nil {
+            if autoPresentColdStart && !coldAppOpenConsumed {
+                tryPresentAppOpenAd(isColdStart: true)
+            }
+            return
+        }
+        let loader = yandexAppOpenLoader ?? YandexMobileAds.AppOpenAdLoader()
+        yandexAppOpenLoader = loader
+        let req = YandexMobileAds.AdRequest(adUnitID: yandexAppOpenUnitId)
+        loader.loadAd(with: req) { [weak self] ad, error in
+            guard let self = self, let ad = ad, error == nil, !self.isAdFree, !self.iosReviewSafeMode else { return }
+            ad.delegate = self.yandexDelegateProxy
+            self.yandexAppOpenAd = ad
+            if autoPresentColdStart && !self.coldAppOpenConsumed && Date().timeIntervalSince(self.coldLaunchDate) <= 10.0 {
+                self.tryPresentAppOpenAd(isColdStart: true)
             }
         }
         #endif
     }
 
     private func tryPresentAppOpenAd(isColdStart: Bool) {
+        guard !isAdFree, !iosReviewSafeMode, isAppActive, !isShowingFullscreenAd else { return }
+        if !isColdStart, let last = lastFullscreenShownAt, Date().timeIntervalSince(last) < appOpenCooldownSec {
+            return
+        }
+        guard let rootVC = topRootViewController() else { return }
+
         #if canImport(GoogleMobileAds)
-        guard !isAdFree, isAppActive, !isShowingFullscreenAd else { return }
-        if let last = lastAppOpenShownAt, Date().timeIntervalSince(last) < fullscreenCooldownSec {
+        if let ad = appOpenAd {
+            if isColdStart { coldAppOpenConsumed = true }
+            lastFullscreenShownAt = Date()
+            isShowingFullscreenAd = true
+            appOpenAd = nil
+            ad.present(from: rootVC)
             return
         }
-        if let lastInt = lastInterstitialShownAt, Date().timeIntervalSince(lastInt) < 20.0 {
-            return
-        }
-        guard let ad = appOpenAd, let rootVC = topRootViewController() else {
-            preloadAppOpenAd()
-            return
-        }
-        if isColdStart { coldAppOpenConsumed = true }
-        lastAppOpenShownAt = Date()
-        isShowingFullscreenAd = true
-        appOpenAd = nil
-        ad.present(fromRootViewController: rootVC)
         #endif
+
+        #if canImport(YandexMobileAds)
+        if allowYandexFallback, let yAd = yandexAppOpenAd {
+            if isColdStart { coldAppOpenConsumed = true }
+            lastFullscreenShownAt = Date()
+            isShowingFullscreenAd = true
+            yandexAppOpenAd = nil
+            yAd.show(from: rootVC)
+            return
+        }
+        #endif
+
+        preloadAppOpenAd(autoPresentColdStart: false)
     }
 
-    private func preloadInterstitialAd() {
-        #if canImport(GoogleMobileAds)
-        guard !isAdFree, sdkStarted, interstitialAd == nil, !isLoadingInterstitial else { return }
-        isLoadingInterstitial = true
-        GADInterstitialAd.load(withAdUnitID: interstitialUnitId, request: GADRequest()) { [weak self] ad, error in
-            DispatchQueue.main.async {
-                guard let self = self else { return }
-                self.isLoadingInterstitial = false
-                guard error == nil, let ad = ad, !self.isAdFree else { return }
-                ad.fullScreenContentDelegate = self.fullscreenDelegateProxy
-                self.interstitialAd = ad
+    // MARK: - 2. Natural-Navigation Interstitial (NO 35s Timer! 22s Engaged Preload + 60s/120s Cooldown)
 
-                if !self.first35sInterstitialShown && self.activeUsageSeconds >= self.firstInterstitialUsageSec {
-                    self.tryPresentInterstitialAd(isTimed35sTrigger: true)
+    private func preloadInterstitialInternal() {
+        guard !isAdFree, interstitialShownCount < effectiveInterstitialMaxPerSession else { return }
+        #if canImport(GoogleMobileAds)
+        if allowPrimaryAdMob && Self.isValidAdMobUnit(interstitialUnitId) {
+            guard sdkStarted, interstitialAd == nil, !isLoadingInterstitial else { return }
+            isLoadingInterstitial = true
+            GoogleMobileAds.InterstitialAd.load(with: interstitialUnitId, request: buildAdMobRequest()) { [weak self] ad, error in
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.isLoadingInterstitial = false
+                    if let ad = ad, error == nil, !self.isAdFree {
+                        ad.fullScreenContentDelegate = self.fullscreenDelegateProxy
+                        self.interstitialAd = ad
+                    } else if self.allowYandexFallback {
+                        self.preloadYandexInterstitial()
+                    }
                 }
             }
+            return
+        }
+        #endif
+        if allowYandexFallback {
+            preloadYandexInterstitial()
+        }
+    }
+
+    private func preloadYandexInterstitial() {
+        #if canImport(YandexMobileAds)
+        guard !isAdFree, allowYandexFallback, Self.isValidYandexUnit(yandexInterstitialUnitId), yandexInterstitialAd == nil else {
+            return
+        }
+        let loader = yandexInterstitialLoader ?? YandexMobileAds.InterstitialAdLoader()
+        yandexInterstitialLoader = loader
+        let req = YandexMobileAds.AdRequest(adUnitID: yandexInterstitialUnitId)
+        loader.loadAd(with: req) { [weak self] ad, error in
+            guard let self = self, let ad = ad, error == nil, !self.isAdFree else { return }
+            ad.delegate = self.yandexDelegateProxy
+            self.yandexInterstitialAd = ad
         }
         #endif
     }
 
-    private func tryPresentInterstitialAd(isTimed35sTrigger: Bool) {
+    private func tryPresentNaturalInterstitial() -> (shown: Bool, reason: String) {
+        guard !isSmokeTestMode, !isAdFree, isAppActive, !isShowingFullscreenAd else {
+            return (false, "blocked_state")
+        }
+        guard interstitialShownCount < effectiveInterstitialMaxPerSession else {
+            return (false, "session_cap_reached")
+        }
+        if let rwdDate = lastRewardedCompletedAt, Date().timeIntervalSince(rwdDate) < rewardedGraceSec {
+            return (false, "rewarded_grace_active")
+        }
+        if let last = lastFullscreenShownAt, Date().timeIntervalSince(last) < effectiveInterstitialCooldownSec {
+            return (false, "cooldown")
+        }
+        guard let rootVC = topRootViewController() else {
+            return (false, "no_root_vc")
+        }
+
         #if canImport(GoogleMobileAds)
-        guard !isAdFree, isAppActive, !isShowingFullscreenAd else { return }
-        if !isTimed35sTrigger && activeUsageSeconds < firstInterstitialUsageSec {
+        if let ad = interstitialAd {
+            lastFullscreenShownAt = Date()
+            interstitialShownCount += 1
+            isShowingFullscreenAd = true
+            interstitialAd = nil
+            ad.present(from: rootVC)
+            return (true, "shown_admob")
+        }
+        #endif
+
+        #if canImport(YandexMobileAds)
+        if allowYandexFallback, let yAd = yandexInterstitialAd {
+            lastFullscreenShownAt = Date()
+            interstitialShownCount += 1
+            isShowingFullscreenAd = true
+            yandexInterstitialAd = nil
+            yAd.show(from: rootVC)
+            return (true, "shown_yandex")
+        }
+        #endif
+
+        preloadInterstitialInternal()
+        return (false, "not_ready")
+    }
+
+    // MARK: - 3. Sticky Bottom Adaptive Banner (Liftoff Excluded in AdMob Mediation Group)
+
+    private func ensureStickyBannerContainer() -> UIView? {
+        guard let hostView = bridge?.viewController?.view else { return nil }
+        if let existing = stickyBannerContainer {
+            return existing
+        }
+        let container = UIView(frame: .zero)
+        container.backgroundColor = .clear
+        container.clipsToBounds = true
+        container.isHidden = true
+        hostView.addSubview(container)
+        stickyBannerContainer = container
+        return container
+    }
+
+    private func layoutStickyBannerContainer() {
+        guard let hostView = bridge?.viewController?.view,
+              let container = stickyBannerContainer else { return }
+        if isAdFree || !stickyBannerWanted || stickyBannerHeightPts <= 0 {
+            container.isHidden = true
+            updateOverlayClipFrame()
             return
         }
-        if let last = lastInterstitialShownAt, Date().timeIntervalSince(last) < fullscreenCooldownSec {
+        let safeBottom = hostView.safeAreaInsets.bottom
+        let width = hostView.bounds.width
+        let y = max(0, hostView.bounds.height - safeBottom - stickyBannerBottomOffsetPts - stickyBannerHeightPts)
+        container.frame = CGRect(x: 0, y: y, width: width, height: stickyBannerHeightPts)
+        container.isHidden = false
+        updateOverlayClipFrame()
+        repositionNativeSlotViews()
+    }
+
+    private func loadStickyBannerIfNeeded() {
+        guard !isSmokeTestMode, !isAdFree, stickyBannerWanted,
+              let hostView = bridge?.viewController?.view,
+              let rootVC = bridge?.viewController else { return }
+        let width = max(320.0, hostView.bounds.width)
+
+        #if canImport(GoogleMobileAds)
+        if allowPrimaryAdMob && Self.isValidAdMobUnit(bannerUnitId) {
+            guard sdkStarted, !isLoadingBanner else { return }
+            if bannerView != nil && abs(stickyBannerWidthPts - width) < 16.0 {
+                layoutStickyBannerContainer()
+                return
+            }
+            isLoadingBanner = true
+            stickyBannerWidthPts = width
+            bannerView?.removeFromSuperview()
+
+            let adaptiveSize = GoogleMobileAds.currentOrientationAnchoredAdaptiveBanner(width: width)
+            let bv = GoogleMobileAds.BannerView(adSize: adaptiveSize)
+            bv.adUnitID = bannerUnitId
+            bv.rootViewController = rootVC
+            bv.delegate = bannerDelegateProxy
+            bv.translatesAutoresizingMaskIntoConstraints = false
+
+            if let container = ensureStickyBannerContainer() {
+                container.subviews.forEach { $0.removeFromSuperview() }
+                container.addSubview(bv)
+                NSLayoutConstraint.activate([
+                    bv.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+                    bv.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+                ])
+            }
+            bannerView = bv
+            bv.load(buildAdMobRequest())
             return
         }
-        if let lastOpen = lastAppOpenShownAt, Date().timeIntervalSince(lastOpen) < 15.0 {
+        #endif
+
+        loadYandexStickyBannerFallback(width: width)
+    }
+
+    fileprivate func loadYandexStickyBannerFallback(width: CGFloat) {
+        #if canImport(YandexMobileAds)
+        guard !isAdFree, stickyBannerWanted, allowYandexFallback, Self.isValidYandexUnit(yandexBannerUnitId) else {
+            stickyBannerHeightPts = 0
+            layoutStickyBannerContainer()
+            notifyStickyBannerHeight(visible: false, heightPts: 0)
             return
         }
-        guard let ad = interstitialAd, let rootVC = topRootViewController() else {
-            preloadInterstitialAd()
-            return
+        yandexBannerView?.removeFromSuperview()
+        let size = YandexMobileAds.BannerAdSize.sticky(containerWidth: width)
+        let ybv = YandexMobileAds.BannerAdView(adSize: size)
+        ybv.delegate = yandexDelegateProxy
+        ybv.translatesAutoresizingMaskIntoConstraints = false
+        if let container = ensureStickyBannerContainer() {
+            container.subviews.forEach { $0.removeFromSuperview() }
+            container.addSubview(ybv)
+            NSLayoutConstraint.activate([
+                ybv.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+                ybv.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+            ])
         }
-        if isTimed35sTrigger { first35sInterstitialShown = true }
-        lastInterstitialShownAt = Date()
-        isShowingFullscreenAd = true
-        interstitialAd = nil
-        ad.present(fromRootViewController: rootVC)
+        yandexBannerView = ybv
+        ybv.loadAd(with: YandexMobileAds.AdRequest(adUnitID: yandexBannerUnitId))
+        #else
+        stickyBannerHeightPts = 0
+        layoutStickyBannerContainer()
+        notifyStickyBannerHeight(visible: false, heightPts: 0)
         #endif
     }
+
+    fileprivate func onPrimaryBannerLoaded(heightPts: CGFloat) {
+        #if canImport(GoogleMobileAds)
+        isLoadingBanner = false
+        #endif
+        stickyBannerHeightPts = max(50.0, heightPts)
+        layoutStickyBannerContainer()
+        notifyStickyBannerHeight(visible: true, heightPts: stickyBannerHeightPts)
+    }
+
+    fileprivate func onPrimaryBannerFailed() {
+        #if canImport(GoogleMobileAds)
+        isLoadingBanner = false
+        #endif
+        let width = max(320.0, bridge?.viewController?.view.bounds.width ?? 360.0)
+        if allowYandexFallback && Self.isValidYandexUnit(yandexBannerUnitId) {
+            loadYandexStickyBannerFallback(width: width)
+        } else {
+            onYandexBannerFailed()
+        }
+    }
+
+    fileprivate func onYandexBannerFailed() {
+        stickyBannerHeightPts = 0
+        layoutStickyBannerContainer()
+        notifyStickyBannerHeight(visible: false, heightPts: 0)
+    }
+
+    private func notifyStickyBannerHeight(visible: Bool, heightPts: CGFloat) {
+        notifyListeners("iosStickyBannerState", data: [
+            "visible": visible,
+            "height": Double(heightPts)
+        ])
+    }
+
+    // MARK: - 4. Rewarded Video (0ms Manual CTA + SSV + Yandex Fallback)
+
+    private func preloadRewardedInternal(completion: (() -> Void)? = nil) {
+        guard !isAdFree else {
+            completion?()
+            return
+        }
+        #if canImport(GoogleMobileAds)
+        if allowPrimaryAdMob && Self.isValidAdMobUnit(rewardedUnitId) {
+            if rewardedAd != nil {
+                completion?()
+                return
+            }
+            guard sdkStarted, !isLoadingRewarded else {
+                completion?()
+                return
+            }
+            isLoadingRewarded = true
+            GoogleMobileAds.RewardedAd.load(with: rewardedUnitId, request: buildAdMobRequest()) { [weak self] ad, error in
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.isLoadingRewarded = false
+                    if let ad = ad, error == nil, !self.isAdFree {
+                        ad.fullScreenContentDelegate = self.fullscreenDelegateProxy
+                        self.rewardedAd = ad
+                        completion?()
+                    } else if self.allowYandexFallback && Self.isValidYandexUnit(self.yandexRewardedUnitId) {
+                        self.preloadYandexRewarded(completion: completion)
+                    } else {
+                        completion?()
+                    }
+                }
+            }
+            return
+        }
+        #endif
+        if allowYandexFallback && Self.isValidYandexUnit(yandexRewardedUnitId) {
+            preloadYandexRewarded(completion: completion)
+        } else {
+            completion?()
+        }
+    }
+
+    private func preloadYandexRewarded(completion: (() -> Void)? = nil) {
+        #if canImport(YandexMobileAds)
+        guard !isAdFree, allowYandexFallback, Self.isValidYandexUnit(yandexRewardedUnitId) else {
+            completion?()
+            return
+        }
+        if yandexRewardedAd != nil {
+            completion?()
+            return
+        }
+        let loader = yandexRewardedLoader ?? YandexMobileAds.RewardedAdLoader()
+        yandexRewardedLoader = loader
+        loader.loadAd(with: YandexMobileAds.AdRequest(adUnitID: yandexRewardedUnitId)) { [weak self] ad, error in
+            if let self = self, let ad = ad, error == nil, !self.isAdFree {
+                ad.delegate = self.yandexDelegateProxy
+                self.yandexRewardedAd = ad
+            }
+            completion?()
+        }
+        #else
+        completion?()
+        #endif
+    }
+
+    fileprivate var pendingRewardedCall: CAPPluginCall?
+    fileprivate var pendingRewardEarned: Bool = false
+    fileprivate var pendingRewardAmount: Int = 0
+    fileprivate var pendingRewardType: String = ""
 
     fileprivate func onFullscreenAdDismissed() {
         isShowingFullscreenAd = false
-        preloadAppOpenAd()
-        preloadInterstitialAd()
+        lastFullscreenShownAt = Date()
+        if let call = pendingRewardedCall {
+            pendingRewardedCall = nil
+            if pendingRewardEarned {
+                lastRewardedCompletedAt = Date()
+            }
+            call.resolve([
+                "shown": true,
+                "completed": pendingRewardEarned,
+                "rewardAmount": pendingRewardAmount,
+                "rewardType": pendingRewardType
+            ])
+            pendingRewardEarned = false
+        }
+        if !iosReviewSafeMode {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20.0) { [weak self] in
+                self?.preloadAppOpenAd(autoPresentColdStart: false)
+            }
+        }
+        let preloadLead = max(15.0, effectiveInterstitialCooldownSec - 20.0)
+        DispatchQueue.main.asyncAfter(deadline: .now() + preloadLead) { [weak self] in
+            self?.preloadInterstitialInternal()
+        }
     }
 
     private func topRootViewController() -> UIViewController? {
@@ -306,7 +772,7 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         return bridge?.viewController?.presentedViewController ?? bridge?.viewController
     }
 
-    // MARK: - Multi-Slot Scroll-Synchronized Native Ads (2-3 per Screen)
+    // MARK: - 5. Multi-Slot Clipped In-Content Native Ads (IVT Protection + >= 24pt Sticky Banner Gap)
 
     private func ensureOverlayContainer() -> PassthroughOverlayView? {
         guard let hostView = bridge?.viewController?.view,
@@ -338,7 +804,14 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         let safeBottom = hostView.safeAreaInsets.bottom
         let isPadLayout = hostView.bounds.width >= 768.0
         let yStart = isPadLayout ? max(safeTop, topClipPts) : (safeTop + topClipPts)
-        let yEnd = hostView.bounds.height - (isPadLayout ? max(safeBottom, bottomClipPts) : (safeBottom + max(62.0, bottomClipPts)))
+
+        let baseBottomReserve = isPadLayout
+            ? max(safeBottom, bottomClipPts)
+            : (safeBottom + max(62.0, bottomClipPts))
+        let stickyBannerExtraReserve = (stickyBannerWanted && stickyBannerHeightPts > 0)
+            ? (stickyBannerHeightPts + Self.stickyBannerSafetyGapPts)
+            : 0.0
+        let yEnd = hostView.bounds.height - (baseBottomReserve + stickyBannerExtraReserve)
         let height = max(0, yEnd - yStart)
         overlay.frame = CGRect(x: 0, y: yStart, width: hostView.bounds.width, height: height)
     }
@@ -381,10 +854,13 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
     #if canImport(GoogleMobileAds)
     private func loadNativeAd(for holder: NativeSlotHolder) {
         guard sdkStarted, !isAdFree, !holder.isLoading,
+              !nativeUnitIds.isEmpty,
               let rootVC = bridge?.viewController else { return }
-        holder.isLoading = true
         let unitId = nativeUnitIds[holder.unitIndex % nativeUnitIds.count]
-        let loader = GADAdLoader(
+        guard Self.isValidAdMobUnit(unitId) else { return }
+
+        holder.isLoading = true
+        let loader = GoogleMobileAds.AdLoader(
             adUnitID: unitId,
             rootViewController: rootVC,
             adTypes: [.native],
@@ -394,10 +870,10 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         holder.loader = loader
         holder.loaderDelegate = delegate
         loader.delegate = delegate
-        loader.load(GADRequest())
+        loader.load(buildAdMobRequest())
     }
 
-    fileprivate func didReceiveNativeAd(_ nativeAd: GADNativeAd, forSlot slotKey: String) {
+    fileprivate func didReceiveNativeAd(_ nativeAd: GoogleMobileAds.NativeAd, forSlot slotKey: String) {
         guard !isAdFree, let holder = slotHolders[slotKey],
               let overlay = ensureOverlayContainer() else { return }
         holder.isLoading = false
@@ -424,29 +900,32 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func buildStyledNativeAdView(
-        nativeAd: GADNativeAd,
+        nativeAd: GoogleMobileAds.NativeAd,
         compact: Bool,
         dark: Bool,
         rtl: Bool,
         size: CGSize
-    ) -> GADNativeAdView {
-        let adView = GADNativeAdView(frame: CGRect(origin: .zero, size: size))
+    ) -> SafeClickNativeAdView {
+        let adView = SafeClickNativeAdView(frame: CGRect(origin: .zero, size: size))
         adView.backgroundColor = dark
-            ? UIColor(red: 21/255, green: 25/255, blue: 33/255, alpha: 1.0)
+            ? UIColor(red: 11/255, green: 14/255, blue: 20/255, alpha: 1.0)
             : UIColor.white
         adView.layer.cornerRadius = 18
         adView.layer.borderWidth = 1
         adView.layer.borderColor = dark
-            ? UIColor(white: 1.0, alpha: 0.10).cgColor
+            ? UIColor(red: 212/255, green: 175/255, blue: 55/255, alpha: 0.22).cgColor
             : UIColor(red: 229/255, green: 231/255, blue: 235/255, alpha: 1.0).cgColor
         adView.clipsToBounds = true
         adView.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
 
-        let primaryText = dark ? UIColor(red: 241/255, green: 245/255, blue: 249/255, alpha: 1) : UIColor(red: 19/255, green: 23/255, blue: 34/255, alpha: 1)
-        let secondaryText = dark ? UIColor(red: 148/255, green: 163/255, blue: 184/255, alpha: 1) : UIColor(red: 100/255, green: 116/255, blue: 139/255, alpha: 1)
+        let primaryText = dark
+            ? UIColor(red: 248/255, green: 250/255, blue: 252/255, alpha: 1)
+            : UIColor(red: 15/255, green: 23/255, blue: 42/255, alpha: 1)
+        let secondaryText = dark
+            ? UIColor(red: 148/255, green: 163/255, blue: 184/255, alpha: 1)
+            : UIColor(red: 100/255, green: 116/255, blue: 139/255, alpha: 1)
         let goldColor = UIColor(red: 212/255, green: 175/255, blue: 55/255, alpha: 1)
 
-        // Ad attribution badge
         let badge = UILabel()
         badge.text = rtl ? "إعلان" : "Ad"
         badge.font = UIFont.boldSystemFont(ofSize: 9.5)
@@ -487,10 +966,10 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         let cta = UIButton(type: .system)
         cta.setTitle(nativeAd.callToAction ?? (rtl ? "عرض" : "Open"), for: .normal)
         cta.titleLabel?.font = UIFont.boldSystemFont(ofSize: 12)
-        cta.setTitleColor(UIColor(red: 17/255, green: 13/255, blue: 3/255, alpha: 1), for: .normal)
+        cta.setTitleColor(UIColor(red: 5/255, green: 6/255, blue: 8/255, alpha: 1), for: .normal)
         cta.backgroundColor = goldColor
         cta.layer.cornerRadius = 10
-        cta.isUserInteractionEnabled = false // GADNativeAdView handles touch directly
+        cta.isUserInteractionEnabled = false // NativeAdView processes touches directly
         cta.contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
         cta.translatesAutoresizingMaskIntoConstraints = false
 
@@ -509,7 +988,7 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         let iconSize: CGFloat = hasIcon ? 40 : 0
 
         if !compact {
-            let media = GADMediaView()
+            let media = GoogleMobileAds.MediaView()
             media.mediaContent = nativeAd.mediaContent
             media.layer.cornerRadius = 10
             media.clipsToBounds = true
@@ -584,7 +1063,90 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         if !isSmokeTestMode && !isAdFree {
             requestAttAndStartSdkIfNeeded()
         }
-        call.resolve(["ok": true, "isAdFree": isAdFree])
+        call.resolve([
+            "ok": true,
+            "isAdFree": isAdFree,
+            "iosReviewSafeMode": iosReviewSafeMode
+        ])
+    }
+
+    @objc func configureRuntime(_ call: CAPPluginCall) {
+        if let safeMode = call.getBool("iosReviewSafeMode") {
+            iosReviewSafeMode = safeMode
+            UserDefaults.standard.set(safeMode, forKey: Self.reviewSafeDefaultsKey)
+        }
+        if let admobOn = call.getBool("admobEnabled") {
+            admobEnabled = admobOn
+        }
+        if let yandexOn = call.getBool("yandexEnabled") {
+            yandexEnabled = yandexOn
+        }
+        if let mode = call.getString("activeMobileOrchestrator"), !mode.isEmpty {
+            orchestratorMode = mode
+        }
+        if let cd = call.getDouble("interstitialCooldownSec"), cd >= 30 {
+            interstitialCooldownSec = cd
+        }
+        if let maxCap = call.getInt("interstitialMaxPerSession"), maxCap >= 1 {
+            interstitialMaxPerSession = maxCap
+        }
+        if let aoCd = call.getDouble("appOpenCooldownSec"), aoCd >= 60 {
+            appOpenCooldownSec = aoCd
+        }
+
+        if let ao = call.getString("appOpenUnitId"), Self.isValidAdMobUnit(ao) {
+            appOpenUnitId = ao
+        }
+        if let inter = call.getString("interstitialUnitId"), Self.isValidAdMobUnit(inter) {
+            interstitialUnitId = inter
+        }
+        if let b = call.getString("bannerUnitId") {
+            bannerUnitId = Self.isValidAdMobUnit(b) ? b : ""
+        }
+        if let rwd = call.getString("rewardedUnitId") {
+            rewardedUnitId = Self.isValidAdMobUnit(rwd) ? rwd : ""
+        }
+        var updatedNatives = nativeUnitIds
+        if updatedNatives.count >= 3 {
+            if let n1 = call.getString("native1UnitId"), Self.isValidAdMobUnit(n1) { updatedNatives[0] = n1 }
+            if let n2 = call.getString("native2UnitId"), Self.isValidAdMobUnit(n2) { updatedNatives[1] = n2 }
+            if let n3 = call.getString("native3UnitId"), Self.isValidAdMobUnit(n3) { updatedNatives[2] = n3 }
+            nativeUnitIds = updatedNatives
+        }
+
+        if let yAo = call.getString("yandexAppOpenUnitId") {
+            yandexAppOpenUnitId = Self.isValidYandexUnit(yAo) ? yAo : ""
+        }
+        if let yInter = call.getString("yandexInterstitialUnitId") {
+            yandexInterstitialUnitId = Self.isValidYandexUnit(yInter) ? yInter : ""
+        }
+        if let yBan = call.getString("yandexBannerUnitId") {
+            yandexBannerUnitId = Self.isValidYandexUnit(yBan) ? yBan : ""
+        }
+        if let yRwd = call.getString("yandexRewardedUnitId") {
+            yandexRewardedUnitId = Self.isValidYandexUnit(yRwd) ? yRwd : ""
+        }
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, !self.isSmokeTestMode else { return }
+            if !self.admobEnabled && !self.yandexEnabled {
+                self.destroyAllAds()
+            } else if !self.isAdFree && self.sdkStarted {
+                if !self.iosReviewSafeMode && !self.coldAppOpenConsumed && Date().timeIntervalSince(self.coldLaunchDate) <= 10.0 {
+                    self.preloadAppOpenAd(autoPresentColdStart: true)
+                }
+                if self.stickyBannerWanted {
+                    self.loadStickyBannerIfNeeded()
+                }
+            }
+        }
+
+        call.resolve([
+            "ok": true,
+            "iosReviewSafeMode": iosReviewSafeMode,
+            "orchestratorMode": orchestratorMode,
+            "forced35sTimerRemoved": true
+        ])
     }
 
     @objc func setAdFree(_ call: CAPPluginCall) {
@@ -594,12 +1156,121 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func notifyTabChanged(_ call: CAPPluginCall) {
-        if !isSmokeTestMode && !isAdFree && first35sInterstitialShown {
+        let eligible = call.getBool("eligibleForInterstitial") ?? true
+        var result: (shown: Bool, reason: String) = (false, "ineligible_tab")
+        if eligible && !isSmokeTestMode && !isAdFree {
             DispatchQueue.main.async { [weak self] in
-                self?.tryPresentInterstitialAd(isTimed35sTrigger: false)
+                _ = self?.tryPresentNaturalInterstitial()
+            }
+            result = (true, "dispatched")
+        }
+        call.resolve(["ok": true, "dispatched": result.shown, "reason": result.reason])
+    }
+
+    @objc func preloadInterstitial(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            self?.preloadInterstitialInternal()
+            call.resolve(["ok": true])
+        }
+    }
+
+    @objc func showInterstitialIfReady(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else {
+                call.resolve(["shown": false, "reason": "deallocated"])
+                return
+            }
+            let outcome = self.tryPresentNaturalInterstitial()
+            call.resolve(["shown": outcome.shown, "reason": outcome.reason])
+        }
+    }
+
+    @objc func updateStickyBanner(_ call: CAPPluginCall) {
+        let bottomOffset = CGFloat(call.getDouble("bottomOffset") ?? 62.0)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.stickyBannerWanted = !self.isSmokeTestMode && !self.isAdFree
+            self.stickyBannerBottomOffsetPts = max(0, bottomOffset)
+            if self.stickyBannerWanted {
+                self.loadStickyBannerIfNeeded()
+                self.layoutStickyBannerContainer()
+            } else {
+                self.stickyBannerHeightPts = 0
+                self.layoutStickyBannerContainer()
+            }
+            call.resolve([
+                "ok": true,
+                "visible": self.stickyBannerWanted && self.stickyBannerHeightPts > 0,
+                "height": Double(self.stickyBannerHeightPts)
+            ])
+        }
+    }
+
+    @objc func hideStickyBanner(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.stickyBannerWanted = false
+            self.stickyBannerHeightPts = 0
+            self.layoutStickyBannerContainer()
+            self.notifyStickyBannerHeight(visible: false, heightPts: 0)
+            call.resolve(["ok": true, "hidden": true])
+        }
+    }
+
+    @objc func preloadRewarded(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            self?.preloadRewardedInternal {
+                call.resolve(["ok": true])
             }
         }
-        call.resolve(["ok": true])
+    }
+
+    @objc func showRewarded(_ call: CAPPluginCall) {
+        let userId = call.getString("userId") ?? ""
+        let customData = call.getString("customData") ?? ""
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, !self.isSmokeTestMode, !self.isAdFree, !self.isShowingFullscreenAd else {
+                call.resolve(["shown": false, "completed": false, "reason": "blocked_state"])
+                return
+            }
+            self.preloadRewardedInternal { [weak self] in
+                guard let self = self, let rootVC = self.topRootViewController() else {
+                    call.resolve(["shown": false, "completed": false, "reason": "no_root_vc"])
+                    return
+                }
+                #if canImport(GoogleMobileAds)
+                if let rAd = self.rewardedAd {
+                    if !userId.isEmpty || !customData.isEmpty {
+                        let ssv = GoogleMobileAds.ServerSideVerificationOptions()
+                        ssv.userIdentifier = userId
+                        ssv.customRewardText = customData
+                        rAd.serverSideVerificationOptions = ssv
+                    }
+                    self.rewardedAd = nil
+                    self.isShowingFullscreenAd = true
+                    self.pendingRewardedCall = call
+                    self.pendingRewardEarned = false
+                    self.pendingRewardAmount = rAd.adReward.amount.intValue
+                    self.pendingRewardType = rAd.adReward.type
+                    rAd.present(from: rootVC) { [weak self] in
+                        self?.pendingRewardEarned = true
+                    }
+                    return
+                }
+                #endif
+                #if canImport(YandexMobileAds)
+                if self.allowYandexFallback, let yRwd = self.yandexRewardedAd {
+                    self.yandexRewardedAd = nil
+                    self.isShowingFullscreenAd = true
+                    self.pendingRewardedCall = call
+                    self.pendingRewardEarned = false
+                    yRwd.show(from: rootVC)
+                    return
+                }
+                #endif
+                call.resolve(["shown": false, "completed": false, "reason": "unconfigured_or_no_fill"])
+            }
+        }
     }
 
     @objc func syncNativeSlots(_ call: CAPPluginCall) {
@@ -608,14 +1279,14 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         let rawSlots = call.getArray("slots") as? [[String: Any]] ?? []
-        let theme = call.getString("theme") ?? "light"
+        let theme = call.getString("theme") ?? "dark"
         let rtl = call.getBool("isRtl") ?? true
         let topClip = CGFloat(call.getDouble("topClip") ?? 54.0)
         let bottomClip = CGFloat(call.getDouble("bottomClip") ?? 76.0)
 
         DispatchQueue.main.async { [weak self] in
             guard let self = self, !self.isAdFree else { return }
-            self.isDarkTheme = (theme == "dark")
+            self.isDarkTheme = (theme != "light")
             self.isRtlLayout = rtl
             self.topClipPts = topClip
             self.bottomClipPts = bottomClip
@@ -641,12 +1312,11 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
                 holder.visible = visible
                 self.slotHolders[key] = holder
 
-                if holder.nativeAd == nil && !holder.isLoading && self.sdkStarted {
+                if holder.nativeAd == nil && !holder.isLoading && self.sdkStarted && self.allowPrimaryAdMob {
                     self.loadNativeAd(for: holder)
                 }
             }
 
-            // Remove unmounted slots from previous tabs
             for (existingKey, holder) in self.slotHolders where !activeKeys.contains(existingKey) {
                 holder.adView?.removeFromSuperview()
                 self.slotHolders.removeValue(forKey: existingKey)
@@ -669,6 +1339,24 @@ public class GPAdMobPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         call.resolve(["ok": true])
     }
+
+    @objc func getDiagnostics(_ call: CAPPluginCall) {
+        call.resolve([
+            "sdkStarted": sdkStarted,
+            "yandexSdkStarted": yandexSdkStarted,
+            "isAdFree": isAdFree,
+            "iosReviewSafeMode": iosReviewSafeMode,
+            "orchestratorMode": orchestratorMode,
+            "forced35sTimerRemoved": true,
+            "stickyBannerSafetyGapPts": Double(Self.stickyBannerSafetyGapPts),
+            "stickyBannerHeightPts": Double(stickyBannerHeightPts),
+            "appOpenUnitId": appOpenUnitId,
+            "interstitialUnitId": interstitialUnitId,
+            "bannerUnitId": bannerUnitId,
+            "rewardedUnitId": rewardedUnitId,
+            "interstitialShownCount": interstitialShownCount
+        ])
+    }
 }
 
 private final class PassthroughOverlayView: UIView {
@@ -679,6 +1367,28 @@ private final class PassthroughOverlayView: UIView {
 }
 
 #if canImport(GoogleMobileAds)
+/// IVT-Safe NativeAdView that restricts clickable touch targets strictly to CTA, Headline, Icon, MediaView, and AdChoices.
+private final class SafeClickNativeAdView: GoogleMobileAds.NativeAdView {
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        guard super.point(inside: point, with: event) else { return false }
+        let allowedViews: [UIView?] = [
+            callToActionView,
+            headlineView,
+            iconView,
+            mediaView,
+            adChoicesView
+        ]
+        for candidate in allowedViews {
+            guard let view = candidate, !view.isHidden, view.alpha > 0.01 else { continue }
+            let localPoint = convert(point, to: view)
+            if view.bounds.insetBy(dx: -4, dy: -4).contains(localPoint) {
+                return true
+            }
+        }
+        return false
+    }
+}
+
 private final class NativeSlotHolder {
     let slotKey: String
     var unitIndex: Int
@@ -688,9 +1398,9 @@ private final class NativeSlotHolder {
     var height: CGFloat = 150
     var visible: Bool = true
     var isLoading: Bool = false
-    var nativeAd: GADNativeAd?
-    var adView: GADNativeAdView?
-    var loader: GADAdLoader?
+    var nativeAd: GoogleMobileAds.NativeAd?
+    var adView: SafeClickNativeAdView?
+    var loader: GoogleMobileAds.AdLoader?
     var loaderDelegate: NativeLoaderDelegate?
 
     init(slotKey: String, unitIndex: Int) {
@@ -699,26 +1409,46 @@ private final class NativeSlotHolder {
     }
 }
 
-private final class FullscreenDelegateProxy: NSObject, GADFullScreenContentDelegate {
+private final class FullscreenDelegateProxy: NSObject, GoogleMobileAds.FullScreenContentDelegate {
     weak var owner: GPAdMobPlugin?
     init(owner: GPAdMobPlugin) {
         self.owner = owner
     }
 
-    func adDidDismissFullScreenContent(_ ad: GADFullScreenPresentingAd) {
+    func adDidDismissFullScreenContent(_ ad: GoogleMobileAds.FullScreenPresentingAd) {
         DispatchQueue.main.async { [weak self] in
             self?.owner?.onFullscreenAdDismissed()
         }
     }
 
-    func ad(_ ad: GADFullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+    func ad(_ ad: GoogleMobileAds.FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
         DispatchQueue.main.async { [weak self] in
             self?.owner?.onFullscreenAdDismissed()
         }
     }
 }
 
-private final class NativeLoaderDelegate: NSObject, GADNativeAdLoaderDelegate {
+private final class BannerDelegateProxy: NSObject, GoogleMobileAds.BannerViewDelegate {
+    weak var owner: GPAdMobPlugin?
+    init(owner: GPAdMobPlugin) {
+        self.owner = owner
+    }
+
+    func bannerViewDidReceiveAd(_ bannerView: GoogleMobileAds.BannerView) {
+        let h = max(50.0, GoogleMobileAds.cgSize(for: bannerView.adSize).height)
+        DispatchQueue.main.async { [weak self] in
+            self?.owner?.onPrimaryBannerLoaded(heightPts: h)
+        }
+    }
+
+    func bannerView(_ bannerView: GoogleMobileAds.BannerView, didFailToReceiveAdWithError error: Error) {
+        DispatchQueue.main.async { [weak self] in
+            self?.owner?.onPrimaryBannerFailed()
+        }
+    }
+}
+
+private final class NativeLoaderDelegate: NSObject, GoogleMobileAds.NativeAdLoaderDelegate {
     weak var owner: GPAdMobPlugin?
     let slotKey: String
 
@@ -727,18 +1457,78 @@ private final class NativeLoaderDelegate: NSObject, GADNativeAdLoaderDelegate {
         self.slotKey = slotKey
     }
 
-    func adLoader(_ adLoader: GADAdLoader, didReceive nativeAd: GADNativeAd) {
+    func adLoader(_ adLoader: GoogleMobileAds.AdLoader, didReceive nativeAd: GoogleMobileAds.NativeAd) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             self.owner?.didReceiveNativeAd(nativeAd, forSlot: self.slotKey)
         }
     }
 
-    func adLoader(_ adLoader: GADAdLoader, didFailToReceiveAdWithError error: Error) {
+    func adLoader(_ adLoader: GoogleMobileAds.AdLoader, didFailToReceiveAdWithError error: Error) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             self.owner?.didFailNativeAd(forSlot: self.slotKey)
         }
     }
+}
+#endif
+
+#if canImport(YandexMobileAds)
+@MainActor
+private final class YandexDelegateProxy: NSObject,
+    YandexMobileAds.AppOpenAdDelegate,
+    YandexMobileAds.InterstitialAdDelegate,
+    YandexMobileAds.RewardedAdDelegate,
+    YandexMobileAds.BannerAdViewDelegate
+{
+    weak var owner: GPAdMobPlugin?
+    init(owner: GPAdMobPlugin) {
+        self.owner = owner
+    }
+
+    func appOpenAd(_ appOpenAd: YandexMobileAds.AppOpenAd, didFailToShow error: any Error) {
+        owner?.onFullscreenAdDismissed()
+    }
+    func appOpenAdDidShow(_ appOpenAd: YandexMobileAds.AppOpenAd) {}
+    func appOpenAdDidDismiss(_ appOpenAd: YandexMobileAds.AppOpenAd) {
+        owner?.onFullscreenAdDismissed()
+    }
+    func appOpenAdDidClick(_ appOpenAd: YandexMobileAds.AppOpenAd) {}
+    func appOpenAd(_ appOpenAd: YandexMobileAds.AppOpenAd, didTrackImpression impressionData: (any YandexMobileAds.ImpressionData)?) {}
+
+    func interstitialAd(_ interstitialAd: YandexMobileAds.InterstitialAd, didFailToShow error: any Error) {
+        owner?.onFullscreenAdDismissed()
+    }
+    func interstitialAdDidShow(_ interstitialAd: YandexMobileAds.InterstitialAd) {}
+    func interstitialAdDidDismiss(_ interstitialAd: YandexMobileAds.InterstitialAd) {
+        owner?.onFullscreenAdDismissed()
+    }
+    func interstitialAdDidClick(_ interstitialAd: YandexMobileAds.InterstitialAd) {}
+    func interstitialAd(_ interstitialAd: YandexMobileAds.InterstitialAd, didTrackImpression impressionData: (any YandexMobileAds.ImpressionData)?) {}
+
+    func rewardedAd(_ rewardedAd: YandexMobileAds.RewardedAd, didReward reward: any YandexMobileAds.Reward) {
+        owner?.pendingRewardEarned = true
+        owner?.pendingRewardAmount = reward.amount
+        owner?.pendingRewardType = reward.type
+    }
+    func rewardedAd(_ rewardedAd: YandexMobileAds.RewardedAd, didFailToShow error: any Error) {
+        owner?.onFullscreenAdDismissed()
+    }
+    func rewardedAdDidShow(_ rewardedAd: YandexMobileAds.RewardedAd) {}
+    func rewardedAdDidDismiss(_ rewardedAd: YandexMobileAds.RewardedAd) {
+        owner?.onFullscreenAdDismissed()
+    }
+    func rewardedAdDidClick(_ rewardedAd: YandexMobileAds.RewardedAd) {}
+    func rewardedAd(_ rewardedAd: YandexMobileAds.RewardedAd, didTrackImpression impressionData: (any YandexMobileAds.ImpressionData)?) {}
+
+    func bannerAdViewDidLoad(_ bannerAdView: YandexMobileAds.BannerAdView) {
+        let h = max(50.0, bannerAdView.adContentSize().height)
+        owner?.onPrimaryBannerLoaded(heightPts: h)
+    }
+    func bannerAdViewDidFailLoading(_ bannerAdView: YandexMobileAds.BannerAdView, error: any Error) {
+        owner?.onYandexBannerFailed()
+    }
+    func bannerAdViewDidClick(_ bannerAdView: YandexMobileAds.BannerAdView) {}
+    func bannerAdView(_ bannerAdView: YandexMobileAds.BannerAdView, didTrackImpression impressionData: (any YandexMobileAds.ImpressionData)?) {}
 }
 #endif

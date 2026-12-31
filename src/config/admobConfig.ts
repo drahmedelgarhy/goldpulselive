@@ -1,135 +1,101 @@
-export const ADMOB_APP_ID = 'ca-app-pub-6585513721433011~3864588659';
-
 /**
- * Mediation switches (pure Google AdMob active for com.goldpulselive.live;
- * optional Meta/Unity disabled unless explicitly enabled via env).
+ * Enterprise 5-Network AdMob & Bidding Configuration for «نبض الذهب مباشر» (`com.goldpulselive.live`)
+ * Strictly isolated from sibling apps — ZERO reuse of external App IDs, Game IDs, or Ad Unit IDs.
+ *
+ * Official App IDs:
+ *  - Android Google Play (`com.goldpulselive.live`): ca-app-pub-6585513721433011~3864588659
+ *  - iOS App Store (`com.goldpulselive.live`, App ID 6845749095): ca-app-pub-6585513721433011~7246182469
  */
-export const META_AUDIENCE_NETWORK_ENABLED =
-  typeof import.meta !== 'undefined' &&
-  String((import.meta as any).env?.VITE_ENABLE_META_ADS || '').trim().toLowerCase() === 'true';
 
-export const UNITY_MEDIATION_ENABLED =
-  typeof import.meta !== 'undefined' &&
-  String((import.meta as any).env?.VITE_ENABLE_UNITY_ADS || '').trim().toLowerCase() === 'true';
+export const ADMOB_ANDROID_APP_ID = 'ca-app-pub-6585513721433011~3864588659';
+export const ADMOB_IOS_APP_ID = 'ca-app-pub-6585513721433011~7246182469';
+export const ADMOB_APP_ID = ADMOB_ANDROID_APP_ID;
 
-export const UNITY_GAME_ID = '800486893';
-export const UNITY_ADAPTER_CLASS = 'com.google.ads.mediation.unity.UnityMediationAdapter';
+const FORBIDDEN_SIBLING_IDENTIFIERS = [
+  '7012547085',
+  '4256792741',
+  '8196037759',
+  '9820110619',
+  '1030420643',
+  '9448449216',
+  '7621322680',
+  '800486893',
+  '1630463071663285',
+  '6b2bd1a594ad7c1e99d40369',
+  '20572516',
+] as const;
 
-export type UnityPlacementFormat = 'banner' | 'interstitial' | 'rewarded';
-
-export interface UnityPlacementDefinition {
-  format: UnityPlacementFormat;
-  placementId: string;
-  adMobUnitKey: 'banner' | 'interstitial' | 'rewarded';
-  adMobUnitId: string;
-  integrationMode: 'admob_mediation_bidding';
-}
-
-export const UNITY_BIDDING_PLACEMENTS: Record<UnityPlacementFormat, UnityPlacementDefinition> = {
-  banner: {
-    format: 'banner',
-    placementId: 'BP_Banner_Android',
-    adMobUnitKey: 'banner',
-    adMobUnitId: 'ca-app-pub-6585513721433011/4256792741',
-    integrationMode: 'admob_mediation_bidding',
-  },
-  interstitial: {
-    format: 'interstitial',
-    placementId: 'BP_Interstitial_Android',
-    adMobUnitKey: 'interstitial',
-    adMobUnitId: 'ca-app-pub-6585513721433011/8196037759',
-    integrationMode: 'admob_mediation_bidding',
-  },
-  rewarded: {
-    format: 'rewarded',
-    placementId: 'BP_Rewarded_Android',
-    adMobUnitKey: 'rewarded',
-    adMobUnitId: 'ca-app-pub-6585513721433011/9820110619',
-    integrationMode: 'admob_mediation_bidding',
-  },
-} as const;
-
-export const META_AUDIENCE_NETWORK_APP_ID = '1630463071663285';
-
-export type MetaPlacementFormat =
-  | 'banner'
-  | 'interstitial'
-  | 'medium_rectangle'
-  | 'native'
-  | 'native_banner'
-  | 'rewarded_interstitial';
-
-export interface MetaPlacementDefinition {
-  format: MetaPlacementFormat;
-  placementName: string;
-  placementId: string;
-  adSpace: string;
-  mediatedAdMobFormat: 'banner' | 'interstitial' | 'native' | 'rewarded_interstitial';
-  adMobUnitKey: keyof typeof ADMOB_PRODUCTION_AD_UNITS | 'rewardedInterstitial';
-}
-
-export const META_AUDIENCE_NETWORK_PLACEMENTS: Record<MetaPlacementFormat, MetaPlacementDefinition> = {
-  banner: {
-    format: 'banner',
-    placementName: 'Banner #1',
-    placementId: '1630463071663285_1630463198329939',
-    adSpace: 'Ad Space for android',
-    mediatedAdMobFormat: 'banner',
-    adMobUnitKey: 'banner',
-  },
-  interstitial: {
-    format: 'interstitial',
-    placementName: 'Interstitial #2',
-    placementId: '1630463071663285_1630463191663273',
-    adSpace: 'Ad Space for android',
-    mediatedAdMobFormat: 'interstitial',
-    adMobUnitKey: 'interstitial',
-  },
-  medium_rectangle: {
-    format: 'medium_rectangle',
-    placementName: 'Medium rectangle #3',
-    placementId: '1630463071663285_1630463204996605',
-    adSpace: 'Ad Space for android',
-    mediatedAdMobFormat: 'banner',
-    adMobUnitKey: 'banner',
-  },
-  native: {
-    format: 'native',
-    placementName: 'Native #4',
-    placementId: '1630463071663285_1630463201663272',
-    adSpace: 'Ad Space for android',
-    mediatedAdMobFormat: 'native',
-    adMobUnitKey: 'native',
-  },
-  native_banner: {
-    format: 'native_banner',
-    placementName: 'Native banner #5',
-    placementId: '1630463071663285_1630463194996606',
-    adSpace: 'Ad Space for android',
-    mediatedAdMobFormat: 'native',
-    adMobUnitKey: 'native',
-  },
-  rewarded_interstitial: {
-    format: 'rewarded_interstitial',
-    placementName: 'Rewarded interstitial #6',
-    placementId: '1630463071663285_1630463188329940',
-    adSpace: 'Ad Space for android',
-    mediatedAdMobFormat: 'rewarded_interstitial',
-    adMobUnitKey: 'rewardedInterstitial',
-  },
-} as const;
-
-export function isValidMetaPlacementId(placementId: string, expectedAppId = META_AUDIENCE_NETWORK_APP_ID): boolean {
-  if (!placementId || !expectedAppId) return false;
-  const regex = new RegExp(`^${expectedAppId}_\\d{10,24}$`);
-  return regex.test(placementId.trim());
+export function isForbiddenSiblingAdIdentifier(raw?: string | null): boolean {
+  if (!raw) return false;
+  const clean = String(raw).trim();
+  if (!clean) return false;
+  return FORBIDDEN_SIBLING_IDENTIFIERS.some((sub) => clean.includes(sub));
 }
 
 export function isValidAdMobUnitId(unitId?: string | null): boolean {
   if (!unitId) return false;
-  return /^ca-app-pub-\d{16}\/\d{10}$/.test(unitId.trim());
+  const clean = unitId.trim();
+  if (isForbiddenSiblingAdIdentifier(clean)) return false;
+  return /^ca-app-pub-\d{16}\/\d{10}$/.test(clean);
 }
 
+/**
+ * Mediation partner switches (enabled by default in `play` flavor & iOS; controllable live from `/admin`).
+ * Liftoff Golden Rule: Liftoff Monetize is strictly excluded from Banner mediation groups (`~$0.03` low eCPM protection).
+ */
+export const META_AUDIENCE_NETWORK_ENABLED =
+  typeof import.meta === 'undefined' ||
+  String((import.meta as any).env?.VITE_ENABLE_META_ADS || 'true').trim().toLowerCase() !== 'false';
+
+export const UNITY_MEDIATION_ENABLED =
+  typeof import.meta === 'undefined' ||
+  String((import.meta as any).env?.VITE_ENABLE_UNITY_ADS || 'true').trim().toLowerCase() !== 'false';
+
+export const LIFTOFF_MONETIZE_ENABLED =
+  typeof import.meta === 'undefined' ||
+  String((import.meta as any).env?.VITE_ENABLE_LIFTOFF_ADS || 'true').trim().toLowerCase() !== 'false';
+
+export const LIFTOFF_EXCLUDE_BANNER_FORMAT = true as const;
+
+export const UNITY_GAME_ID =
+  typeof import.meta !== 'undefined'
+    ? (() => {
+        const v = String((import.meta as any).env?.VITE_UNITY_GAME_ID || '').trim();
+        return isForbiddenSiblingAdIdentifier(v) ? '' : v;
+      })()
+    : '';
+export const UNITY_ADAPTER_CLASS = 'com.google.ads.mediation.unity.UnityMediationAdapter';
+
+export const META_AUDIENCE_NETWORK_APP_ID =
+  typeof import.meta !== 'undefined'
+    ? (() => {
+        const v = String((import.meta as any).env?.VITE_META_APP_ID || '').trim();
+        return isForbiddenSiblingAdIdentifier(v) ? '' : v;
+      })()
+    : '';
+
+export const LIFTOFF_APP_ID =
+  typeof import.meta !== 'undefined'
+    ? (() => {
+        const v = String((import.meta as any).env?.VITE_LIFTOFF_APP_ID || '').trim();
+        return isForbiddenSiblingAdIdentifier(v) ? '' : v;
+      })()
+    : '';
+
+export function isValidMetaPlacementId(placementId: string, expectedAppId = META_AUDIENCE_NETWORK_APP_ID): boolean {
+  if (!placementId || isForbiddenSiblingAdIdentifier(placementId)) return false;
+  if (expectedAppId) {
+    const regex = new RegExp(`^${expectedAppId}_\\d{10,24}$`);
+    return regex.test(placementId.trim());
+  }
+  return /^\d{10,24}_\d{10,24}$/.test(placementId.trim());
+}
+
+/**
+ * Isolated Production AdMob Ad Units for `com.goldpulselive.live` (Android Google Play).
+ * Empty strings (`''`) for Banner / Rewarded / RewardedInterstitial can be populated live from `/admin`
+ * (`/api/ads/runtime-networks-config`) without rebuilding the APK/AAB.
+ */
 export const ADMOB_PRODUCTION_AD_UNITS = {
   banner: '',
   interstitial: 'ca-app-pub-6585513721433011/3301050679',
@@ -142,36 +108,24 @@ export const ADMOB_PRODUCTION_AD_UNITS = {
 } as const;
 
 /**
- * Meta Audience Network Rewarded Video Bidding source attached to the existing
- * AdMob Rewarded Ad Unit (ca-app-pub-6585513721433011/9820110619).
- * Requires "Apply to all networks in Mediation groups" enabled on the AdMob SSV
- * setting so Google signs & delivers ECDSA SSV callbacks for Meta-filled views.
+ * Isolated Production AdMob Ad Units for `com.goldpulselive.live` (iOS App Store — App ID 6845749095).
  */
-export const META_REWARDED_VIDEO_MEDIATION_SOURCE = {
-  format: 'rewarded_video',
-  adMobUnitId: ADMOB_PRODUCTION_AD_UNITS.rewarded,
-  metaAppId: META_AUDIENCE_NETWORK_APP_ID,
-  ssvRequired: true,
-  applySsvToAllMediationNetworks: true,
-  clientOnlyRewardForbidden: true,
-  videosPerToken: 5,
-} as const;
-
-export const UNITY_REWARDED_VIDEO_MEDIATION_SOURCE = {
-  format: 'rewarded_video',
-  adMobUnitId: ADMOB_PRODUCTION_AD_UNITS.rewarded,
-  unityGameId: UNITY_GAME_ID,
-  unityPlacementId: UNITY_BIDDING_PLACEMENTS.rewarded.placementId,
-  adapterClass: UNITY_ADAPTER_CLASS,
-  ssvRequired: true,
-  applySsvToAllMediationNetworks: true,
-  clientOnlyRewardForbidden: true,
-  videosPerToken: 5,
+export const ADMOB_IOS_PRODUCTION_AD_UNITS = {
+  banner: '',
+  interstitial: 'ca-app-pub-6585513721433011/4014202820',
+  rewarded: '',
+  rewardedInterstitial: '',
+  appOpen: 'ca-app-pub-6585513721433011/1087968223',
+  native: 'ca-app-pub-6585513721433011/5464472133',
+  native2: 'ca-app-pub-6585513721433011/9074957819',
+  native3: 'ca-app-pub-6585513721433011/2838308795',
 } as const;
 
 export interface ConfiguredMediatedAdUnits {
+  bannerUnitId: string;
   mediumRectangleUnitId: string;
   nativeBannerUnitId: string;
+  rewardedUnitId: string;
   rewardedInterstitialUnitId: string;
   metaRewardedVideoPlacementId: string;
 }
@@ -180,16 +134,20 @@ export function resolveConfiguredMediatedAdUnits(
   envSource?: Record<string, unknown> | null
 ): ConfiguredMediatedAdUnits {
   const env = envSource || {};
+  const rawBanner = String(env.VITE_ADMOB_BANNER_UNIT_ID || ADMOB_PRODUCTION_AD_UNITS.banner).trim();
   const rawMrec = String(env.VITE_ADMOB_MEDIUM_RECTANGLE_UNIT_ID || '').trim();
   const rawNativeBanner = String(env.VITE_ADMOB_NATIVE_BANNER_UNIT_ID || '').trim();
+  const rawRewarded = String(env.VITE_ADMOB_REWARDED_UNIT_ID || ADMOB_PRODUCTION_AD_UNITS.rewarded).trim();
   const rawRwdInter = String(
     env.VITE_ADMOB_REWARDED_INTERSTITIAL_UNIT_ID || ADMOB_PRODUCTION_AD_UNITS.rewardedInterstitial
   ).trim();
   const rawMetaRewarded = String(env.VITE_META_REWARDED_VIDEO_PLACEMENT_ID || '').trim();
 
   return {
+    bannerUnitId: isValidAdMobUnitId(rawBanner) ? rawBanner : '',
     mediumRectangleUnitId: isValidAdMobUnitId(rawMrec) ? rawMrec : '',
     nativeBannerUnitId: isValidAdMobUnitId(rawNativeBanner) ? rawNativeBanner : '',
+    rewardedUnitId: isValidAdMobUnitId(rawRewarded) ? rawRewarded : '',
     rewardedInterstitialUnitId: isValidAdMobUnitId(rawRwdInter) ? rawRwdInter : '',
     metaRewardedVideoPlacementId: isValidMetaPlacementId(rawMetaRewarded) ? rawMetaRewarded : '',
   };
@@ -206,31 +164,55 @@ export const ADMOB_TEST_AD_UNITS = {
 } as const;
 
 export const ADMOB_PACING = {
-  /** Preloaded Interstitial triggers after 35s of active user usage. */
-  INTERSTITIAL_MIN_SESSION_AGE_MS: 35_000,
-  /** Allow natural transitions after the 35s window. */
+  /** Cold-Start App Open loads immediately at 0ms on app launch. */
+  COLD_START_APP_OPEN_DELAY_MS: 0,
+  /** Engaged Preload: delay automatic Interstitial preload until 22s session age to maximize Show Rate. */
+  INITIAL_INTERSTITIAL_PRELOAD_SESSION_AGE_MS: 22_000,
+  /** Engaged Preload: delay automatic Rewarded Interstitial preload until 25s session age. */
+  INITIAL_REWARDED_INTERSTITIAL_PRELOAD_SESSION_AGE_MS: 25_000,
+  /** Manual Rewarded CTA loads immediately at 0ms on user click. */
+  MANUAL_REWARDED_PRELOAD_DELAY_MS: 0,
+  /** Minimum session age before a natural-transition Interstitial can present (NO forced 35s timer!). */
+  INTERSTITIAL_MIN_SESSION_AGE_MS: 22_000,
+  /** Minimum natural section/tab transitions before showing Interstitial. */
   INTERSTITIAL_MIN_TRANSITIONS: 1,
-  /** Minimum JS transition floor. */
-  INTERSTITIAL_COOLDOWN_MS: 45_000,
-  /** Authoritative Native Android SDK full-screen interstitial cooldown. */
+  /** JS transition cooldown floor (60s). */
+  INTERSTITIAL_COOLDOWN_MS: 60_000,
+  /** Authoritative Native SDK full-screen Interstitial cooldown (60s). */
   NATIVE_SDK_INTERSTITIAL_COOLDOWN_MS: 60_000,
-  /** Authoritative Native Android SDK App Open cooldown. */
-  NATIVE_SDK_APP_OPEN_COOLDOWN_MS: 60_000,
-  /** Authoritative Native Android SDK post-rewarded grace period. */
-  NATIVE_SDK_REWARDED_GRACE_MS: 45_000,
-  /** Preload Interstitial immediately so cached ads are ready at 35s. */
-  INTERSTITIAL_PRELOAD_LEAD_WINDOW_MS: 60_000,
-  /** Generous viewport range for multi-slot Native cards on the current page. */
+  /** Authoritative Native SDK App Open cooldown (240s). */
+  NATIVE_SDK_APP_OPEN_COOLDOWN_MS: 240_000,
+  /** Authoritative Native SDK post-rewarded grace period (90s). */
+  NATIVE_SDK_REWARDED_GRACE_MS: 90_000,
+  /** Lead time before cooldown ends to warm next Interstitial in engaged sessions. */
+  INTERSTITIAL_PRELOAD_LEAD_WINDOW_MS: 20_000,
+  /** Viewport distance for multi-slot Native cards on the current screen. */
   IN_FLOW_MAX_VIEWPORT_DISTANCE_PX: 2400,
-  /** Failure backoff window (ms) before retrying a failed Native slot on the same route. */
+  /** Minimum hardware safety separation between StickyBottomAdBar and scrolling Native ads (>= 24px). */
+  STICKY_BANNER_NATIVE_MIN_GAP_PX: 24,
+  /** Failure backoff window (ms) before retrying a failed slot on the same route. */
   SLOT_FAILURE_BACKOFF_MS: 60_000,
   /** Respect AdMob frequency limits per session. */
-  INTERSTITIAL_MAX_PER_SESSION: 10,
+  INTERSTITIAL_MAX_PER_SESSION: 8,
   /** Never show an interstitial immediately after a Rewarded Video completes. */
-  INTERSTITIAL_REWARDED_GRACE_MS: 45_000,
-  /** Preserved existing token reward cycle for Chart Analyst tokens. */
+  INTERSTITIAL_REWARDED_GRACE_MS: 90_000,
+  /** Token reward cycle for Chart Analyst tokens. */
   REWARDED_VIDEOS_PER_TOKEN: 5,
 } as const;
+
+export function computeEngagedFullScreenPreloadDelayMs(
+  sessionStartMs: number,
+  nowMs: number,
+  format: 'interstitial' | 'rewarded_interstitial' | 'manual_rewarded'
+): number {
+  if (format === 'manual_rewarded') return ADMOB_PACING.MANUAL_REWARDED_PRELOAD_DELAY_MS;
+  const targetAge =
+    format === 'rewarded_interstitial'
+      ? ADMOB_PACING.INITIAL_REWARDED_INTERSTITIAL_PRELOAD_SESSION_AGE_MS
+      : ADMOB_PACING.INITIAL_INTERSTITIAL_PRELOAD_SESSION_AGE_MS;
+  const elapsed = Math.max(0, nowMs - sessionStartMs);
+  return Math.max(0, targetAge - elapsed);
+}
 
 const RESTRICTED_ROUTE_TYPES = new Set([
   'admin',
@@ -276,8 +258,9 @@ const ELIGIBLE_INTERSTITIAL_ROUTE_TYPES = new Set([
   'technical',
   'academy',
   'tools',
+  'calculators',
+  'alerts',
   'signals',
-  'community',
   'news',
   'articles',
   'library',
@@ -315,6 +298,7 @@ export function isAdmobRouteAndStateAllowed(input: AdmobRouteGuardInput): boolea
 }
 
 export const ADMOB_GENERAL_BOTTOM_BANNER_ROUTE_TYPES = new Set([
+  'home',
   'prices',
   'gold',
   'gold-index',
@@ -331,6 +315,8 @@ export const ADMOB_GENERAL_BOTTOM_BANNER_ROUTE_TYPES = new Set([
   'calendar',
   'technical',
   'tools',
+  'calculators',
+  'alerts',
   'al-sagha',
   'legal',
   'news',
@@ -339,8 +325,6 @@ export const ADMOB_GENERAL_BOTTOM_BANNER_ROUTE_TYPES = new Set([
   'library',
   'library-category',
   'library-article',
-  'community',
-  'affiliate',
 ]);
 
 const STICKY_BOTTOM_AD_BLOCKED_ROUTES = new Set([
@@ -348,8 +332,9 @@ const STICKY_BOTTOM_AD_BLOCKED_ROUTES = new Set([
   'dashboard',
   'buy-tokens',
   'chart-analyst',
-  'watchlist',
   'portfolio',
+  'downloads',
+  'settings',
   'auth-page',
   'app-landing',
   'not-found',
@@ -373,12 +358,6 @@ export function isStickyBottomAdRouteEligible(input: {
     input.routeType === 'al-sagha' &&
     input.saghaSection &&
     RESTRICTED_SAGHA_SECTIONS.has(input.saghaSection)
-  ) {
-    return false;
-  }
-  if (
-    input.routeType === 'community' &&
-    (input.communitySection === 'requests' || input.communitySection === 'settings')
   ) {
     return false;
   }
@@ -420,6 +399,7 @@ const SENSITIVE_INTERSTITIAL_TABS = new Set([
   'dashboard',
   'profile',
   'settings',
+  'downloads',
   'notifications',
   'support',
   'admin',
@@ -429,7 +409,6 @@ const SENSITIVE_INTERSTITIAL_TABS = new Set([
   'auth-page',
   'delete-account',
   'legal-delete-account',
-  'watchlist',
   'portfolio',
 ]);
 
@@ -438,9 +417,6 @@ function isSensitiveInterstitialTab(rawTab: string): boolean {
   if (!norm) return true;
   if (SENSITIVE_INTERSTITIAL_TABS.has(norm)) return true;
   if (norm.startsWith('dashboard/') || norm.startsWith('admin')) return true;
-  if (norm === 'community/requests' || norm.startsWith('community/requests/') || norm === 'community/settings') {
-    return true;
-  }
   if (norm.startsWith('al-sagha/')) {
     const section = norm.slice('al-sagha/'.length).split('/')[0] || '';
     if (RESTRICTED_SAGHA_SECTIONS.has(section)) return true;

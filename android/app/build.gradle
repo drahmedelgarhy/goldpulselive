@@ -26,8 +26,8 @@ android {
         applicationId "com.goldpulselive.live"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
-        versionName "1.0.4"
+        versionCode 8
+        versionName "1.0.5"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -63,12 +63,20 @@ android {
             applicationId "com.goldpulselive.live"
             buildConfigField "String", "STORE_CHANNEL", '"play"'
             buildConfigField "boolean", "GMS_REQUIRED", "true"
+            buildConfigField "boolean", "ENABLE_META_AUDIENCE_NETWORK", "true"
+            buildConfigField "boolean", "ENABLE_UNITY_MEDIATION", "true"
+            buildConfigField "boolean", "ENABLE_LIFTOFF_MEDIATION", "true"
+            buildConfigField "boolean", "ENABLE_YANDEX_ADS", "true"
         }
         appgallery {
             dimension "store"
             applicationId "com.goldpulselive.live"
             buildConfigField "String", "STORE_CHANNEL", '"appgallery"'
             buildConfigField "boolean", "GMS_REQUIRED", "false"
+            buildConfigField "boolean", "ENABLE_META_AUDIENCE_NETWORK", "false"
+            buildConfigField "boolean", "ENABLE_UNITY_MEDIATION", "false"
+            buildConfigField "boolean", "ENABLE_LIFTOFF_MEDIATION", "false"
+            buildConfigField "boolean", "ENABLE_YANDEX_ADS", "false"
         }
     }
 
@@ -96,7 +104,14 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
-    playImplementation "com.google.android.gms:play-services-ads:23.6.0"
+    playImplementation "com.google.android.gms:play-services-ads:25.5.0"
+    playImplementation "com.google.android.ump:user-messaging-platform:4.0.0"
+    playImplementation "com.google.ads.mediation:facebook:6.22.1.0"
+    playImplementation "com.unity3d.ads:unity-ads:4.22.0"
+    playImplementation "com.google.ads.mediation:unity:4.22.0.0"
+    playImplementation "com.google.ads.mediation:vungle:7.7.9.0"
+    playImplementation "com.yandex.android:mobileads:8.8.0"
+    playImplementation "com.yandex.ads.adapter:admob-mobileads:8.8.0.0"
     playImplementation "com.google.firebase:firebase-analytics:22.2.0"
     playImplementation "com.android.billingclient:billing:8.0.0"
     playImplementation "androidx.lifecycle:lifecycle-process:2.8.7"

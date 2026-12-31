@@ -66,27 +66,27 @@ end
   end
 end
 
-# 2c. Link remote Swift Packages (FirebaseCore, FirebaseAnalytics, GoogleMobileAds) onto App target
-def ensure_remote_spm_package(project, repo_url, exact_version)
+# 2c. Link remote Swift Packages (Firebase + GoogleMobileAds 13.13 + Mediation Adapters + Yandex)
+def ensure_remote_spm_package(project, repo_url, min_version, exact: false)
+  req = if exact
+          { 'kind' => 'exactVersion', 'version' => min_version }
+        else
+          { 'kind' => 'upToNextMajorVersion', 'minimumVersion' => min_version }
+        end
+
   existing = project.root_object.package_references.find do |ref|
     ref.respond_to?(:repositoryURL) && ref.repositoryURL == repo_url
   end
   if existing
-    existing.requirement = {
-      'kind' => 'exactVersion',
-      'version' => exact_version
-    }
+    existing.requirement = req
     return existing
   end
 
   pkg = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
   pkg.repositoryURL = repo_url
-  pkg.requirement = {
-    'kind' => 'exactVersion',
-    'version' => exact_version
-  }
+  pkg.requirement = req
   project.root_object.package_references << pkg
-  puts "[configure_native] Registered SPM package #{repo_url} @ #{exact_version}"
+  puts "[configure_native] Registered SPM package #{repo_url} @ #{min_version}"
   pkg
 end
 
@@ -117,7 +117,8 @@ end
 firebase_pkg = ensure_remote_spm_package(
   project,
   'https://github.com/firebase/firebase-ios-sdk.git',
-  '11.15.0'
+  '11.15.0',
+  exact: true
 )
 ensure_spm_product_linked(project, app_target, firebase_pkg, 'FirebaseCore')
 ensure_spm_product_linked(project, app_target, firebase_pkg, 'FirebaseAnalytics')
@@ -125,9 +126,37 @@ ensure_spm_product_linked(project, app_target, firebase_pkg, 'FirebaseAnalytics'
 gma_pkg = ensure_remote_spm_package(
   project,
   'https://github.com/googleads/swift-package-manager-google-mobile-ads.git',
-  '11.13.0'
+  '13.13.0'
 )
 ensure_spm_product_linked(project, app_target, gma_pkg, 'GoogleMobileAds')
+
+meta_pkg = ensure_remote_spm_package(
+  project,
+  'https://github.com/googleads/googleads-mobile-ios-mediation-meta.git',
+  '6.22.101'
+)
+ensure_spm_product_linked(project, app_target, meta_pkg, 'MetaAdapterTarget')
+
+unity_pkg = ensure_remote_spm_package(
+  project,
+  'https://github.com/googleads/googleads-mobile-ios-mediation-unity.git',
+  '4.22.000'
+)
+ensure_spm_product_linked(project, app_target, unity_pkg, 'UnityAdapterTarget')
+
+liftoff_pkg = ensure_remote_spm_package(
+  project,
+  'https://github.com/googleads/googleads-mobile-ios-mediation-liftoffmonetize.git',
+  '7.8.100'
+)
+ensure_spm_product_linked(project, app_target, liftoff_pkg, 'LiftoffMonetizeAdapterTarget')
+
+yandex_pkg = ensure_remote_spm_package(
+  project,
+  'https://github.com/yandexmobile/yandex-ads-sdk-ios.git',
+  '8.8.1'
+)
+ensure_spm_product_linked(project, app_target, yandex_pkg, 'YandexMobileAds')
 
 # 3. Optional capabilities in App.entitlements
 if ENV['INCLUDE_CAPABILITIES'] == '1'
